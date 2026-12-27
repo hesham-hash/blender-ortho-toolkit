@@ -46,7 +46,8 @@ Other pages:
   as a PDF report.
 - [Methods](methods.md): every definition, formula and limit, with its published source.
 - [Landmarks](landmarks.md): names of all landmarks and which tool uses which.
-- [Batch work](batch.md): measure or render a whole folder of cases without opening them.
+- [Batch work](batch.md): measure or render a whole folder of cases without opening them,
+  and one blinded table with the data of a study.
 - [Preferences and the log file](preferences.md): default folders, where errors are written.
 - For developers: [How to add a tool](developer/adding-a-tool.md),
   [How to add an analysis](developer/analyses.md),
