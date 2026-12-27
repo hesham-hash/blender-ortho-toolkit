@@ -1,0 +1,5 @@
+# For the Blender tests without the Blender program, with Python 3.11: Blender 5.0 as a Python
+# module. The versions the tests were last run with.
+bpy==5.0.1
+numpy==1.26.4
+PyYAML==6.0.5

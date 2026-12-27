@@ -1,0 +1,92 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# pre-commit: refuse commits that could put patient data or private
+# information into this public repository.
+#
+# Blocks, among the files staged in this commit:
+#   1. anything under the private folders below (even if added with -f)
+#   2. mesh and scene files (.stl .ply .obj .3mf .glb .gltf .fbx .dae .off .blend*)
+#      Intraoral scans are identifiable health data and never go in this repo.
+#   3. any PDF, zip or table (.csv .xlsx), and the YAML files the toolkit exports
+#   4. any image file outside the allowed folder below
+#   5. any file over 5 MB, except the bundled wheels in ortho_toolkit/wheels/
+#   6. added lines containing a personal path (/home/, /Users/, C:\Users\,
+#      /mnt/) or a personal email address (gmail, yahoo, hotmail, outlook)
+#   7. a commit made with such a personal email address
+#
+# Enable once per clone:   git config core.hooksPath scripts/hooks
+# Skip once (be sure!):    git commit --no-verify
+# Check every file of the repository, not only the staged ones (GitHub does this):
+#                          sh scripts/hooks/pre-commit --all
+
+# Folders that must never be committed here.
+PRIVATE_RE='^(legacy|latex|tests/golden|records|output|renders)/'
+MESH_RE='\.(stl|ply|obj|3mf|glb|gltf|fbx|dae|off|blend[0-9]*)$'
+REPORT_RE='\.(pdf|zip|csv|xlsx?)$|(_measurements|_tooth_analysis|_movement|/0auto|^0auto)\.ya?ml$'
+IMAGE_RE='\.(jpe?g|png|heic|heif|tiff?|bmp|webp|gif|dng|raw|cr2|nef)$'
+# The only folder where image files MAY be committed (synthetic or typodont
+# renders, drawn diagrams, software screenshots). Nothing from a patient.
+ALLOWED_IMAGES='^docs/images/'
+# The only folder where files over 5 MB MAY be committed (bundled Python wheels).
+ALLOWED_LARGE='^ortho_toolkit/wheels/'
+MAX_BYTES=5242880
+TEXT_RE='/home/|/Users/|[A-Za-z]:\\Users\\|/mnt/|@(gmail|yahoo|hotmail|outlook)\.'
+THIS_FILE="scripts/hooks/pre-commit"        # has to contain the patterns itself
+
+if [ "$1" = "--all" ]; then
+    files=$(git -c core.quotePath=false ls-files)
+else
+    files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)
+fi
+
+bad=""
+nl='
+'
+# refuse <file names, one per line> <reason>
+refuse() {
+    [ -n "$1" ] && bad="$bad$nl$(printf '%s\n' "$1" | sed "s|^|  |; s|\$|  ($2)|")"
+}
+
+refuse "$(printf '%s\n' "$files" | grep -E "$PRIVATE_RE")" "private folder"
+refuse "$(printf '%s\n' "$files" | grep -iE "$MESH_RE")" "mesh or scene file"
+refuse "$(printf '%s\n' "$files" | grep -iE "$REPORT_RE")" "report, table or zip"
+refuse "$(printf '%s\n' "$files" | grep -iE "$IMAGE_RE" | grep -vE "$ALLOWED_IMAGES")" \
+       "image outside the allowed folder"
+refuse "$(git -c core.quotePath=false ls-files -s |
+          awk '{ id = $2; sub(/^[^\t]*\t/, ""); print id " " $0 }' |
+          git cat-file --batch-check='%(objectsize) %(rest)' |
+          awk -v max="$MAX_BYTES" '$1 + 0 > max { sub(/^[0-9]+ /, ""); print }' |
+          grep -vE "$ALLOWED_LARGE")" "larger than 5 MB"
+
+# Lines with a personal path or email: the added lines, or with --all every line.
+if [ "$1" = "--all" ]; then
+    hits=$(git -c core.quotePath=false grep -IE "$TEXT_RE" -- . ":(exclude)$THIS_FILE")
+else
+    hits=$(git -c core.quotePath=false diff --cached -U0 --no-color --diff-filter=ACMR \
+            -- . ":(exclude)$THIS_FILE" |
+        awk '/^\+\+\+ b\// { file = substr($0, 7); next }
+             /^\+/        { print file ": " substr($0, 2) }' |
+        grep -E "$TEXT_RE")
+fi
+if [ -n "$hits" ]; then
+    bad="$bad$nl  personal path or email in these lines:"
+    bad="$bad$nl$(printf '%s\n' "$hits" | sed 's/^/    /' | cut -c1-150)"
+fi
+
+# The name and email of the commit itself are public too.
+if [ "$1" != "--all" ] && { git var GIT_AUTHOR_IDENT; git var GIT_COMMITTER_IDENT; } | grep -qE "$TEXT_RE"; then
+    bad="$bad$nl  your personal email would be public in this commit. Use GitHub's noreply address:"
+    bad="$bad$nl    git config user.email <the address in GitHub > Settings > Emails>"
+fi
+
+if [ -n "$bad" ]; then
+    echo "pre-commit: refused:$bad"
+    echo
+    echo "Unstage a file with:  git restore --staged <file>"
+    echo "Scans, .blend files, renders and outputs stay outside this repo."
+    echo "Allowed image folder: docs/images/"
+    exit 1
+fi
+exit 0

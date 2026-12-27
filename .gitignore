@@ -1,0 +1,50 @@
+# Python and tests
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+tests/last_run.log
+
+# Builds (scripts/release.py)
+dist/
+*.zip
+
+# Scans and Blender files: an intraoral scan is identifiable health data
+*.[sS][tT][lL]
+*.[pP][lL][yY]
+*.[oO][bB][jJ]
+*.mtl
+*.3mf
+*.glb
+*.gltf
+*.fbx
+*.dae
+*.off
+*.blend
+*.blend[0-9]*
+
+# What the toolkit writes: reports, tables, renders
+*_measurements.yaml
+*_tooth_analysis.yaml
+*_movement.yaml
+0auto.yaml
+*.csv
+*.pdf
+output/
+renders/
+records/
+
+# Your own settings file (docs/preferences.md) can show how your folders are arranged
+settings.yaml
+
+# Pictures, except the ones for the manual (docs/images/: synthetic or typodont models only)
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.heic
+!docs/images/**

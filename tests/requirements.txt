@@ -1,0 +1,5 @@
+# For the core tests (pytest), with Python 3.13 on Linux. The versions the tests were last run with.
+pytest==9.2.0
+numpy==2.5.5
+mathutils==5.1.0
+PyYAML==6.0.5

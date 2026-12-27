@@ -1,0 +1,52 @@
+# Runs on GitHub for every push to main, every pull request, and by hand (Actions tab).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-private-files:
+    name: No scans, outputs, personal paths or secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # the whole history: a deleted file is still in it
+      - name: The commit check, over every file
+        run: sh scripts/hooks/pre-commit --all
+      - name: Secret scan (gitleaks), over the whole history
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --no-banner --redact
+
+  core-tests:
+    name: Core tests (pytest, no Blender)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r tests/requirements.txt
+      - run: python scripts/run_tests.py --no-blender --strict
+
+  blender-tests:
+    name: Tests inside Blender 5.0 (bpy module)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"      # the Python of Blender 5.0
+      - name: Libraries Blender needs on a computer without a screen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6
+      - run: python -m pip install -r tests/requirements-blender.txt
+      - run: python scripts/run_tests.py --bpy --no-pytest --strict

@@ -1,0 +1,43 @@
+schema_version = "1.0.0"
+
+id = "ortho_toolkit"
+version = "0.12.0"
+name = "Ortho Toolkit"
+tagline = "Orthodontic study-model alignment and analysis tools"
+maintainer = "Hesham Nabil Al-Qamhawy"
+type = "add-on"
+
+blender_version_min = "5.0.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+# PyYAML is bundled as wheels so the measurements export
+# works on a fresh Blender. PyYAML wheels are platform-specific, so the
+# platforms must be listed; Blender installs only the wheel that matches its
+# system AND its Python version.
+# Blender 5.0 uses Python 3.11 -> cp311 wheels.
+# Blender 5.1 and later use Python 3.13 -> cp313 wheels.
+# tests/test_wheels.py checks that every platform has a wheel for each Python.
+platforms = ["linux-x64", "windows-x64"]
+wheels = [
+  "./wheels/pyyaml-6.0.5-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+  "./wheels/pyyaml-6.0.5-cp311-cp311-win_amd64.whl",
+  "./wheels/pyyaml-6.0.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+  "./wheels/pyyaml-6.0.5-cp313-cp313-win_amd64.whl",
+  # The PDF report. Pure Python (py3-none-any): one wheel for every
+  # platform and Python version. fpdf2 works without Pillow (no images).
+  "./wheels/fpdf2-2.9.0-py3-none-any.whl",
+  "./wheels/fonttools-4.69.1-py3-none-any.whl",
+]
+
+# measurements, render and export_models write files.
+[permissions]
+files = "Writes the PDF report, measurements YAML, rendered views and exported models"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+]

@@ -1,0 +1,206 @@
+# What the toolkit calculates for case.yaml.
+# Synthetic data, no patient. Used by tests/test_analyses.py as a regression
+# check: if a value here stops matching, a calculation changed.
+arch_perimeter:
+  lower_available: 61.5
+  lower_discrepancy: -3.4000000000000057
+  lower_inference: Moderate discrepancy in the lower arch
+  lower_required: 64.9
+  upper_available: 72.4
+  upper_discrepancy: -0.5
+  upper_inference: Minimal discrepancy in the upper arch
+  upper_required: 72.9
+ashley_howe:
+  PMBAW: 37.0
+  PMBAW_percent: 39.61456102783726
+  PMD: 36.0
+  TTM: 93.39999999999999
+  expansion: Expansion is possible
+  expansion_sign: '>'
+  extraction: Borderline case
+  extraction_sign: '>37 & <44'
+bolton:
+  anterior_excess: Mandibular excess
+  anterior_excess_mm: 1.0
+  anterior_ratio: 79.43107221006565
+  lower_12: 87.2
+  lower_6: 36.300000000000004
+  overall_excess: Mandibular excess
+  overall_excess_mm: 1.9
+  overall_ratio: 93.36188436830837
+  upper_12: 93.39999999999999
+  upper_6: 45.7
+curve_of_spee:
+  inference: Flat curve of spee
+  left: 1.8
+  left_inference: Flat curve
+  leveling: null
+  mean: 1.9500000000000002
+  right: 2.1
+  right_inference: Steep curve
+korkhaus:
+  SI: 30.4
+  available_lower: 15.8
+  available_upper: 17.6
+  lower_inference: Decreased lower anterior arch length
+  palatal_height: 18.5
+  palatal_height_index: 40.04329004329004
+  palatal_inference: Decreased palatal height index
+  posterior_arch_width: 46.2
+  standard_lower: 17.0
+  standard_upper: 19.0
+  upper_inference: Decreased upper anterior arch length
+linder_harth:
+  CMV: 46.76923076923077
+  CPV: 35.76470588235294
+  MMV: 45.3
+  MPV: 34.1
+  SI: 30.4
+  molar: 'MMV < CMV: Expansion is indicated in molar region'
+  molar_amount: 1.4692307692307693
+  premolar: 'MPV < CPV: Expansion is indicated in premolar region'
+  premolar_amount: 1.6647058823529406
+little:
+  contacts:
+    L1-R1: 0.5
+    L2-L1: 0.9
+    L3-L2: 1.4
+    R1-R2: 0.8
+    R2-R3: 1.2
+  index: 4.8
+  inference: Moderate irregularity
+lundstrom:
+  lower:
+    inference: Minimal discrepancy in the lower arch
+    segments:
+    - available: 18.0
+      difference: -0.3999999999999986
+      required: 18.4
+      segment: S1
+      teeth:
+      - LR6
+      - LR5
+    - available: 13.6
+      difference: -0.29999999999999893
+      required: 13.899999999999999
+      segment: S2
+      teeth:
+      - LR4
+      - LR3
+    - available: 11.5
+      difference: 0.1999999999999993
+      required: 11.3
+      segment: S3
+      teeth:
+      - LR2
+      - LR1
+    - available: 11.6
+      difference: 0.29999999999999893
+      required: 11.3
+      segment: S4
+      teeth:
+      - LL1
+      - LL2
+    - available: 13.9
+      difference: 0.0
+      required: 13.9
+      segment: S5
+      teeth:
+      - LL3
+      - LL4
+    - available: 17.9
+      difference: -0.5
+      required: 18.4
+      segment: S6
+      teeth:
+      - LL5
+      - LL6
+    total: -0.6999999999999993
+  upper:
+    inference: Minimal discrepancy in the upper arch
+    segments:
+    - available: 16.5
+      difference: -0.29999999999999716
+      required: 16.799999999999997
+      segment: S1
+      teeth:
+      - UR6
+      - UR5
+    - available: 14.9
+      difference: 0.20000000000000107
+      required: 14.7
+      segment: S2
+      teeth:
+      - UR4
+      - UR3
+    - available: 15.6
+      difference: 0.40000000000000036
+      required: 15.2
+      segment: S3
+      teeth:
+      - UR2
+      - UR1
+    - available: 15.0
+      difference: -0.1999999999999993
+      required: 15.2
+      segment: S4
+      teeth:
+      - UL1
+      - UL2
+    - available: 14.2
+      difference: -0.5
+      required: 14.7
+      segment: S5
+      teeth:
+      - UL3
+      - UL4
+    - available: 17.1
+      difference: 0.3000000000000007
+      required: 16.8
+      segment: S6
+      teeth:
+      - UL5
+      - UL6
+    total: -0.09999999999999432
+overjet_overbite:
+  incisor_height: 8.5
+  overbite: 3.0
+  overbite_inference: Deep bite
+  overbite_percent: 35.294117647058826
+  overjet: 4.5
+  overjet_inference: Increased overjet
+peck:
+  LL1:
+    fl: 5.9
+    index: 89.83050847457626
+    inference: Normal ratio
+    md: 5.3
+  LL2:
+    fl: 6.4
+    index: 93.75
+    inference: Normal ratio
+    md: 6.0
+  LR1:
+    fl: 6.0
+    index: 90.0
+    inference: Normal ratio
+    md: 5.4
+  LR2:
+    fl: 6.3
+    index: 93.65079365079366
+    inference: Normal ratio
+    md: 5.9
+pont:
+  CMV: 47.5
+  CPV: 38.0
+  MMV: 45.3
+  MPV: 34.1
+  SI: 30.4
+  molar: 'MMV < CMV: Expansion is indicated in molar region'
+  molar_amount: 2.200000000000003
+  premolar: 'MPV < CPV: Expansion is indicated in premolar region'
+  premolar_amount: 3.8999999999999986
+tanaka_johnston:
+  estimated_lower: 21.8
+  estimated_upper: 22.3
+  sum_lower_incisors: 22.6
