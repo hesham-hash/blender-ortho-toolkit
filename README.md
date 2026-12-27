@@ -55,11 +55,11 @@ point fit, and tooth movement is the rigid movement of each tooth's landmarks af
 
 If you use Ortho Toolkit in your work, please cite it, with the version you used. **Cite this
 repository**, on the right of the GitHub page, gives the citation in APA and BibTeX format (from
-[CITATION.cff](CITATION.cff)). The version is written in every report the toolkit makes
-(`toolkit_version`).
+[CITATION.cff](CITATION.cff)), with the DOI of all versions. The version you used is written in every
+report the toolkit makes (`toolkit_version`).
 
-Every version is archived on Zenodo with its own DOI. To let others repeat your measurements, cite
-the DOI of the version you used:
+Every version is archived on Zenodo with its own DOI. To let others repeat your measurements, put
+the DOI of the version you used in the citation:
 
 - version 0.13.0: [10.5281/zenodo.25697627](https://doi.org/10.5281/zenodo.25697627)
 - all versions: [10.5281/zenodo.25697626](https://doi.org/10.5281/zenodo.25697626), which leads to
