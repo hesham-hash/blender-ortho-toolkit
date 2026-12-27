@@ -1,5 +1,7 @@
 # Ortho Toolkit
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25697626.svg)](https://doi.org/10.5281/zenodo.25697626)
+
 A free [Blender](https://www.blender.org) extension for digital orthodontic study models. It takes a
 case from the raw scans to the measurements, the model analyses and the printed base:
 
@@ -55,6 +57,13 @@ If you use Ortho Toolkit in your work, please cite it, with the version you used
 repository**, on the right of the GitHub page, gives the citation in APA and BibTeX format (from
 [CITATION.cff](CITATION.cff)). The version is written in every report the toolkit makes
 (`toolkit_version`).
+
+Every version is archived on Zenodo with its own DOI. To let others repeat your measurements, cite
+the DOI of the version you used:
+
+- version 0.13.0: [10.5281/zenodo.25697627](https://doi.org/10.5281/zenodo.25697627)
+- all versions: [10.5281/zenodo.25697626](https://doi.org/10.5281/zenodo.25697626), which leads to
+  the newest one and lists the others
 
 ## Patient privacy
 

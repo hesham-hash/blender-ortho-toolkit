@@ -3,6 +3,10 @@
 This file starts with the first public version. Notes such as "(v0.12.1)" in the code refer to
 earlier versions that were not published.
 
+## v0.13.1 (in progress)
+
+- README and citation file: the DOIs of the Zenodo archive. No change to the program.
+
 ## v0.13.0 (2026-12-27)
 
 First public version.
