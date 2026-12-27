@@ -48,7 +48,7 @@ def test_licence_is_the_same_everywhere():
 def test_citation_file_has_what_github_and_zenodo_read_and_no_email():
     citation = yaml.safe_load(read("CITATION.cff"))
     for key in ("cff-version", "message", "title", "abstract", "type", "version",
-                "date-released", "license", "repository-code", "keywords"):
+                "date-released", "license", "repository-code", "keywords", "doi"):
         assert citation.get(key), key
     assert citation["authors"]
     for author in citation["authors"]:

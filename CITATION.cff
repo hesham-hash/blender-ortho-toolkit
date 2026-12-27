@@ -17,10 +17,8 @@ version: 0.13.0
 date-released: 2026-12-27
 license: GPL-3.0-or-later
 repository-code: "https://github.com/hesham-hash/blender-ortho-toolkit"
-identifiers:
-  - type: doi
-    value: 10.5281/zenodo.25697626
-    description: "All versions. Each version also has its own DOI on Zenodo."
+# The DOI of all versions. Each version also has its own DOI, see the README.
+doi: 10.5281/zenodo.25697626
 keywords:
   - orthodontics
   - digital study models

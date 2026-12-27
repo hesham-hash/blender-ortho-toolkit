@@ -6,6 +6,7 @@ earlier versions that were not published.
 ## v0.13.1 (in progress)
 
 - README and citation file: the DOIs of the Zenodo archive. No change to the program.
+- **Cite this repository** on GitHub now shows the DOI.
 
 ## v0.13.0 (2026-12-27)
 
