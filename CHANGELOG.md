@@ -10,6 +10,7 @@ earlier versions that were not published.
   models. No names, paths or groups; `--analyses` keeps only the analyses you name
   ([Batch work](docs/batch.md#data-for-a-study)). No value is calculated differently.
 - README and citation file: the DOIs of the Zenodo archive.
+- **Cite this repository** on GitHub now shows the DOI.
 
 ## v0.13.0 (2026-12-27)
 
