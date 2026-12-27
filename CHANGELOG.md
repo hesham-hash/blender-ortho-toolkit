@@ -3,7 +3,7 @@
 This file starts with the first public version. Notes such as "(v0.12.1)" in the code refer to
 earlier versions that were not published.
 
-## v0.13.0 (in progress)
+## v0.13.0 (2026-12-27)
 
 First public version.
 
