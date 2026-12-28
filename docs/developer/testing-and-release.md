@@ -51,7 +51,7 @@ with Blender, commits "Release v1.2.0" with tag `v1.2.0`, and builds
 `dist/v1.2.0/ortho_toolkit_full_with_tests.zip`. Nothing is uploaded.
 
 After the release is published on GitHub, Zenodo gives it a DOI. Then update "How to cite" in the
-README: the DOI of the version, and the version, date and DOI in the Vancouver citation.
+README: the DOI of the version, and the version and year in the Vancouver citation.
 
 ## Before switching to a new Blender version
 
