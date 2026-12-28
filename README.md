@@ -65,6 +65,12 @@ the DOI of the version you used in the citation:
 - all versions: [10.5281/zenodo.25697626](https://doi.org/10.5281/zenodo.25697626), which leads to
   the newest one and lists the others
 
+In Vancouver style, for version 0.13.0:
+
+```text
+Al-Qamhawy H. Ortho Toolkit: a Blender extension for orthodontic study-model analysis. Version 0.13.0 [software]. Zenodo; 2026.
+```
+
 ## Patient privacy
 
 - The toolkit works on your computer only. It sends nothing over the internet.
