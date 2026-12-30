@@ -4,7 +4,7 @@
 
 For every measurement of the report, this gives the line(s) to draw (a list
 of segments, each two 3D points) and the value. The VALUE is always the
-result of the same function the report uses (core/measurements.py), so the
+result of the same function the report uses (core/measuring.py), so the
 label on screen is exactly the number in the YAML. The LINE only shows what
 was measured:
 
@@ -18,6 +18,10 @@ was measured:
                                 (perpendicular to the plane)
     arch perimeter              every edge of the arch curve, exactly the edges
     (Space available)           whose lengths are added up (v0.9.1)
+    angle                       its two lines
+
+A measurement with a function of its own (not from core/measuring.py) is
+measured and reported, but not drawn.
 
 GUIDES (v0.12.1): lines that are drawn to show WHAT a value is
 measured from, but are not the measured length themselves. guide_lines()
@@ -26,7 +30,8 @@ gives them; they never change a value.
     perpendicular distance      the reference line (right to left landmark);
     (anterior arch length,      dashed from its end to the foot of the
      palatal height)            measured line if the foot falls outside it
-    curve of Spee               the curve itself: a smooth curve through
+    curve of Spee               the curve itself (`curve` of the measurement in
+                                core/analyses/curve_of_spee.py): a smooth curve through
                                 occlusalplane.<side>.posterior, curveofspee
                                 .<side>.3, .2, .1 and occlusalplane.anterior
                                 (with a dot on each of the 5 points), and the
@@ -38,37 +43,25 @@ gives them; they never change a value.
 import math
 
 from .measurements import (
-    get_curve_length,
-    LOWER_LUNDSTROM,
+    LOWER_LATER,
     LOWER_MEASUREMENTS,
-    UPPER_LUNDSTROM,
+    UPPER_LATER,
     UPPER_MEASUREMENTS,
-    _occlusal_plane,
-    curve_of_spee_left,
-    curve_of_spee_right,
+    tooth_measurements,
+)
+from .measuring import (
+    ANGLES,
+    angle_at_point,
+    angle_between_lines,
+    depth_below_occlusal_plane,
     distance_1d,
     distance_2d,
     distance_3d,
     get_axis_index,
+    get_curve_length,
     get_perpendicular_distance,
-    lower_tooth_config,
-    upper_tooth_config,
+    occlusal_plane,
 )
-
-SPEE_POINTS = {
-    curve_of_spee_right: ["curveofspee.right.1", "curveofspee.right.2", "curveofspee.right.3"],
-    curve_of_spee_left: ["curveofspee.left.1", "curveofspee.left.2", "curveofspee.left.3"],
-}
-
-# The curve of Spee as drawn, from back to front (v0.12.1: .3 is the
-# most posterior point (molar), .1 the most anterior (premolar); both sides
-# end at the single occlusalplane.anterior).
-SPEE_CURVE = {
-    curve_of_spee_right: ["occlusalplane.right.posterior", "curveofspee.right.3",
-                          "curveofspee.right.2", "curveofspee.right.1", "occlusalplane.anterior"],
-    curve_of_spee_left: ["occlusalplane.left.posterior", "curveofspee.left.3",
-                         "curveofspee.left.2", "curveofspee.left.1", "occlusalplane.anterior"],
-}
 
 # Guide styles (see guide_lines)
 GUIDE_STYLES = ("curve", "reference", "dashed")
@@ -77,16 +70,25 @@ GAP_MM = 0.7
 CURVE_STEPS = 12        # straight pieces per curve section (between two points)
 
 
-def _segments(source, fn, args):
+def _segments(source, measurement):
     """List of (start, end) segments to draw for one measurement.
     Raises KeyError / ZeroDivisionError like the measurement."""
+    fn, args = measurement.fn, measurement.args
     if fn is get_curve_length:
         return list(source.curve_edges(args[0]))
-    return [_line(source, fn, args)]
+    if fn is angle_at_point:                    # to the corner, and on from it
+        a, corner, b = (source.location(n) for n in args)
+        return [(a, corner), (corner, b)]
+    if fn is angle_between_lines:
+        a, b, c, d = (source.location(n) for n in args)
+        return [(a, b), (c, d)]
+    line = _line(source, fn, args)
+    return [line] if line else []
 
 
 def _line(source, fn, args):
-    """(start, end) of the line for a one-line measurement."""
+    """(start, end) of the line for a one-line measurement; None for a
+    function this file does not know."""
     if fn is distance_3d:
         return source.location(args[0]), source.location(args[1])
     if fn is distance_2d:
@@ -105,13 +107,13 @@ def _line(source, fn, args):
         direction = c - b
         foot = b + direction * ((a - b).dot(direction) / direction.dot(direction))
         return a, foot
-    if fn in SPEE_POINTS:
-        p1, up = _occlusal_plane(source)
-        points = [source.location(n) for n in SPEE_POINTS[fn]]
+    if fn is depth_below_occlusal_plane:
+        p1, up = occlusal_plane(source)
+        points = [source.location(n) for n in args]
         depths = [(p1 - p).dot(up) for p in points]
         deepest = points[depths.index(max(depths))]       # same choice as max() in the report
         return deepest, deepest + up * max(depths)
-    raise ValueError(f"No drawing rule for {fn.__name__}")
+    return None
 
 
 # Groups of measurements that can be shown or hidden together in the
@@ -132,48 +134,16 @@ GROUPS = {
     "symmetry": "Symmetry grid",      # no measurement: core/analysis_photos.symmetry_strokes
 }
 
-# Report labels of the lower table that are not "lower_arch".
-LOWER_GROUP = {
-    "Space available": "lower_perimeter",
-    "Lower incisor height": "lower_teeth",
-    "overjet": "occlusion",
-    "overbite": "occlusion",
-    "curveofspee.r": "spee_right",
-    "curveofspee.l": "spee_left",
-}
-
-
-# Labels written on screen where the default "<jaw> <report name>" is not
-# wanted (v0.9.2). Only the overlay text; report keys are unchanged.
-OVERLAY_LABELS = {
-    "overjet": "overjet",
-    "overbite": "overbite",
-    "curveofspee.r": "curve of Spee right",
-    "curveofspee.l": "curve of Spee left",
-}
-
-
 def _entries():
-    """(group, label, fn, args) for every measurement, in report order."""
-    for jaw, prefix, configs in (("upper", "U", (upper_tooth_config("ur"), upper_tooth_config("ul"))),
-                                 ("lower", "L", (lower_tooth_config("lr"), lower_tooth_config("ll")))):
-        for side, config in zip("RL", configs):
-            for tooth, measurements in config.items():
-                for name, (fn, args) in measurements.items():
-                    yield f"{jaw}_teeth", f"{prefix}{side}{tooth} {name}", fn, args
-        if jaw == "upper":
-            for name, (fn, args) in UPPER_MEASUREMENTS.items():
-                group = "upper_perimeter" if name == "Space available" else "upper_arch"
-                yield group, f"upper {name}", fn, args
-        else:
-            for name, (fn, args) in LOWER_MEASUREMENTS.items():
-                label = OVERLAY_LABELS.get(name, f"lower {name}")
-                yield LOWER_GROUP.get(name, "lower_arch"), label, fn, args
-    # v0.12.1: Lundström segments (straight lines between the contact points),
-    # labelled "upper S1" ... "lower S6"
-    for jaw, table in (("upper", UPPER_LUNDSTROM), ("lower", LOWER_LUNDSTROM)):
-        for name, (fn, args) in table.items():
-            yield f"{jaw}_segments", f"{jaw} {name.split('.')[1]}", fn, args
+    """Every Measurement, in report order. Its `group` is its key in GROUPS,
+    its `label` the text on screen."""
+    entries = []
+    for jaw, table in (("upper", UPPER_MEASUREMENTS), ("lower", LOWER_MEASUREMENTS)):
+        for side in ("right", "left"):
+            for widths in tooth_measurements(jaw, side).values():
+                entries += widths.values()
+        entries += table.values()
+    return entries + list(UPPER_LATER.values()) + list(LOWER_LATER.values())
 
 
 # ----------------------------------------------------------------------------
@@ -229,10 +199,11 @@ def smooth_curve(points, steps=CURVE_STEPS):
     return list(zip(line[:-1], line[1:]))
 
 
-def _guides(source, fn, args):
+def _guides(source, measurement):
     """{style: [(start, end), ...]} and dots [point, ...] for one
     measurement; ({}, []) if it has none. Raises KeyError like the
     measurement when a landmark is missing."""
+    fn, args = measurement.fn, measurement.args
     if fn is get_perpendicular_distance:
         a, b, c = (source.location(n) for n in args)
         direction = c - b
@@ -244,8 +215,8 @@ def _guides(source, fn, args):
         elif t > 1:
             guides["dashed"] = dashes(c, foot)
         return guides, []
-    if fn in SPEE_CURVE:
-        points = [source.location(n) for n in SPEE_CURVE[fn]]
+    if measurement.curve:
+        points = [source.location(n) for n in measurement.curve]
         return {"curve": smooth_curve(points),
                 "reference": [(points[0], points[-1])]}, points
     return {}, []
@@ -258,11 +229,11 @@ def guide_lines(source, groups=None):
     (the first three are lists of (start, end); "dots" a list of points)."""
     result = {style: [] for style in GUIDE_STYLES}
     result["dots"] = []
-    for group, label, fn, args in _entries():
-        if groups is not None and group not in groups:
+    for measurement in _entries():
+        if groups is not None and measurement.group not in groups:
             continue
         try:
-            guides, dots = _guides(source, fn, args)
+            guides, dots = _guides(source, measurement)
         except (KeyError, ZeroDivisionError):
             continue
         for style, segments in guides.items():
@@ -274,14 +245,18 @@ def guide_lines(source, groups=None):
 # Values written BELOW the start of their line instead of at its middle
 # (v0.12.1): the curve of Spee label would otherwise cover the curve. The
 # depth line starts at the deepest Spee point.
-LABELS_BELOW = {"curve of Spee right", "curve of Spee left"}
+LABELS_BELOW = {m.label for m in _entries() if m.curve}
+# An angle is written at its corner (or where its first line ends).
+_ANGLES = {m.label for m in _entries() if m.fn in ANGLES}
 
 
 def label_anchor(segments, label=None):
-    """Where the value is written: the middle of the middle segment, or the
-    start of the first segment for LABELS_BELOW."""
+    """Where the value is written: the middle of the middle segment, the start
+    of the first segment for LABELS_BELOW, or the corner of an angle."""
     if label in LABELS_BELOW:
         return segments[0][0]
+    if label in _ANGLES:
+        return segments[0][1]
     start, end = segments[len(segments) // 2]
     return (start + end) / 2
 
@@ -297,14 +272,14 @@ def overlay_lines(source, groups=None):
     Missing landmarks are skipped quietly.
     `groups`: the GROUPS keys to show (None = all)."""
     lines = []
-    for group, label, fn, args in _entries():
-        if groups is not None and group not in groups:
+    for measurement in _entries():
+        if groups is not None and measurement.group not in groups:
             continue
         try:
-            segments = _segments(source, fn, args)
-            value = fn(source, *args)
+            segments = _segments(source, measurement)
+            value = measurement.fn(source, *measurement.args)
         except (KeyError, ZeroDivisionError):
             continue
         if segments:
-            lines.append((label, segments, value))
+            lines.append((measurement.label, segments, value))
     return lines

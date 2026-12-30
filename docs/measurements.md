@@ -86,7 +86,7 @@ line is only there if there are any).
 
 ### Points of each analysis
 
-Points each analysis needs (`core/analysis_points.py`; "mesial/distal" = both contact
+Points each analysis needs (`POINTS` in its file in `core/analyses/`; "mesial/distal" = both contact
 points of those teeth, right and left; a point shared by several analyses is added once):
 
 | Analysis | Points |
