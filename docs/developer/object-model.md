@@ -60,6 +60,8 @@ All signs are mirrored so a value means the same on right and left, upper and lo
   shown by one collection-instance empty named after the stage. Moving that empty
   moves the stage; the superimposition is stored there. Same-named landmarks in
   different stage files don't clash (no `.001`). Landmarks are edited in the stage file.
+- Objects are linked one by one, so Blender does not add those made later in the stage file, and
+  keeps a deleted one as an empty at 0, 0, 0 (`is_missing`). `case_stages.update_stage` handles both.
 - Rugae superimposition: vertex group `rugae_A` / `rugae_B` (standard areas,
   chosen per case) or `rugae` (manual) on each stage's upper
   model; point-to-plane ICP of the moving stage's area onto the fixed stage's WHOLE upper

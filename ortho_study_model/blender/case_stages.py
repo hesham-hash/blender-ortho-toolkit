@@ -12,14 +12,20 @@ Layout (docs/developer/object-model.md 10.1):
   Moving that empty moves the whole stage; the superimposition is stored
   as that empty's transform. Same-named landmarks from different stage
   files don't clash, because linked objects belong to their own file.
+- Blender refreshes the objects a case file already has, but does not add
+  the ones made later in the stage file: update_stage() does that.
 
 Rugae area: in each stage's upper model, select the rugae area in Edit Mode
 and save it as a vertex group named "rugae" (Ctrl+G). superimpose() uses it.
 """
+import os
+
 import bpy
 from mathutils import Matrix
 
 from . import model_io
+from ..core.canine_points import PALATAL_POINTS
+from ..core.model.anatomy import split_landmark_name
 from ..core.model.case import Case
 from ..core.model.geometry import rigid_fit
 from ..core.model.registration import fit_points, icp_point_to_plane
@@ -77,6 +83,22 @@ def _remove_leftovers(label):
             bpy.data.libraries.remove(lib)
 
 
+def _add_objects(label, objects):
+    """Put linked objects in the right group of a stage. Returns their names."""
+    added = []
+    for obj in objects:
+        if obj is None:
+            continue
+        if obj.type in STAGE_OBJECT_TYPES:
+            group_collection(label, object_group(obj)).objects.link(obj)
+            added.append(obj.name)
+        else:
+            # cameras, lights: not part of a stage (and they would stay
+            # in the file unused until it is saved and reopened)
+            bpy.data.objects.remove(obj)
+    return added
+
+
 def link_stage(filepath, label):
     """Link the objects of a stage .blend file into this (case) file.
     Creates collection `label` with three child collections ('<label>
@@ -100,21 +122,75 @@ def link_stage(filepath, label):
         visible = VISIBLE_AT_LINK[group]
         groups[group].hide_viewport = not visible
         groups[group].hide_render = not visible
-    for obj in dst.objects:
-        if obj is None:
-            continue
-        if obj.type in STAGE_OBJECT_TYPES:
-            groups[object_group(obj)].objects.link(obj)
-        else:
-            # cameras, lights: not part of a stage (and they would stay
-            # in the file unused until it is saved and reopened)
-            bpy.data.objects.remove(obj)
+    _add_objects(label, dst.objects)
     instance = bpy.data.objects.new(label, None)
     instance.instance_type = 'COLLECTION'
     instance.instance_collection = top
     instance["ortho_stage_file"] = bpy.path.relpath(filepath)
     bpy.context.scene.collection.objects.link(instance)
     return instance
+
+
+def stage_objects(label):
+    return list(stage_instances()[label].instance_collection.all_objects)
+
+
+def stage_path(label):
+    """Full path of the stage's own .blend file."""
+    for obj in stage_objects(label):
+        if obj.library is not None:
+            return bpy.path.abspath(obj.library.filepath)
+    return bpy.path.abspath(stage_instances()[label]["ortho_stage_file"])
+
+
+def update_stage(label):
+    """Bring a linked stage up to date with its own file, as it was last saved:
+    moved points, points and models added since it was linked, and points deleted
+    there. The stage stays where it is, so the superimposition is kept.
+    Returns (names added, names removed)."""
+    path = stage_path(label)
+    if not os.path.isfile(path):
+        raise ValueError(f"Stage {label}: its file was not found ({os.path.basename(path)}).")
+    for library in {obj.library for obj in stage_objects(label) if obj.library is not None}:
+        library.reload()
+    # An object that is gone from the stage file is kept by Blender as an
+    # empty stand-in at 0, 0, 0.
+    gone = [obj for obj in stage_objects(label) if obj.is_missing]
+    removed = [obj.name for obj in gone]
+    for obj in gone:
+        bpy.data.objects.remove(obj)
+    here = {obj.name for obj in stage_objects(label)}
+    with bpy.data.libraries.load(path, link=True) as (src, dst):
+        dst.objects = [name for name in src.objects if name not in here]
+    added = _add_objects(label, dst.objects)
+    bpy.context.view_layer.update()
+    return added, removed
+
+
+def is_landmark(name):
+    """True for the points the tooth and canine movement can use."""
+    return (split_landmark_name(name) is not None
+            or name in model_io.DEFAULT_POINTS + RAPHE + tuple(PALATAL_POINTS))
+
+
+def not_up_to_date(label):
+    """Landmarks that differ between a linked stage and its own file: (added in
+    the file since, deleted from it since). ([], []) if the file can't be read."""
+    deleted = [obj.name for obj in stage_objects(label) if obj.is_missing and is_landmark(obj.name)]
+    path = stage_path(label)
+    if not os.path.isfile(path):
+        return [], deleted
+    here = {obj.name for obj in stage_objects(label)}
+    with bpy.data.libraries.load(path, link=True) as (src, _):      # only reads the names
+        added = [name for name in src.objects if name not in here and is_landmark(name)]
+    return added, deleted
+
+
+def landmark_places(label):
+    """{name: position in the stage's own file} of a stage's landmarks."""
+    bpy.context.view_layer.update()
+    return {obj.name: obj.matrix_world.translation.copy() for obj in stage_objects(label)
+            if is_landmark(obj.name) and not obj.is_missing}
 
 
 def remove_stage(label):

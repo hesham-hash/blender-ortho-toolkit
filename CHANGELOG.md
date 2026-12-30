@@ -21,6 +21,11 @@ earlier versions that were not published.
 - [Validation](docs/validation.md): what the superimposition and the methods give on a made-up case
   with known movements. `scripts/validate_methods.py` repeats it.
 - The settings file can choose your canine movement methods.
+- **Update Stages** (Stages tab): brings points that were added, moved or deleted in the stage files
+  into the case file, and keeps the superimposition. Before, points added after Link Stage never
+  appeared there, and a point deleted in the stage file was measured at 0, 0, 0.
+- **Export Tooth Movement** warns when a stage is not up to date, when no canine method is ticked, and
+  when a later stage's points are exact copies of the first stage's.
 - No existing value is calculated differently. The tooth movement of whole teeth does not use the new
   points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge`.
 - README and citation file: the DOIs of the Zenodo archive.

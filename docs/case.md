@@ -8,9 +8,14 @@ them on the palatal rugae** and reports **how each tooth moved**.
 - Each stage stays its own normal .blend file (for example `T0.blend`, `T1.blend`), with
   the usual landmark names. Align, measure and render it as usual. **Edit landmarks there.**
 - A separate **case file** (for example `case.blend`) shows the stages together. **Link
-  Stage** links a stage file into it: nothing is copied, so the case file stays small and
-  always shows the latest version of each stage file. Every stage appears as one object
-  named after the stage. Same landmark names in different stages don't clash.
+  Stage** links a stage file into it: nothing is copied, so the case file stays small. Every
+  stage appears as one object named after the stage. Same landmark names in different stages
+  don't clash.
+- **After you change a stage file, save it and press Update Stages in the case file.** It brings in
+  moved, new and deleted points, and keeps the superimposition. Opening the case file again only
+  updates the points it already had: new points don't appear, and a deleted point stays behind at
+  0, 0, 0 and would be measured there. **Export Tooth Movement** warns when a stage is not up to
+  date. If a rugae area, or a point used to superimpose, changed, superimpose again.
 - Only the stage's **models** are shown. Its **landmarks** (empties) and **other** objects
   (arch perimeter curves, occlusal plane disc) come along but are hidden; show them
   with the two buttons next to the stage name. Cameras and lights are not linked.
@@ -35,6 +40,11 @@ them on the palatal rugae** and reports **how each tooth moved**.
    The stages must already be roughly in place (for example both aligned with Align).
 5. **Export Tooth Movement** writes `<case file>_movement.yaml` next to the case file
    (or in **Output Folder**): for every tooth, its movement from the first stage to each later stage.
+
+**If you make a later stage file from a copy of the first one**, its points are still the first
+model's. Place every point again on the later model. Export Tooth Movement warns when 4 or more
+points lie in exactly the same places relative to each other on both models (within 0.001 mm), and
+lists them in the report. Points placed by hand on two models practically always differ more than that.
 
 ## The standard rugae areas
 
@@ -94,7 +104,8 @@ A rotation or tipping change is left out when a landmark it needs is missing. Cr
 type: molar `mesiobuccal_cusp`, premolar `buccal_cusp`, canine `cusp_tip`, incisor `incisal_tip`.
 Right and left teeth are mirrored, so a value means the same on both sides.
 
-`meta: stages` records each stage's file name, what it was superimposed on and the RMS.
+`meta: stages` records each stage's file name, what it was superimposed on and the RMS, and
+`copied_points` if there are any.
 
 The points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge` of
 [Canine Movement](#canine-movement) are not used here.
@@ -145,8 +156,10 @@ front to back changes the result by about 0.25 mm.
    the missing points, near their places. Move every one to its real place, and save.
 2. In each **later** stage file: tick the same methods and press **Later Model**. With a
    superimposition the raphe is placed on the first model only.
-3. In the case file: superimpose every later stage **on the first one**, if a method needs it.
-4. Tick the methods, and press **Export Tooth Movement**.
+3. In the case file: press **Update Stages** if the stages were already linked, and superimpose every
+   later stage **on the first one**, if a method needs it.
+4. Tick the methods **in the case file too**, and press **Export Tooth Movement**. Only the ticks in the
+   case file decide what is measured; those in a stage file decide which points its buttons add.
 
 The points are listed in [Landmarks](landmarks.md#canine-movement-points). To have your methods
 ticked in every new case, use the [settings file](preferences.md#canine-movement).

@@ -8,6 +8,7 @@ results are written by Export Tooth Movement (tools/case.py). See docs/case.md.
 """
 import bpy
 
+from ..blender import case_stages
 from ..blender.alignment import ALIGNED, alignment_status
 from ..blender.log import logged, report
 from ..blender.preferences import file_settings
@@ -122,12 +123,18 @@ class VIEW3D_PT_OrthoCanineMovement(bpy.types.Panel):
             for option in OPTIONS:
                 if option in used:
                     layout.prop(s, f"option_{option}")
+        if case_stages.stage_instances():      # a case file: its points are in the stage files
+            if not choice.methods:
+                layout.label(text="Tick here too, not only in the stage files", icon='INFO')
+            layout.label(text="Points are added in the stage files")
+            layout.label(text="Results: Export Tooth Movement, above")
+            return
         box = layout.box()
         box.label(text="In each stage file, add the points:")
         row = box.row(align=True)
         row.operator("ortho.add_canine_points", text="First Model").first_model = True
         row.operator("ortho.add_canine_points", text="Later Model").first_model = False
-        layout.label(text="Results: Export Tooth Movement, above")
+        layout.label(text="Results: Export Tooth Movement, in the case file")
 
 
 classes = (

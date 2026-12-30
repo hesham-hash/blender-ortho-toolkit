@@ -15,7 +15,7 @@ import bpy
 from ..core.canine_points import PALATAL_POINTS
 from ..core.measurements import rounded
 from ..core.model import canine_movement as canine
-from ..core.model.analysis import movement_report
+from ..core.model.analysis import copied_points, movement_report
 from ..core.paths import name_only, yaml_file_in
 from ..core.version import toolkit_version
 from ..blender import case_stages
@@ -83,6 +83,39 @@ class ORTHO_OT_LinkStage(bpy.types.Operator):
             report(self, {'ERROR'}, f"Could not link the stage: {e}")
             return {'CANCELLED'}
         report(self, {'INFO'}, f"Stage {label} linked.")
+        return {'FINISHED'}
+
+
+def few(names):
+    """The first names of a list, for a message."""
+    return ", ".join(names[:5]) + (" ..." if len(names) > 5 else "")
+
+
+class ORTHO_OT_UpdateStages(bpy.types.Operator):
+    """Bring in what changed in the stage files since they were linked, also new and deleted points. \
+Save the stage files first. The superimposition is kept"""
+    bl_idname = "ortho.update_stages"
+    bl_label = "Update Stages"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @logged
+    def execute(self, context):
+        changes, failed = [], False
+        for label in case_stages.stage_instances():
+            try:
+                added, removed = case_stages.update_stage(label)
+            except Exception as e:
+                report(self, {'ERROR'}, f"Could not update the stage: {e}")
+                failed = True
+                continue
+            if added:
+                changes.append(f"{label}: {len(added)} new ({few(added)})")
+            if removed:
+                changes.append(f"{label}: {len(removed)} removed ({few(removed)})")
+        if failed and not changes:
+            return {'CANCELLED'}
+        report(self, {'INFO'}, "Stages updated. " + ("; ".join(changes) or "No new objects") + ". If a "
+               "rugae area, or a point used to superimpose, changed: superimpose again.")
         return {'FINISHED'}
 
 
@@ -209,6 +242,12 @@ class ORTHO_OT_ExportMovement(bpy.types.Operator):
             for label, inst in instances.items():
                 if "ortho_superimposition_points" in inst:
                     meta["stages"][label]["superimposition_points"] = inst["ortho_superimposition_points"]
+            labels = list(instances)
+            places = {label: case_stages.landmark_places(label) for label in labels}
+            copied = {label: copied_points(places[labels[0]], places[label]) for label in labels[1:]}
+            for label, names in copied.items():
+                if names:
+                    meta["stages"][label]["copied_points"] = names
             if choice.methods:
                 stages, planes = case_stages.read_canine_stages()
                 data["canine_movement"] = {"occlusal_plane_from": planes, **canine.report(stages, choice)}
@@ -228,6 +267,19 @@ class ORTHO_OT_ExportMovement(bpy.types.Operator):
         if not_measured:
             report(self, {'WARNING'}, f"Canine movement: {len(not_measured)} value(s) not measured: "
                    + "; ".join(not_measured[:5]) + (" ..." if len(not_measured) > 5 else ""))
+        if not choice.methods:
+            report(self, {'WARNING'}, "No canine movement in the report: no method is ticked in this "
+                   "case file (ticks in the stage files don't count here).")
+        for label, names in copied.items():
+            if names:
+                report(self, {'WARNING'}, f"{label}: {len(names)} point(s) are exact copies of "
+                       f"{labels[0]}'s: {few(names)}. If {label}'s file began as a copy, place them "
+                       "again on its own model.")
+        for label in labels:
+            added, deleted = case_stages.not_up_to_date(label)
+            if added or deleted:
+                report(self, {'WARNING'}, f"{label} is not up to date: {few(added + deleted)}. Press "
+                       "Update Stages and export again.")
         report(self, {'INFO'}, f"Tooth movement exported to {filepath}")
         return {'FINISHED'}
 
@@ -284,6 +336,8 @@ class VIEW3D_PT_OrthoCase(bpy.types.Panel):
         box.operator("ortho.make_rugae_areas", icon='GROUP_VERTEX')
         layout.operator("ortho.link_stage", icon='LINK_BLEND')
         stages = case_stages.stage_instances()
+        if stages:
+            layout.operator("ortho.update_stages", icon='FILE_REFRESH')
         box = layout.box()
         if not stages:
             box.label(text="No stages linked yet")
@@ -323,6 +377,7 @@ class VIEW3D_PT_OrthoCase(bpy.types.Panel):
 classes = (
     CaseSettings,
     ORTHO_OT_LinkStage,
+    ORTHO_OT_UpdateStages,
     ORTHO_OT_RemoveStage,
     ORTHO_OT_MakeRugaeAreas,
     ORTHO_OT_SuperimposeStages,

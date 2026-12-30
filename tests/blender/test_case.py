@@ -7,6 +7,7 @@ Run:  blender -b --factory-startup --python-exit-code 1 --python tests/blender/t
 """
 import math
 import os
+import shutil
 import sys
 import tempfile
 
@@ -114,6 +115,120 @@ def test_remove_stage_button():
     assert [l.name for l in bpy.data.libraries] == ["T0.blend"]
     assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=T1) == {'FINISHED'}
     assert list(case_stages.stage_instances()) == ["T0", "T1"]
+
+
+def messages():
+    """What the toolkit reported since the last call (also written to its log)."""
+    found, SEEN[:] = list(SEEN), []
+    return " | ".join(found)
+
+
+SEEN = []
+
+
+def new_case_with_changed_t1():
+    """A case with T0 and T1 linked and superimposed. Then T1's file is saved again
+    with one point moved, one added, one deleted and a new camera, while the case is open.
+    Returns the place of T1 in the case file before the update."""
+    from ortho_study_model.tools import case as case_tool
+    case_tool.report = lambda op, level, text: SEEN.append(text)
+    t0, t1, changed = (os.path.join(TMP, "update", n) for n in ("T0.blend", "T1.blend", "new.blend"))
+    os.makedirs(os.path.dirname(t0), exist_ok=True)
+    shutil.copy(T0, t0)
+    shutil.copy(T1, t1)
+    bpy.ops.wm.open_mainfile(filepath=t1)
+    bpy.data.objects["UR6_mesial"].location.x += 2
+    bpy.data.objects.remove(bpy.data.objects["UR6_facial"])
+    for name, data in (("raphe.anterior", None), ("My_Camera", bpy.data.cameras.new("c"))):
+        obj = bpy.data.objects.new(name, data)
+        obj.location = (1, 2, 3)
+        bpy.context.scene.collection.objects.link(obj)
+    bpy.ops.wm.save_as_mainfile(filepath=changed)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, "update", "case.blend"))
+    for path in (t0, t1):
+        assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=path) == {'FINISHED'}
+    s = bpy.context.scene.ortho_case
+    s.fixed_stage, s.moving_stage = "T0", "T1"
+    assert bpy.ops.ortho.superimpose_stages() == {'FINISHED'}
+    bpy.ops.wm.save_mainfile()
+    shutil.copy(changed, t1)
+    messages()
+    return bpy.data.objects["T1"].matrix_world.copy()
+
+
+def check_updated(place, x_before):
+    from ortho_study_model.blender import case_stages
+    objects = {o.name: o for o in case_stages.stage_objects("T1")}
+    assert "raphe.anterior" in objects and "UR6_facial" not in objects and "My_Camera" not in objects
+    assert abs(objects["UR6_mesial"].location.x - x_before - 2) < 1e-5
+    t1 = bpy.data.objects["T1"]
+    assert t1.matrix_world == place and t1["ortho_superimposed_on"] == "T0"
+    assert len(bpy.data.libraries) == 2
+    assert case_stages.not_up_to_date("T1") == ([], [])
+
+
+def test_update_stages_brings_in_new_moved_and_deleted_points():
+    from ortho_study_model.blender import case_stages
+    place = new_case_with_changed_t1()
+    x = next(o for o in case_stages.stage_objects("T1") if o.name == "UR6_mesial").location.x
+    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    assert "T1 is not up to date: raphe.anterior. Press Update Stages" in messages()
+    assert bpy.ops.ortho.update_stages() == {'FINISHED'}
+    text = messages()
+    assert "T1: 1 new (raphe.anterior); T1: 1 removed (UR6_facial)" in text and "T0:" not in text
+    check_updated(place, x)
+    assert bpy.ops.ortho.update_stages() == {'FINISHED'}            # again: nothing left to do
+    assert "No new objects" in messages()
+    check_updated(place, x)
+    bpy.ops.wm.save_mainfile()
+    bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)            # and it is kept in the file
+    check_updated(place, x)
+    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    assert "not up to date" not in messages()
+
+
+def test_update_stages_after_reopening_the_case_file():
+    """Reopening updates moved points only; a deleted one is left behind at 0, 0, 0."""
+    from ortho_study_model.blender import case_stages
+    place = new_case_with_changed_t1()
+    x = next(o for o in case_stages.stage_objects("T1") if o.name == "UR6_mesial").location.x
+    bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)
+    assert case_stages.not_up_to_date("T1") == (["raphe.anterior"], ["UR6_facial"])
+    assert bpy.ops.ortho.update_stages() == {'FINISHED'}
+    check_updated(place, x)
+
+
+def test_update_stages_without_the_stage_file():
+    from ortho_study_model.blender import case_stages
+    new_case_with_changed_t1()
+    os.remove(os.path.join(TMP, "update", "T1.blend"))
+    before = sorted(o.name for o in case_stages.stage_objects("T1"))
+    bpy.ops.ortho.update_stages()
+    text = messages()
+    assert "Stage T1: its file was not found (T1.blend)" in text and TMP not in text
+    assert sorted(o.name for o in case_stages.stage_objects("T1")) == before
+
+
+def test_copied_points_are_reported():
+    """A later stage that began as a copy of the first one, then moved as a whole."""
+    new_case_with_changed_t1()
+    copy = os.path.join(TMP, "update", "T2.blend")
+    bpy.ops.wm.open_mainfile(filepath=T0)
+    bpy.data.objects["UpperBase"].matrix_world = SCANNER_SHIFT
+    bpy.data.objects["UR6_mesial"].location.x += 0.3                # placed again: not a copy
+    bpy.ops.wm.save_as_mainfile(filepath=copy)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, "copied.blend"))
+    for path in (T0, copy):
+        assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=path) == {'FINISHED'}
+    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    text = messages()
+    assert "T2: 9 point(s) are exact copies of T0's" in text, text
+    with open(bpy.path.abspath("//copied_movement.yaml")) as f:
+        stages = yaml.safe_load(f)["meta"]["stages"]
+    assert "UR6_distal" in stages["T2"]["copied_points"]
+    assert "UR6_mesial" not in stages["T2"]["copied_points"] and "copied_points" not in stages["T0"]
 
 
 def test_make_rugae_areas_button_in_a_stage_file():
