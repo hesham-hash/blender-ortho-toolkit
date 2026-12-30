@@ -26,6 +26,10 @@ curve with a thickness (bevel) becomes a tube, and Space available would be
 measured along the tube's edges.
 In Edit Mode the curve's control points are drawn too, as large round dots
 in another colour than the line.
+
+Points not placed yet (blender/placed_points.py) are not measured, so they
+have no line. A red ring is drawn around each one, whether the overlay is on
+or off, until the user moves or confirms it.
 """
 import logging
 import math
@@ -38,7 +42,8 @@ from gpu_extras.batch import batch_for_shader
 
 from ..blender.log import log, logged, report
 from ..blender.model_io import PERIMETER_CURVES
-from ..blender.scene import get_curve_edges
+from ..blender.placed_points import is_placed, local_points, not_placed
+from ..blender.scene import edges_of, get_curve_edges
 from ..core.landmark_names import old_name
 from ..core.analysis_photos import KINDS, symmetry_strokes
 from ..core.overlay import (
@@ -76,8 +81,16 @@ ARCH_POINT_RIM_COLOR = (0.0, 0.0, 0.0, 1.0)         # black rim around both
 ARCH_POINT_SIZE = 15.0                              # width of the coloured circle
 ARCH_POINT_RIM = 2.5                                # width of the rim
 
+# The ring around a point not placed yet; a curve gets one around every control
+# point, and its line in the same red. See-through inside: the point stays visible.
+WAITING_COLOR = (1.0, 0.1, 0.05, 1.0)
+WAITING_FILL_COLOR = (1.0, 0.1, 0.05, 0.15)
+WAITING_SIZE = 16.0
+WAITING_RIM = 2.5
+WAITING_LINE_WIDTH = 3.0
+
 _handles = []          # draw handlers while the overlay is on
-_arch_handles = []     # draw handlers of the arch perimeter line and points, always on
+_always_handles = []   # draw handlers that are always on: arch perimeter, points not placed yet
 _draw_error_logged = False
 
 
@@ -94,6 +107,8 @@ class DrawSource:
             obj = bpy.data.objects.get(old) if old else None
         if obj is None:
             raise KeyError(f"Missing object: '{name}'")
+        if not is_placed(obj):
+            raise KeyError(f"Not placed yet: '{name}'")
         return obj.matrix_world.translation.copy()
 
     def curve_edges(self, name):
@@ -243,8 +258,9 @@ def arch_line_segments(context):
     if not (obj.select_get() or obj.mode == 'EDIT'):
         return []
     try:
-        return DrawSource().curve_edges(obj.name)
-    except KeyError:
+        return edges_of(obj)              # also while the curve is not placed yet
+    except Exception:
+        _log_draw_error_once()
         return []
 
 
@@ -301,6 +317,57 @@ def draw_arch_points():
             _draw_circles([xy for xy in on_screen if xy is not None],     # None = behind the view
                           color, ARCH_POINT_SIZE * scale,
                           ARCH_POINT_RIM_COLOR, ARCH_POINT_RIM * scale)
+        gpu.state.blend_set('NONE')
+    except Exception:
+        gpu.state.blend_set('NONE')
+        _log_draw_error_once()
+
+
+# ----------------------------------------------------------------------------
+# Rings around the points not placed yet
+# ----------------------------------------------------------------------------
+def waiting_points():
+    """(points, segments) in world coordinates: the visible points not placed
+    yet, and the control points and edges of the visible curves not placed yet.
+    A curve in Edit Mode is left out: it has its own line and dots."""
+    points, segments = [], []
+    for obj in not_placed():
+        if not obj.visible_get() or obj.mode == 'EDIT':
+            continue
+        points += [obj.matrix_world @ p for p in local_points(obj)]
+        if obj.type == 'CURVE':
+            segments += edges_of(obj)
+    return points, segments
+
+
+def draw_waiting_lines():
+    """POST_VIEW callback: the curves not placed yet."""
+    try:
+        context = bpy.context
+        if not context.space_data.overlay.show_overlays:
+            return
+        gpu.state.blend_set('ALPHA')
+        gpu.state.depth_test_set('NONE')
+        _draw_segments(waiting_points()[1], WAITING_COLOR,
+                       WAITING_LINE_WIDTH * context.preferences.system.ui_scale)
+        gpu.state.blend_set('NONE')
+    except Exception:
+        gpu.state.blend_set('NONE')
+        _log_draw_error_once()
+
+
+def draw_waiting_rings():
+    """POST_PIXEL callback: a ring of the same size at every zoom."""
+    try:
+        context = bpy.context
+        region, rv3d = context.region, context.region_data
+        if region is None or rv3d is None or not context.space_data.overlay.show_overlays:
+            return
+        scale = context.preferences.system.ui_scale
+        on_screen = [location_3d_to_region_2d(region, rv3d, p) for p in waiting_points()[0]]
+        gpu.state.blend_set('ALPHA')
+        _draw_circles([xy for xy in on_screen if xy is not None], WAITING_FILL_COLOR,
+                      WAITING_SIZE * scale, WAITING_COLOR, WAITING_RIM * scale)
         gpu.state.blend_set('NONE')
     except Exception:
         gpu.state.blend_set('NONE')
@@ -398,10 +465,9 @@ def _redraw(_self, _context):
 def register():
     for cls in classes:
         bpy.utils.register_class(cls)
-    _arch_handles.append(bpy.types.SpaceView3D.draw_handler_add(
-        draw_arch_line, (), 'WINDOW', 'POST_VIEW'))
-    _arch_handles.append(bpy.types.SpaceView3D.draw_handler_add(
-        draw_arch_points, (), 'WINDOW', 'POST_PIXEL'))
+    for draw, when in ((draw_waiting_lines, 'POST_VIEW'), (draw_arch_line, 'POST_VIEW'),
+                       (draw_waiting_rings, 'POST_PIXEL'), (draw_arch_points, 'POST_PIXEL')):
+        _always_handles.append(bpy.types.SpaceView3D.draw_handler_add(draw, (), 'WINDOW', when))
     for key, label in GROUPS.items():
         setattr(bpy.types.WindowManager, group_prop(key), bpy.props.BoolProperty(
             # the symmetry grid covers the whole model, so it starts unticked
@@ -411,8 +477,8 @@ def register():
 
 def unregister():
     show(False)
-    while _arch_handles:
-        bpy.types.SpaceView3D.draw_handler_remove(_arch_handles.pop(), 'WINDOW')
+    while _always_handles:
+        bpy.types.SpaceView3D.draw_handler_remove(_always_handles.pop(), 'WINDOW')
     for key in GROUPS:
         delattr(bpy.types.WindowManager, group_prop(key))
     for cls in reversed(classes):

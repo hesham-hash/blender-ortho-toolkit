@@ -17,7 +17,8 @@ The PDF holds:
   numbers filled in, norm, and conclusion;
 - the summary table, on its own page;
 - on a last page of its own, the analyses that could not be calculated and why
-  ("Pont's analysis: missing upper MPV"), only when there are any.
+  ("Pont's analysis: missing upper MPV", with "points not placed yet" if its points are still
+  at their suggested places), only when there are any.
 
 It has no images yet.
 

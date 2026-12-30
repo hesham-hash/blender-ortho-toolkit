@@ -19,17 +19,22 @@ one on the nearest surface of its cast, so the user only moves them:
                             Add Contact Points         (step 3, v0.12.1: the
                                                         Lundström segment ends,
                                                         from the user's own points)
+                            Confirm and Next           (a suggested point that is
+                                                        already right)
 
+A point added here is only a suggestion: it is not placed, and not measured,
+until the user moves or confirms it (blender/placed_points.py).
 An existing landmark or curve is NEVER moved or replaced; only missing
 ones are added. No measurement formula changes.
 """
 import functools
+import os
 
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from ..core.analysis_points import CHOICES, choice_names, points_for
+from ..core.analysis_points import CHOICES, choice_names, label, points_for
 from ..core.analyses import lundstrom
 from ..core.landmark_setup import (
     ALIGN_LANDMARKS,
@@ -44,12 +49,14 @@ from ..core.landmark_setup import (
 )
 from ..blender.alignment import ALIGNED, alignment_status
 from ..blender.log import logged, report
+from ..blender.placed_points import confirm, is_placed, mark_suggested
 from ..blender.snapping import snap_to_face_once
 
 EMPTY_SIZE = 0.5          # mm, radius of the sphere shown for a new landmark
 DEFAULT_CASTS = {"upper": "UpperBase", "lower": "LowerBase"}
 
 ALIGN_NAMES = [name for name, _, _ in ALIGN_LANDMARKS]
+TO_DO = "Move each new one to its place, or confirm it (Shift+Enter)."
 
 
 @functools.lru_cache(maxsize=1)
@@ -157,19 +164,22 @@ def make_collections(context, adding):
             get_collection(context, collection, parent)
 
 
-def add_empty(collection, name, location):
+def add_empty(collection, name, location, cast=None):
+    """A new point at a suggested place on `cast`: not placed yet."""
     obj = bpy.data.objects.new(name, None)
     obj.empty_display_type = 'SPHERE'
     obj.empty_display_size = EMPTY_SIZE
     obj.location = location
     collection.objects.link(obj)
+    mark_suggested(obj, cast)
     return obj
 
 
-def add_arch_curve(collection, name, points):
+def add_arch_curve(collection, name, points, cast=None):
     """A Bezier curve through `points` with automatic (smooth) handles, like
     the arch perimeter curves the user draws by hand. Its length is measured
-    along the smooth curve (get_curve_edges, Blender's own resolution)."""
+    along the smooth curve (get_curve_edges, Blender's own resolution).
+    Not placed yet, like a new point."""
     data = bpy.data.curves.new(name, type='CURVE')
     data.dimensions = '3D'
     spline = data.splines.new('BEZIER')
@@ -179,12 +189,20 @@ def add_arch_curve(collection, name, points):
         bp.handle_left_type = bp.handle_right_type = 'AUTO'
     obj = bpy.data.objects.new(name, data)
     collection.objects.link(obj)
+    mark_suggested(obj, cast)
     return obj
 
 
 def world(name):
+    """World position of a point, or None if it is missing or not placed yet."""
     obj = bpy.data.objects.get(name)
-    return None if obj is None else tuple(obj.matrix_world.translation)
+    return None if obj is None or not is_placed(obj) else tuple(obj.matrix_world.translation)
+
+
+def names_not_placed(names):
+    """Which of these points are there, but not placed yet."""
+    objects = [bpy.data.objects.get(name) for name in names]
+    return [obj.name for obj in objects if obj is not None and not is_placed(obj)]
 
 
 # ----------------------------------------------------------------- operators
@@ -246,20 +264,21 @@ Existing landmarks are never moved"""
             if bpy.data.objects.get(name) is not None:
                 there += 1
                 continue                                   # never move an existing one
-            add_empty(collection_for(context, name), name, snappers[jaw].snap(pos))
+            add_empty(collection_for(context, name), name, snappers[jaw].snap(pos),
+                      snappers[jaw].obj)
             added += 1
         for name, jaw, _, points in curves:
             if bpy.data.objects.get(name) is not None:
                 there += 1
                 continue
             add_arch_curve(collection_for(context, name), name,
-                           [snappers[jaw].snap(p) for p in points])
+                           [snappers[jaw].snap(p) for p in points], snappers[jaw].obj)
             added += 1
 
         missing_casts = [jaw for jaw, s in snappers.items() if s.tree is None]
         if added:
             message = f"Added {added} point(s)" + (
-                f"; {there} were already there and were not moved." if there else ".")
+                f"; {there} were already there and were not moved. " if there else ". ") + TO_DO
         else:
             message = f"Nothing to add: all {there} point(s) were already there."
         if missing_casts:
@@ -294,13 +313,15 @@ Existing contact points are never moved"""
         for name, jaw, _, pos in items:
             if bpy.data.objects.get(name) is not None:
                 continue                                   # never move an existing one
-            add_empty(collection_for(context, name), name, snappers[jaw].snap(pos))
+            add_empty(collection_for(context, name), name, snappers[jaw].snap(pos),
+                      snappers[jaw].obj)
             added += 1
 
         message = f"Added {added} contact point(s)" + (
-            " (existing ones left as they were)." if added else ": all were already there.")
+            " (existing ones left as they were). " + TO_DO if added
+            else "." if missing else ": all were already there.")
         if missing:
-            message += (" Not added where these tooth points are missing: "
+            message += (" Not added where these tooth points are missing or not placed yet: "
                         + ", ".join(missing) + ".")
             report(self, {'WARNING'}, message)
         else:
@@ -322,31 +343,84 @@ The view does not move"""
                ('MEASURE', "Measurement", "The measurement points, along the arches")],
         default='AUTO',
     )
+    only_not_placed: bpy.props.BoolProperty(
+        name="Only Not Placed", default=False, options={'SKIP_SAVE'},
+        description="Pass over the points that are already placed")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.only_not_placed:
+            return "Select the next point that you have not moved or confirmed yet"
+        return cls.__doc__
 
     @logged
     def execute(self, context):
         settings = context.scene.ortho_landmark_setup
         snap_to_face_once(context.scene)
         walk = choose_walk(settings.current_name) if self.walk == 'AUTO' else self.walk
-        chosen = chosen_analyses(context.scene)          # v0.13.0: only their points
-        names = [name for name, _ in walk_order(walk, chosen)
-                 if bpy.data.objects.get(name) is not None]
+        names = points_there(context.scene, walk)
         if not names:
             button = "Add Occlusal Plane Points" if walk == "ALIGN" else "Add Measurement Points"
             report(self, {'WARNING'}, f"No points yet: press {button}.")
             return {'CANCELLED'}
-        current = settings.current_name
-        i = names.index(current) if current in names else -1
-        i = (i + self.direction) % len(names) if i >= 0 else (0 if self.direction > 0 else len(names) - 1)
-        obj = bpy.data.objects[names[i]]
-        settings.current_name = obj.name
+        wanted = set(names_not_placed(names) if self.only_not_placed else names)
+        if not wanted:
+            report(self, {'INFO'}, "Every point of this step is placed.")
+            return {'CANCELLED'}
+        i = (names.index(settings.current_name) if settings.current_name in names
+             else -1 if self.direction > 0 else 0)
+        i = (i + self.direction) % len(names)
+        while names[i] not in wanted:
+            i = (i + self.direction) % len(names)
+        select_point(context, bpy.data.objects[names[i]])
+        return {'FINISHED'}
 
-        if obj.hide_get():
-            obj.hide_set(False)
-        for other in context.selected_objects:
-            other.select_set(False)
-        obj.select_set(True)
-        context.view_layer.objects.active = obj      # v0.12.1: the view is not moved
+
+def points_there(scene, walk):
+    """The names Previous / Next visit: the points of the walk that exist, in
+    order (v0.13.0: only those the ticked analyses need)."""
+    return [name for name, _ in walk_order(walk, chosen_analyses(scene))
+            if bpy.data.objects.get(name) is not None]
+
+
+def select_point(context, obj):
+    """Make `obj` the current point: selected, alone, and active."""
+    context.scene.ortho_landmark_setup.current_name = obj.name
+    if obj.hide_get():
+        obj.hide_set(False)
+    for other in context.selected_objects:
+        other.select_set(False)
+    obj.select_set(True)
+    context.view_layer.objects.active = obj      # v0.12.1: the view is not moved
+
+
+class ORTHO_OT_ConfirmPoint(bpy.types.Operator):
+    """The selected point is already right where the plugin suggested it: count it as placed, \
+and go to the next point that is not placed yet (Shift+Enter)"""
+    bl_idname = "ortho.confirm_point"
+    bl_label = "Confirm and Next"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.active_object
+        if obj is None or not obj.select_get() or obj.mode != 'OBJECT' or is_placed(obj):
+            cls.poll_message_set("Select a point that is not placed yet, in Object Mode")
+            return False
+        return True
+
+    @logged
+    def execute(self, context):
+        obj = context.active_object
+        confirm(obj)
+        context.scene.ortho_landmark_setup.current_name = obj.name
+        walk = "ALIGN" if obj.name in ALIGN_NAMES else "MEASURE"
+        names = points_there(context.scene, walk)
+        waiting = names_not_placed(names)
+        if obj.name in names and waiting:
+            bpy.ops.ortho.landmark_step(direction=1, walk=walk, only_not_placed=True)
+        report(self, {'INFO'}, f"{obj.name} confirmed. " + (
+            f"{len(waiting)} not placed yet." if waiting else "Every point of this step is placed."))
         return {'FINISHED'}
 
 
@@ -363,6 +437,53 @@ class ORTHO_OT_ChooseAnalyses(bpy.types.Operator):
         for name in choice_names():
             setattr(context.scene.ortho_analyses, name, self.tick)
         return {'FINISHED'}
+
+
+class ORTHO_OT_SameChoices(bpy.types.Operator):
+    """Tick the same analyses as in another .blend file, for example T0's when you start T4. \
+The other file is only read"""
+    bl_idname = "ortho.same_choices"
+    bl_label = "Same Choices as..."
+    bl_options = {'REGISTER', 'UNDO'}
+
+    filepath: bpy.props.StringProperty(subtype='FILE_PATH', options={'SKIP_SAVE'})
+    filter_glob: bpy.props.StringProperty(default="*.blend", options={'HIDDEN'})
+
+    def invoke(self, context, event):
+        context.window_manager.fileselect_add(self)
+        return {'RUNNING_MODAL'}
+
+    @logged
+    def execute(self, context):
+        path = bpy.path.abspath(self.filepath)
+        if not os.path.isfile(path):
+            report(self, {'ERROR'}, "Choose a .blend file.")
+            return {'CANCELLED'}
+        if bpy.data.filepath and os.path.samefile(path, bpy.data.filepath):
+            report(self, {'ERROR'}, "This is the file that is open; choose another one.")
+            return {'CANCELLED'}
+        try:
+            ticked = analyses_in_file(path)
+        except Exception as e:
+            report(self, {'ERROR'}, f"Could not read {os.path.basename(path)}: {e}")
+            return {'CANCELLED'}
+        for name in choice_names():
+            setattr(context.scene.ortho_analyses, name, name in ticked)
+        report(self, {'INFO'}, f"Ticked as in {os.path.basename(path)}: "
+               + (", ".join(label(name) for name in ticked) or "no analysis") + ".")
+        return {'FINISHED'}
+
+
+def analyses_in_file(path):
+    """The analyses ticked in another .blend file, as it was last saved. In a
+    file without choices (an older one) all are ticked, as when it is opened.
+    The file's scene is read into a temporary place, not into the open file."""
+    with bpy.data.temp_data() as temporary:
+        with temporary.libraries.load(path) as (there, here):
+            if not there.scenes:
+                raise ValueError("it has no scene")
+            here.scenes = there.scenes[:1]
+        return chosen_analyses(here.scenes[0])
 
 
 # v0.13.0: one tick box per analysis, saved in the .blend file.
@@ -412,7 +533,7 @@ class VIEW3D_PT_LandmarkSetup(bpy.types.Panel):
         layout.prop(settings, "lower_cast")
         layout.operator("ortho.add_landmarks", icon='EMPTY_AXIS').only_align = False
 
-        draw_stepper(layout, settings, 'MEASURE')
+        draw_stepper(layout, context.scene, 'MEASURE')
         # v0.12.1: last step, after the tooth points are where the user wants them
         if lundstrom.NAME in chosen_analyses(context.scene):
             layout.operator("ortho.add_contact_points", icon='EMPTY_AXIS')
@@ -426,13 +547,19 @@ def draw_analysis_choice(layout, scene):
     sub = row.row(align=True)
     sub.operator("ortho.choose_analyses", text="All").tick = True
     sub.operator("ortho.choose_analyses", text="None").tick = False
+    box.operator("ortho.same_choices", icon='FILE_BLEND')
     grid = box.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
     for module, text, _ in CHOICES:
         grid.prop(scene.ortho_analyses, module.NAME, text=text)
 
 
-def draw_stepper(layout, settings, walk):
-    """Previous / Next buttons and what the current point marks."""
+NAMES_SHOWN = 6           # names of points not placed yet in the panel
+
+
+def draw_stepper(layout, scene, walk):
+    """Previous / Next buttons, what the current point marks, and the points
+    not placed yet."""
+    settings = scene.ortho_landmark_setup
     row = layout.row(align=True)
     op = row.operator("ortho.landmark_step", text="Previous", icon='TRIA_LEFT')
     op.direction, op.walk = -1, walk
@@ -444,6 +571,21 @@ def draw_stepper(layout, settings, walk):
         box = layout.box()
         box.label(text=settings.current_name, icon='EMPTY_AXIS')
         box.label(text=descriptions()[settings.current_name])
+        if names_not_placed([settings.current_name]):
+            box.label(text="Not placed yet: move it, or confirm it", icon='ERROR')
+    waiting = names_not_placed(points_there(scene, walk))
+    if waiting:
+        layout.operator("ortho.confirm_point", text="Confirm and Next (Shift+Enter)",
+                        icon='CHECKMARK')
+        box = layout.box()
+        box.label(text=f"Not placed yet: {len(waiting)} (red rings)", icon='ERROR')
+        column = box.column(align=True)
+        for name in waiting[:NAMES_SHOWN]:
+            column.label(text=name)
+        if len(waiting) > NAMES_SHOWN:
+            column.label(text=f"... and {len(waiting) - NAMES_SHOWN} more")
+        op = box.operator("ortho.landmark_step", text="Next Not Placed", icon='TRIA_RIGHT')
+        op.direction, op.walk, op.only_not_placed = 1, walk, True
 
 
 def draw_align_button(layout, context):
@@ -451,11 +593,11 @@ def draw_align_button(layout, context):
     the Align panel (Setup tab)."""
     op = layout.operator("ortho.add_landmarks", text="Add Occlusal Plane Points", icon='EMPTY_AXIS')
     op.only_align = True
-    draw_stepper(layout, context.scene.ortho_landmark_setup, 'ALIGN')
+    draw_stepper(layout, context.scene, 'ALIGN')
 
 
 # ----------------------------------------------------------------- keys
-# v0.12.1: Shift+N / Shift+P in Object Mode. Free there in
+# v0.12.1: Shift+N / Shift+P (and Shift+Enter, confirm) in Object Mode. Free there in
 # Blender 5.0's default keymap (checked in its keymap file); in Edit Mode
 # Blender keeps its own Shift+N (recalculate normals / handles).
 # Changeable in Preferences > Keymap (search "Next Point").
@@ -471,6 +613,8 @@ def register_keys():
         item = keymap.keymap_items.new("ortho.landmark_step", key, 'PRESS', shift=True)
         item.properties.direction = direction
         _keymap_items.append((keymap, item))
+    item = keymap.keymap_items.new("ortho.confirm_point", 'RET', 'PRESS', shift=True)
+    _keymap_items.append((keymap, item))
 
 
 def unregister_keys():
@@ -483,9 +627,11 @@ classes = (
     AnalysisChoices,
     LandmarkSetupSettings,
     ORTHO_OT_ChooseAnalyses,
+    ORTHO_OT_SameChoices,
     ORTHO_OT_AddLandmarks,
     ORTHO_OT_AddContactPoints,
     ORTHO_OT_LandmarkStep,
+    ORTHO_OT_ConfirmPoint,
     VIEW3D_PT_LandmarkSetup,
 )
 

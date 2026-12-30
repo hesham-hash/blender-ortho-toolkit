@@ -18,6 +18,7 @@ import bpy
 from ..core.landmark_names import new_name
 from ..core.model.anatomy import split_landmark_name
 from ..core.model.model import StudyModel
+from .placed_points import is_placed
 
 
 @dataclass
@@ -33,6 +34,9 @@ class ReadReport:
     unknown_landmarks: list = field(default_factory=list)
     # Objects renamed through `rename`: (name in file, name used).
     renamed: list = field(default_factory=list)
+    # Points and curves the plugin suggested and the user has not placed yet
+    # (placed_points.py). Not read: they count as missing.
+    not_placed: list = field(default_factory=list)
 
 
 def _world_position(obj, transform=None):
@@ -102,6 +106,10 @@ def read_study_model(name=None, objects=None, upper_mesh=None, lower_mesh=None,
     model.lower.mesh_name = lower_mesh
     report = ReadReport()
     wanted_points = set(point_names)
+
+    waiting = [o for o in objects if not is_placed(o)]
+    report.not_placed = sorted(o.name for o in waiting)
+    objects = [o for o in objects if o not in waiting]
 
     # Look the curves up in `objects` (not bpy.data.objects by name): linked
     # stage files can each have an object with the same name.

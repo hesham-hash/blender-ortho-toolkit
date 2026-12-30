@@ -1,230 +1,85 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Study-model measurements: formulas and the tables of what is measured.
+"""Study-model measurements: everything Blender measures, in the order of the
+YAML report.
 
-Moved unchanged from the old measurements.py. Nothing here touches the
-Blender scene. Every measurement reads its landmarks through a `source`
-object that has two methods:
-
-    source.location(name)     -> mathutils.Vector, raises KeyError if missing
-    source.curve_edges(name)  -> list of (Vector, Vector) edge end points,
-                                 raises KeyError if missing
-
-In Blender the source reads the scene (tools/measurements.py).
-In the tests it is a plain dict of coordinates.
+The tooth widths are listed here, because many analyses use them. Every other
+measurement is in the file of its analysis (MEASUREMENTS in
+core/analyses/<name>.py). The formulas are in core/measuring.py, which also
+says what a `source` is. Nothing here touches the Blender scene.
 
 Values are kept at full precision here and rounded to 2 decimals only
 when the report is written (rounded() below; fix 7, v0.5.0).
-Units: Blender units (mm).
+Units: Blender units (mm); angles in degrees.
 """
 import datetime
 
-import mathutils
-
-from .landmark_setup import segment_ends
-
-
-# ----------------------------
-# Geometry helpers
-# ----------------------------
-AXIS_INDEX = {"x": 0, "y": 1, "z": 2}
-
-
-def get_axis_index(axis):
-    axis = axis.lower()
-    if axis not in AXIS_INDEX:
-        raise ValueError("Axis must be 'x', 'y', or 'z'.")
-    return AXIS_INDEX[axis]
-
-
-def distance_1d(source, name1, name2, axis):
-    """SIGNED distance along one axis: name1 minus name2.
-
-    Fix 3 (v0.5.0): before, abs() dropped the sign, so a reverse overjet
-    or an open bite came out positive."""
-    idx = get_axis_index(axis)
-    p1 = source.location(name1)
-    p2 = source.location(name2)
-    return p1[idx] - p2[idx]
-
-
-def distance_2d(source, name1, name2, axis1, axis2):
-    """Distance in the plane of two axes (e.g. 'x', 'y' = seen from above)."""
-    idx1 = get_axis_index(axis1)
-    idx2 = get_axis_index(axis2)
-    p1 = source.location(name1)
-    p2 = source.location(name2)
-    v1 = mathutils.Vector((p1[idx1], p1[idx2]))
-    v2 = mathutils.Vector((p2[idx1], p2[idx2]))
-    return (v1 - v2).length
-
-
-def distance_3d(source, name1, name2):
-    p1 = source.location(name1)
-    p2 = source.location(name2)
-    return (p1 - p2).length
-
-
-def get_curve_length(source, curve_name):
-    """Sum of the edge lengths of the curve's mesh (arc length)."""
-    length = 0.0
-    for v1, v2 in source.curve_edges(curve_name):
-        length += (v2 - v1).length
-    return length
-
-
-def get_perpendicular_distance(source, point_name, line_a_name, line_b_name):
-    """Perpendicular distance from `point` to the line through (line_a, line_b)."""
-    a = source.location(point_name)
-    b = source.location(line_a_name)
-    c = source.location(line_b_name)
-
-    line_vec = c - b
-    point_vec = b - a
-    cross = line_vec.cross(point_vec)
-    return cross.length / line_vec.length
-
-
-def _occlusal_plane(source):
-    """(p1, up) of the occlusal plane, from the three occlusalplane.* landmarks.
-
-    `up` is the unit normal pointing toward the upper model: toward the
-    occlusalplane.superior landmark if it exists, otherwise toward world +Z
-    (the aligned scene). Fix 4 (v0.5.0): before, the normal's direction
-    depended on the landmark layout."""
-    p1 = source.location("occlusalplane.right.posterior")
-    p2 = source.location("occlusalplane.left.posterior")
-    p3 = source.location("occlusalplane.anterior")
-
-    v1 = p2 - p1
-    v2 = p3 - p1
-    up = v1.cross(v2).normalized()
-    try:
-        toward_upper = source.location("occlusalplane.superior") - p1
-    except KeyError:
-        toward_upper = mathutils.Vector((0.0, 0.0, 1.0))
-    if up.dot(toward_upper) < 0:
-        up = -up
-    return p1, up
-
-
-def _deepest_cusp_depth(source, candidate_names):
-    """Depth of the deepest cusp below the occlusal plane, measured
-    perpendicular to the plane. Positive = below the plane (toward the
-    lower jaw), negative = above it.
-
-    Fix 4 (v0.5.0): before, the cusp was picked by lowest world Z and
-    the sign depended on the landmark layout."""
-    p1, up = _occlusal_plane(source)
-    depths = [(p1 - source.location(n)).dot(up) for n in candidate_names]
-    return max(depths)
-
-
-def curve_of_spee_right(source):
-    return _deepest_cusp_depth(source, ["curveofspee.right.1", "curveofspee.right.2", "curveofspee.right.3"])
-
-
-def curve_of_spee_left(source):
-    return _deepest_cusp_depth(source, ["curveofspee.left.1", "curveofspee.left.2", "curveofspee.left.3"])
+from .analyses import collect, in_order
+from .analyses.parts import Measurement
+from .measuring import (  # noqa: F401 (also used from here)
+    angle_at_point,
+    angle_between_lines,
+    depth_below_occlusal_plane,
+    distance_1d,
+    distance_2d,
+    distance_3d,
+    get_axis_index,
+    get_curve_length,
+    get_perpendicular_distance,
+)
 
 
 # ----------------------------
 # Tables: what is measured
-# Tooth tables: tooth_number -> {measurement_name: (fn, args)}
 # ----------------------------
-def upper_tooth_config(side_prefix):
-    # side_prefix e.g. "ur" or "ul"; landmark names in the new style (fix 15)
-    q = side_prefix.upper()
-    return {
-        n: {"md": (distance_3d, (f"{q}{n}_distal", f"{q}{n}_mesial"))}
-        for n in range(1, 7)
-    }
-
-
-def lower_tooth_config(side_prefix):
-    q = side_prefix.upper()
-    cfg = {}
+def tooth_measurements(jaw, side):
+    """{tooth number: {"md": Measurement, "fl": ...}} for one side, first
+    incisor to first molar: mesiodistal width; lower incisors also faciolingual."""
+    q = ("U" if jaw == "upper" else "L") + ("R" if side == "right" else "L")
+    table = {}
     for n in range(1, 7):
-        measurements = {"md": (distance_3d, (f"{q}{n}_distal", f"{q}{n}_mesial"))}
-        if n in (1, 2):
-            measurements["fl"] = (distance_3d, (f"{q}{n}_facial", f"{q}{n}_lingual"))
-        cfg[n] = measurements
-    return cfg
+        ends = {"md": ("distal", "mesial")}
+        if jaw == "lower" and n in (1, 2):
+            ends["fl"] = ("facial", "lingual")
+        table[n] = {name: Measurement(jaw, name, distance_3d, (f"{q}{n}_{a}", f"{q}{n}_{b}"),
+                                      label=f"{q}{n} {name}", group=f"{jaw}_teeth")
+                    for name, (a, b) in ends.items()}
+    return table
 
 
-# Named single-value measurements: label -> (fn, args)
-UPPER_MEASUREMENTS = {
-    "Space available": (get_curve_length, ("upperarchperimeter",)),
-    "Posterior arch width": (distance_3d, ("posteriorarchwidth.right", "posteriorarchwidth.left")),
-    "PMD": (distance_3d, ("ur4.pmd", "ul4.pmd")),
-    "MPV": (distance_3d, ("ur4.mpv", "ul4.mpv")),
-    "PMBAW": (distance_3d, ("pmbawr", "pmbawl")),
-    # NOTE (kept on purpose): same landmarks as "Posterior arch width".
-    "MMV": (distance_3d, ("posteriorarchwidth.right", "posteriorarchwidth.left")),
-    "Available anterior arch length": (
-        get_perpendicular_distance,
-        ("upper.anteriorarchlength.anterior", "upper.anteriorarchlength.right", "upper.anteriorarchlength.left"),
-    ),
-    "Palatal height": (
-        get_perpendicular_distance,
-        ("palatalvault", "posteriorarchwidth.right", "posteriorarchwidth.left"),
-    ),
-}
-
-LOWER_MEASUREMENTS = {
-    "Space available": (get_curve_length, ("lowerarchperimeter",)),
-    "R2-R3": (distance_2d, ("LR3_mesial", "LR2_distal", "x", "y")),
-    "R1-R2": (distance_2d, ("LR2_mesial", "LR1_distal", "x", "y")),
-    "L1-R1": (distance_2d, ("LR1_mesial", "LL1_mesial", "x", "y")),
-    "L2-L1": (distance_2d, ("LL2_mesial", "LL1_distal", "x", "y")),
-    "L3-L2": (distance_2d, ("LL3_mesial", "LL2_distal", "x", "y")),
-    # Signed (fix 3). In the aligned scene +Y is anterior and +Z is up.
-    # overjet  = upper incisor point - lower incisor point, front-back:
-    #            positive = normal, negative = reverse overjet.
-    # overbite = lower incisal edge (overbite.lower) - point on the lower incisor
-    #            level with the upper incisal edge (overjet.lower), vertical:
-    #            positive = overlap, negative = open bite. (Landmark meaning
-    #            confirmed.)
-    "overjet": (distance_1d, ("overjet.upper", "overjet.lower", "y")),
-    "overbite": (distance_1d, ("overbite.lower", "overjet.lower", "z")),
-    "Lower incisor height": (distance_3d, ("LR1_incisal_tip", "LR1_facial")),
-    "Available anterior arch length": (
-        get_perpendicular_distance,
-        ("lower.anteriorarchlength.anterior", "lower.anteriorarchlength.right", "lower.anteriorarchlength.left"),
-    ),
-    # Dotted label -> nested output: lower["curveofspee"]["r"] / ["l"]
-    "curveofspee.r": (curve_of_spee_right, ()),
-    "curveofspee.l": (curve_of_spee_left, ()),
-}
+# The measurements of the analyses, in the order of the report. One that is
+# not named here is measured after all of these (Lundström, and every new
+# analysis), so the old values and "missing" messages keep their places.
+UPPER_FIRST = ("Space available", "Posterior arch width", "PMD", "MPV", "PMBAW", "MMV",
+               "Available anterior arch length", "Palatal height")
+LOWER_FIRST = ("Space available", "R2-R3", "R1-R2", "L1-R1", "L2-L1", "L3-L2", "overjet",
+               "overbite", "Lower incisor height", "Available anterior arch length",
+               "curveofspee.r", "curveofspee.l")
 
 
+def _tables(jaw, first):
+    """({name: Measurement} of the names in `first`, {name: Measurement} of the others)."""
+    found = [m for m in collect("MEASUREMENTS", lambda m: (m.jaw, m.name)) if m.jaw == jaw]
+    found = in_order(found, first, lambda m: m.name)
+    return ({m.name: m for m in found if m.name in first},
+            {m.name: m for m in found if m.name not in first})
 
 
-def lundstrom_measurements(jaw):
-    """v0.12.1, Lundström segmental analysis:
-    space available in each of the 6 two-tooth segments = straight 3D
-    distance between its two contact points, as with a divider on the cast.
-    Nested output: upper["Lundstrom"]["S1"] ... ["S6"]."""
-    return {f"Lundstrom.{seg}": (distance_3d, ends) for seg, ends in segment_ends(jaw)}
-
-
-# Measured after everything else, so on an older case file without the
-# contact points their "missing" messages come after the others.
-UPPER_LUNDSTROM = lundstrom_measurements("upper")
-LOWER_LUNDSTROM = lundstrom_measurements("lower")
+UPPER_MEASUREMENTS, UPPER_LATER = _tables("upper", UPPER_FIRST)
+LOWER_MEASUREMENTS, LOWER_LATER = _tables("lower", LOWER_FIRST)
 
 
 # ----------------------------
 # Evaluating the tables
 # ----------------------------
 def build_teeth_section(source, tooth_config, errors, prefix):
-    """Evaluate a {tooth_num: {measurement: (fn, args)}} table, collecting errors."""
+    """Evaluate a {tooth_num: {label: Measurement}} table, collecting errors."""
     result = {}
     for tooth_num, measurements in tooth_config.items():
         entry = {}
-        for label, (fn, args) in measurements.items():
+        for label, m in measurements.items():
             try:
-                entry[label] = _measure(source, fn, args)
+                entry[label] = _measure(source, m.fn, m.args)
             except (KeyError, ZeroDivisionError) as e:
                 errors.append(f"{prefix} tooth {tooth_num} [{label}]: {e}")
         if entry:
@@ -233,12 +88,12 @@ def build_teeth_section(source, tooth_config, errors, prefix):
 
 
 def build_named_measurements(source, config, errors, prefix):
-    """Evaluate a {label: (fn, args)} table. A label containing '.' nests the
+    """Evaluate a {label: Measurement} table. A label containing '.' nests the
     result, e.g. 'curveofspee.r' -> result['curveofspee']['r']."""
     result = {}
-    for label, (fn, args) in config.items():
+    for label, m in config.items():
         try:
-            value = _measure(source, fn, args)
+            value = _measure(source, m.fn, m.args)
         except (KeyError, ZeroDivisionError) as e:
             errors.append(f"{prefix} [{label}]: {e}")
             continue
@@ -309,21 +164,21 @@ def gather_measurements(source, blend_file=None, provenance=None):
 
     upper = {
         "teeth": {
-            "right": build_teeth_section(source, upper_tooth_config("ur"), errors, "upper right"),
-            "left": build_teeth_section(source, upper_tooth_config("ul"), errors, "upper left"),
+            "right": build_teeth_section(source, tooth_measurements("upper", "right"), errors, "upper right"),
+            "left": build_teeth_section(source, tooth_measurements("upper", "left"), errors, "upper left"),
         }
     }
     upper.update(build_named_measurements(source, UPPER_MEASUREMENTS, errors, "upper"))
 
     lower = {
         "teeth": {
-            "right": build_teeth_section(source, lower_tooth_config("lr"), errors, "lower right"),
-            "left": build_teeth_section(source, lower_tooth_config("ll"), errors, "lower left"),
+            "right": build_teeth_section(source, tooth_measurements("lower", "right"), errors, "lower right"),
+            "left": build_teeth_section(source, tooth_measurements("lower", "left"), errors, "lower left"),
         }
     }
     lower.update(build_named_measurements(source, LOWER_MEASUREMENTS, errors, "lower"))
-    upper.update(build_named_measurements(source, UPPER_LUNDSTROM, errors, "upper"))
-    lower.update(build_named_measurements(source, LOWER_LUNDSTROM, errors, "lower"))
+    upper.update(build_named_measurements(source, UPPER_LATER, errors, "upper"))
+    lower.update(build_named_measurements(source, LOWER_LATER, errors, "lower"))
 
     meta = {
         "units": "mm",

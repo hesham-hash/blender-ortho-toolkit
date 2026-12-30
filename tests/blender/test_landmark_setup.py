@@ -17,6 +17,7 @@ from blender_scenes import add_landmarks, make_arch_cast
 
 load_new()
 
+from ortho_study_model.blender.placed_points import confirm, not_placed  # noqa: E402
 from ortho_study_model.tools.landmark_setup import walk_order  # noqa: E402
 from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
@@ -36,6 +37,12 @@ def scene_with_casts():
     bpy.context.view_layer.update()
 
 
+def place_all():
+    """As if the user had confirmed every suggested point."""
+    for obj in not_placed():
+        confirm(obj)
+
+
 def distance_to(obj_name, point):
     obj = bpy.data.objects[obj_name]
     tree = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
@@ -46,10 +53,12 @@ def distance_to(obj_name, point):
 def test_adds_everything_the_measurements_need():
     scene_with_casts()
     assert bpy.ops.ortho.add_landmarks() == {'FINISHED'}
+    place_all()
     _, errors = gather_scene_measurements()
     # v0.12.1: only the Lundström segments wait for the last step
     assert len(errors) == 12 and all("[Lundstrom.S" in e for e in errors), errors
     assert bpy.ops.ortho.add_contact_points() == {'FINISHED'}
+    place_all()
     _, errors = gather_scene_measurements()
     assert errors == [], errors
     for name, _ in walk_order():
@@ -60,6 +69,7 @@ def test_contact_points_start_between_the_placed_tooth_points():
     # v0.12.1: from the user's tooth points, after they were moved
     scene_with_casts()
     bpy.ops.ortho.add_landmarks()
+    place_all()
     moved = bpy.data.objects["UR4_distal"]
     moved.location.x += 1.5                     # the user moves a tooth point first
     bpy.context.view_layer.update()
@@ -84,6 +94,7 @@ def test_contact_points_start_between_the_placed_tooth_points():
 def test_contact_points_skip_missing_tooth_points():
     scene_with_casts()
     bpy.ops.ortho.add_landmarks()
+    place_all()
     bpy.data.objects.remove(bpy.data.objects["LL6_distal"])
     assert bpy.ops.ortho.add_contact_points() == {'FINISHED'}
     assert bpy.data.objects.get("lower.contact.l6distal") is None
@@ -217,8 +228,12 @@ def test_shift_n_and_shift_p_are_registered():
         print("      (no add-on key configuration in this Blender: skipped)")
         return
     keys = sorted((item.type, item.shift, item.properties.direction)
-                  for _, item in landmark_setup._keymap_items)
+                  for _, item in landmark_setup._keymap_items
+                  if item.idname == "ortho.landmark_step")
     assert keys == [('N', True, 1), ('P', True, -1)]
+    confirm_keys = [(item.type, item.shift) for _, item in landmark_setup._keymap_items
+                    if item.idname == "ortho.confirm_point"]
+    assert confirm_keys == [('RET', True)]
     assert all(km.name == "Object Mode" for km, _ in landmark_setup._keymap_items)
 
 
@@ -342,6 +357,7 @@ def test_export_shows_only_the_chosen_analyses():
     scene_with_casts()
     choose("bolton", "peck", "little")
     bpy.ops.ortho.add_landmarks()
+    place_all()
     path = os.path.join(tempfile.mkdtemp(), "out.yaml")
     bpy.context.scene.dental_export_settings.output_path = path
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
@@ -361,6 +377,7 @@ def test_check_setup_names_missing_points_of_chosen_analyses_only():
     scene_with_casts()
     choose("overjet_overbite")
     bpy.ops.ortho.add_landmarks()
+    place_all()
     assert missing_points_message(bpy.context.scene) == ""
     bpy.data.objects.remove(bpy.data.objects["overbite.lower"])
     assert missing_points_message(bpy.context.scene) == (

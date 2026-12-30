@@ -18,7 +18,7 @@ import os
 import sys
 import warnings
 
-from . import pdf_sections
+from . import NOT_PLACED, pdf_sections
 
 TITLE = "Study model analysis"
 MARGIN = 18                 # mm
@@ -215,9 +215,11 @@ def build_pdf(results, case_name=None, version=None, when=None):
     if skipped:
         pdf.add_page()
         _heading(pdf, "Analyses not calculated", 14, before=0)
-        _lines(pdf, ["These analyses are not in this report because a value they need is "
-                     "missing or wrong. Add the missing landmarks in Blender and export again."],
-               indent=0)
+        text = ("These analyses are not in this report because a value they need is "
+                "missing or wrong. Add the missing landmarks in Blender and export again.")
+        if any(NOT_PLACED in line for line in skipped):
+            text += " A suggested point counts only after you move it or confirm it."
+        _lines(pdf, [text], indent=0)
         pdf.ln(2)
         _bullets(pdf, skipped)
     return pdf
