@@ -3,9 +3,13 @@
 This file starts with the first public version. Notes such as "(v0.12.1)" in the code refer to
 earlier versions that were not published.
 
-## v0.13.1 (in progress)
+## v0.14.0 (in progress)
 
-- README and citation file: the DOIs of the Zenodo archive. No change to the program.
+- Data for a study: `scripts/batch_measure.py --study` measures a folder of coded cases into one
+  table for the statistics (one row per case, time point and measurement) and a table to check the
+  models. No names, paths or groups; `--analyses` keeps only the analyses you name
+  ([Batch work](docs/batch.md#data-for-a-study)). No value is calculated differently.
+- README and citation file: the DOIs of the Zenodo archive.
 - **Cite this repository** on GitHub now shows the DOI.
 
 ## v0.13.0 (2026-12-27)

@@ -9,6 +9,7 @@ by the author. AI output was reviewed by the author and checked against referenc
 | Before 2026-12-15 | ChatGPT (OpenAI), free version | Helped to write the first, single-file add-ons | Specified them, tested them on models, revised and corrected most of the code |
 | 2026-12-15 to 2026-12-16 | Claude Code (Anthropic), Claude Opus 5.5 | Moved the add-ons into one package with tests, without changing the results; wrote new tools, tests and the manual | Decided on every change, gave the definitions and the reference results, checked the results in Blender |
 | 2026-12-19 to 2026-12-27 | Claude Code (Anthropic), Claude Opus 5.5 and 5.6 | Privacy audit; prepared the public version: licence, citation file, methods page, automatic checks; searched for the published sources; trimming and point-order tools; the settings file and the extra report; the photos of each analysis | Decided what is public, reviewed the files, confirmed the sources, checked the tools in Blender |
+| 2026-12-27 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the study tables (`--study`), with tests that compare them with the existing batch table and analyses | Approved the plan |
 
 Later changes made with the help of AI get one line each: date, tool and model, what it did, and how
 the result was checked.
