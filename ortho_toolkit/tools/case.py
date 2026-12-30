@@ -12,7 +12,9 @@ import os
 
 import bpy
 
+from ..core.canine_points import PALATAL_POINTS
 from ..core.measurements import rounded
+from ..core.model import canine_movement as canine
 from ..core.model.analysis import movement_report
 from ..core.paths import name_only, yaml_file_in
 from ..core.version import toolkit_version
@@ -21,6 +23,7 @@ from ..blender.alignment import ALIGNED, alignment_status
 from ..blender.log import logged, report
 from ..blender.preferences import SAVE_FIRST, blend_file_meta, record_full_path, unsaved_relative
 from ..blender.ui import ORDER, TAB
+from .canine_movement import chosen, ticked_palatal_points
 
 # Blender needs the strings of dynamic enum items to stay alive.
 _stage_items = []
@@ -126,7 +129,7 @@ class ORTHO_OT_MakeRugaeAreas(bpy.types.Operator):
 
 
 class ORTHO_OT_SuperimposeStages(bpy.types.Operator):
-    """Move the moving stage so its rugae area fits the fixed stage's (vertex group 'rugae' on both upper models)"""
+    """Move the moving stage so its palate fits the fixed stage's: on the chosen area, on the ticked points, or both"""
     bl_idname = "ortho.superimpose_stages"
     bl_label = "Superimpose on Rugae"
     bl_options = {'REGISTER', 'UNDO'}
@@ -138,7 +141,21 @@ class ORTHO_OT_SuperimposeStages(bpy.types.Operator):
             report(self, {'ERROR'}, "Choose two different stages.")
             return {'CANCELLED'}
         try:
-            result = case_stages.superimpose(s.fixed_stage, s.moving_stage, area=s.rugae_area)
+            if s.rugae_area == 'NONE':
+                case_stages.remove_superimposition(s.moving_stage)
+                report(self, {'INFO'}, f"{s.moving_stage} is back where its own file has it.")
+                return {'FINISHED'}
+            points = ticked_palatal_points(context.scene)
+            if s.rugae_area == 'POINTS':
+                result = case_stages.superimpose_on_points(s.fixed_stage, s.moving_stage, points)
+                report(self, {'INFO'}, f"{s.moving_stage} superimposed on {s.fixed_stage} "
+                       f"(points only): RMS {result.rms:.3f} mm, {result.pairs_used} points. "
+                       "Small errors in the points become larger at the teeth; see the manual.")
+                return {'FINISHED'}
+            if s.start_from_points and len(points) < 3:
+                raise ValueError("Tick at least 3 palatal points.")
+            result = case_stages.superimpose(s.fixed_stage, s.moving_stage, area=s.rugae_area,
+                                             start_points=points if s.start_from_points else ())
         except Exception as e:
             report(self, {'ERROR'}, f"Superimposition failed: {e}")
             return {'CANCELLED'}
@@ -168,6 +185,8 @@ class ORTHO_OT_ExportMovement(bpy.types.Operator):
         if unsaved_relative(movement_report_path(context.scene)):
             report(self, {'ERROR'}, SAVE_FIRST)
             return {'CANCELLED'}
+        choice, _ = chosen(context.scene)
+        not_measured = []
         filepath = bpy.path.abspath(movement_report_path(context.scene))
         try:
             case, reads = case_stages.read_case(bpy.path.display_name_from_filepath(bpy.data.filepath))
@@ -187,6 +206,13 @@ class ORTHO_OT_ExportMovement(bpy.types.Operator):
                 },
                 "not_measured": errors,
             }
+            for label, inst in instances.items():
+                if "ortho_superimposition_points" in inst:
+                    meta["stages"][label]["superimposition_points"] = inst["ortho_superimposition_points"]
+            if choice.methods:
+                stages, planes = case_stages.read_canine_stages()
+                data["canine_movement"] = {"occlusal_plane_from": planes, **canine.report(stages, choice)}
+                not_measured = data["canine_movement"]["not_measured"]
             write_yaml(rounded({"meta": meta, **data}), filepath)
         except Exception as e:
             report(self, {'ERROR'}, f"Export failed: {e}")
@@ -199,6 +225,9 @@ class ORTHO_OT_ExportMovement(bpy.types.Operator):
         if errors:
             report(self, {'WARNING'}, f"{len(errors)} tooth/teeth not measured: "
                    + "; ".join(errors[:5]) + (" ..." if len(errors) > 5 else ""))
+        if not_measured:
+            report(self, {'WARNING'}, f"Canine movement: {len(not_measured)} value(s) not measured: "
+                   + "; ".join(not_measured[:5]) + (" ..." if len(not_measured) > 5 else ""))
         report(self, {'INFO'}, f"Tooth movement exported to {filepath}")
         return {'FINISHED'}
 
@@ -210,7 +239,7 @@ class CaseSettings(bpy.types.PropertyGroup):
                                          description="Stage that is moved onto the fixed one")
     rugae_area: bpy.props.EnumProperty(
         name="Area",
-        description="Palatal area used to superimpose (Vasilakos et al. 2017)",
+        description="What the superimposition uses. A and B: Vasilakos et al. 2017",
         items=(
             ("A", "A: 3rd rugae + 5 mm",
              "Medial 2/3 of the third rugae and 5 mm dorsal to them (vertex group rugae_A)"),
@@ -218,9 +247,19 @@ class CaseSettings(bpy.types.PropertyGroup):
              "Area A plus a 6 mm stripe along the raphe back to the first molars' "
              "lingual grooves (vertex group rugae_B)"),
             ("MANUAL", "Manual", "Your own selection, vertex group 'rugae'"),
+            ("POINTS", "Points only", "No area: fit the ticked palatal points (at least 3)"),
+            ("NONE", "None", "No superimposition: put the moving stage back where its own file has it"),
         ),
         default="A",
     )
+    start_from_points: bpy.props.BoolProperty(
+        name="Start from Points", default=False,
+        description="First fit the ticked palatal points, then the area. For stages that are "
+                    "far apart")
+    palatal_points: bpy.props.EnumProperty(
+        name="Palatal Points", options={'ENUM_FLAG'},
+        description="Points used to superimpose, placed on both stages. Tick at least 3",
+        items=[(name, words, name, 1 << i) for i, (name, words) in enumerate(PALATAL_POINTS.items())])
     # v0.12.1: a folder (was a file picker that asked for a file name).
     output_path: bpy.props.StringProperty(
         name="Output Folder", subtype='DIR_PATH', default="",
@@ -255,7 +294,7 @@ class VIEW3D_PT_OrthoCase(bpy.types.Panel):
             on = inst.get("ortho_superimposed_on")
             rms = inst.get("ortho_superimposition_rms_mm")
             area = inst.get("ortho_superimposition_area", "")
-            area = f" {area}" if area in ("A", "B") else ""
+            area = {"A": " A", "B": " B", "POINTS": " points"}.get(area, "")
             row.label(text=label if not on else f"{label}  on {on}{area}, RMS {rms:.3f} mm")
             # v0.10.1: landmarks and other objects (grids, curves) can be shown
             # on their own; hidden at first. Models follow the stage's eye icon.
@@ -269,6 +308,10 @@ class VIEW3D_PT_OrthoCase(bpy.types.Panel):
         layout.prop(s, "fixed_stage")
         layout.prop(s, "moving_stage")
         layout.prop(s, "rugae_area")
+        if s.rugae_area in ('A', 'B', 'MANUAL'):
+            layout.prop(s, "start_from_points")
+        if s.rugae_area == 'POINTS' or (s.start_from_points and s.rugae_area != 'NONE'):
+            layout.column(align=True).prop(s, "palatal_points")
         layout.operator("ortho.superimpose_stages", icon='MOD_SHRINKWRAP')
         layout.separator()
         layout.prop(s, "output_path")

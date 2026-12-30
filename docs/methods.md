@@ -69,10 +69,33 @@ stage.
 - **RMS**: the root mean square of the point-to-plane distances of the 90 % of pairs that are kept.
   Other programs may calculate their RMS from other pairs or distances, so compare RMS values
   between programs with care.
-- **Start**: the two stages must already be roughly in place, for example both aligned with Align.
+- **Start**: the two stages must already be roughly in place, for example both aligned with Align, or
+  first fitted on palatal points.
+- **Points only**: instead of an area, at least 3 palatal points are fitted by least squares (rigid
+  movement, no scaling). Studies have used points of the rugae and the papilla in several
+  combinations [19, 20]. The RMS is then of the distances left between the points.
 
 **Tooth movement** is the rigid movement that fits a tooth's landmarks in the first stage to the
 same landmarks in the later stage (at least 3), after the superimposition.
+
+**Canine movement** is measured by methods the user chooses. The full definitions and signs are in
+[Case (Stages)](case.md#canine-movement).
+
+| Method | Calculation | Source |
+|---|---|---|
+| Along the raphe, superimposed | component of the movement of the canine point along the raphe | the distance to a line or plane at right angles to the raphe, reviewed in [19] |
+| Rugae line on each model | change of the distance along the raphe from the medial end of the third ruga to the canine point | [19]; the rugae as a reference for front-back movement: [21] |
+| Straight line, superimposed | 3D distance between the two positions of the canine point | [20] |
+| Canine to first molar | change of the 3D distance from the canine cusp tip to the mesiobuccal cusp tip of the first molar | reviewed in [19] |
+| Rotation, both methods | change of the angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22], with contact points; also [20] |
+| Crown tipping, superimposed | change of the angle, seen from the side along the raphe, between the crown axis and the perpendicular to the occlusal plane | defined for this toolkit |
+
+The raphe is the line through two landmarks, projected onto the occlusal plane. The marginal ridges and
+the cervical midpoint are choices of this toolkit. These methods follow the published ideas. They do not copy the software used
+in those studies, so small differences are possible.
+
+On a made-up case with known movements, the methods were within 0.05 mm and 0.1 degrees of the
+expected values with every kind of superimposition: [Validation](validation.md).
 
 On synthetic surfaces with 0.2 mm between vertices, the fit found a known movement to within 0.04
 degrees and 0.013 mm (area A) and 0.01 degrees and 0.002 mm (area B). It has not yet been compared
@@ -119,3 +142,13 @@ with other software on real models.
     1992;14(2):239-256. doi:10.1109/34.121791
 18. Chen Y, Medioni G. Object modelling by registration of multiple range images. Image Vis Comput.
     1992;10(3):145-155.
+19. Nahidh M, Yassir YA. Methods of measuring distal canine movement and rotation: a review. J Orthod
+    Sci. 2023;12:25. doi:10.4103/jos.jos_82_22
+20. Younes MAA, Albelasy NF, Fouda AM. Comparative evaluation of the efficiency of segmental maxillary
+    canine retraction using Burstone T-loops versus elastomeric chains: a split-mouth randomized
+    clinical trial. Dental Press J Orthod. 2025;30(2):e2524233. doi:10.1590/2177-6709.30.2.e2524233.oar
+21. Hoggan BR, Sadowsky C. The use of palatal rugae for the assessment of anteroposterior tooth
+    movements. Am J Orthod Dentofacial Orthop. 2001;119(5):482-488. doi:10.1067/mod.2001.113001
+22. Ziegler P, Ingervall B. A clinical study of maxillary canine retraction with a retraction spring
+    and with sliding mechanics. Am J Orthod Dentofacial Orthop. 1989;95(2):99-106.
+    doi:10.1016/0889-5406(89)90388-0

@@ -22,9 +22,11 @@ from mathutils import Matrix
 from . import model_io
 from ..core.model.case import Case
 from ..core.model.geometry import rigid_fit
-from ..core.model.registration import icp_point_to_plane
+from ..core.model.registration import fit_points, icp_point_to_plane
 from ..core.model.geometry import Frame
 from ..core.model import rugae_area
+from ..core.model.canine_movement import RAPHE, RUGA, Stage
+from ..core.occlusal_frame import compute_occlusal_frame
 
 RUGAE_GROUP = "rugae"
 # Vertex group per superimposition area (v0.10.2: both A and B,
@@ -165,6 +167,27 @@ def read_case(name="", **kwargs):
     return case, reports
 
 
+def read_canine_stages():
+    """The stages for core/model/canine_movement.py, in link order, and where
+    the occlusal plane of each one comes from: its four occlusal plane points,
+    or, if they are missing, the axes of its file (right if it was aligned).
+    Returns ([Stage], {label: "points" / "file axes"})."""
+    names = model_io.DEFAULT_POINTS + RAPHE + (RUGA.format(side="right"), RUGA.format(side="left"))
+    case, _ = read_case(point_names=names)
+    stages, planes = [], {}
+    for label, instance in stage_instances().items():
+        model = case.stage(label)
+        try:
+            occlusal = Frame(*compute_occlusal_frame(*(model.points[n] for n in model_io.DEFAULT_POINTS)))
+            planes[label] = "points"
+        except (KeyError, ValueError):
+            turned = stage_matrix(instance).to_3x3()
+            occlusal = Frame(stage_matrix(instance).translation, *(c.normalized() for c in turned.col))
+            planes[label] = "file axes"
+        stages.append(Stage(label, model, occlusal, instance.get("ortho_superimposed_on", "")))
+    return stages, planes
+
+
 def rugae_points(label, group=RUGAE_GROUP, whole_mesh=False):
     """World positions and normals (case-file coordinates) of the vertices in
     the stage's rugae vertex group; with whole_mesh=True, of every vertex of
@@ -234,7 +257,60 @@ def make_rugae_areas(mesh_obj, frame=None):
     return counts
 
 
-def superimpose(fixed_label, moving_label, picked_pairs=None, area="MANUAL", **icp_options):
+def palatal_pairs(fixed_label, moving_label, names):
+    """[(point on the moving stage, the same point on the fixed stage), ...]
+    for the named landmarks. Raises ValueError for fewer than 3 names, and
+    names the landmarks that are missing."""
+    if len(names) < 3:
+        raise ValueError("Tick at least 3 palatal points.")
+    points = {label: read_stage(label, point_names=names)[0].points
+              for label in (moving_label, fixed_label)}
+    missing = [f"{name} in {label}" for label in points for name in names if name not in points[label]]
+    if missing:
+        raise ValueError("Missing: " + ", ".join(missing) + ".")
+    return [(points[moving_label][name], points[fixed_label][name]) for name in names]
+
+
+def superimpose_on_points(fixed_label, moving_label, names):
+    """Superimpose stage `moving_label` onto `fixed_label` with the named
+    landmarks only (3 or more). Moves the moving stage's empty and returns the
+    RegistrationResult; its rms is of the distances left between the points."""
+    pairs = palatal_pairs(fixed_label, moving_label, names)
+    result = fit_points([fixed for _, fixed in pairs], [moving for moving, _ in pairs])
+    _place(moving_label, fixed_label, result, "POINTS", names)
+    return result
+
+
+def remove_superimposition(label):
+    """Put a stage back where its own file has it."""
+    instance = stage_instances()[label]
+    instance.matrix_world = Matrix.Identity(4)
+    for key in SUPERIMPOSITION_KEYS:
+        if key in instance:
+            del instance[key]
+    bpy.context.view_layer.update()
+
+
+SUPERIMPOSITION_KEYS = ("ortho_superimposed_on", "ortho_superimposition_rms_mm",
+                        "ortho_superimposition_area", "ortho_superimposition_points")
+
+
+def _place(moving_label, fixed_label, result, area, point_names=()):
+    """Move the moving stage by the result, and record how it was found."""
+    instance = stage_instances()[moving_label]
+    instance.matrix_world = result.matrix @ instance.matrix_world
+    instance["ortho_superimposed_on"] = fixed_label
+    instance["ortho_superimposition_rms_mm"] = result.rms
+    instance["ortho_superimposition_area"] = area
+    if point_names:
+        instance["ortho_superimposition_points"] = ", ".join(point_names)
+    elif "ortho_superimposition_points" in instance:
+        del instance["ortho_superimposition_points"]
+    bpy.context.view_layer.update()
+
+
+def superimpose(fixed_label, moving_label, picked_pairs=None, area="MANUAL", start_points=(),
+                **icp_options):
     """Superimpose stage `moving_label` onto `fixed_label` on the rugae:
     the moving stage's area is fitted onto the fixed stage's whole upper model.
 
@@ -245,6 +321,8 @@ def superimpose(fixed_label, moving_label, picked_pairs=None, area="MANUAL", **i
     more, case-file coordinates) for a rough start when the stages are far
     apart, like CloudCompare's point-pair alignment.
 
+    start_points: the same, from the names of landmarks placed in both stages.
+
     Moves the moving stage's empty and returns the RegistrationResult
     (rms in mm, as CloudCompare reports)."""
     group = AREA_GROUPS[area]
@@ -254,15 +332,12 @@ def superimpose(fixed_label, moving_label, picked_pairs=None, area="MANUAL", **i
     # (v0.10.2 test: 0.38 degrees off with area A).
     fixed_pts, fixed_normals = rugae_points(fixed_label, group, whole_mesh=True)
     moving_pts, _ = rugae_points(moving_label, group)
+    if start_points:
+        picked_pairs = palatal_pairs(fixed_label, moving_label, start_points)
     initial = None
     if picked_pairs:
         initial = rigid_fit([a for a, _ in picked_pairs], [b for _, b in picked_pairs])
     result = icp_point_to_plane(fixed_pts, fixed_normals, moving_pts,
                                 initial=initial, **icp_options)
-    instance = stage_instances()[moving_label]
-    instance.matrix_world = result.matrix @ instance.matrix_world
-    instance["ortho_superimposed_on"] = fixed_label
-    instance["ortho_superimposition_rms_mm"] = result.rms
-    instance["ortho_superimposition_area"] = area
-    bpy.context.view_layer.update()
+    _place(moving_label, fixed_label, result, area, start_points)
     return result

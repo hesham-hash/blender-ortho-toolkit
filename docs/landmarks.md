@@ -45,4 +45,20 @@ top of the Align panel (Setup tab) does the same by hand. Old name -> new name:
 | `UR6_lingual_groove`, `UL6_lingual_groove` | Case: rugae area B |
 | vertex groups `rugae_A`, `rugae_B` (made by Make Rugae Areas) or `rugae` (by hand) on the upper model | Case (superimposition) |
 
+## Canine movement points
+
+For the methods of [Canine Movement](case.md#canine-movement); its buttons **First Model** and
+**Later Model** add the ones your methods need. All are on the upper model. `UR3` = right canine; the left one is `UL3`.
+
+| Name | Where |
+|---|---|
+| `raphe.anterior`, `raphe.posterior` | two points on the mid-palatal raphe, as far apart as the raphe can be seen clearly |
+| `rugae.third.right.medial`, `rugae.third.left.medial` | medial ends of the third rugae, as for the rugae areas |
+| `UR3_cusp_tip` | cusp tip of the canine |
+| `UR3_cervical_midpoint` | middle of the facial cervical margin of the canine |
+| `UR3_mesial`, `UR3_distal` | contact points of the canine |
+| `UR3_mesial_marginal_ridge`, `UR3_distal_marginal_ridge` | middle of each marginal ridge of the canine |
+| `UR6_mesiobuccal_cusp` | mesiobuccal cusp tip of the first molar |
+| `rugae.first.right.medial`, `rugae.first.left.medial`, `incisive_papilla` | only for a superimposition on points |
+
 The Align panel lets you choose other object names for its four landmarks.

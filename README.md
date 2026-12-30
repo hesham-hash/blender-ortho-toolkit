@@ -11,7 +11,8 @@ case from the raw scans to the measurements, the model analyses and the printed 
   its lines and values, one board image.
 - **Analysis**: tooth widths, arch widths and lengths, overjet, overbite and curve of Spee from
   landmarks you place; the usual study-model analyses in a PDF report.
-- **Stages**: T0, T1, ... of one case superimposed on the palatal rugae, and how each tooth moved.
+- **Stages**: T0, T1, ... of one case superimposed on the palate, how each tooth moved, and the
+  movement of the canines by the published methods you choose.
 
 It is a tool for research and teaching. It is not a certified medical device, and its results do not
 replace clinical judgement.
@@ -50,6 +51,8 @@ with published formulas. Stages are superimposed on an area of the palate with a
 point fit, and tooth movement is the rigid movement of each tooth's landmarks after that.
 
 [Methods](docs/methods.md) has every definition, formula and limit, with its published source.
+[Validation](docs/validation.md) compares the superimposition and the canine movement methods with
+known movements on a made-up case.
 
 ## How to cite
 

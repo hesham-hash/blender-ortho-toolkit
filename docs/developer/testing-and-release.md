@@ -29,6 +29,16 @@ Python. Install pytest there once:
 
 (If it says there is no pip, run the same python with `-m ensurepip` first.)
 
+## The validation page
+
+[Validation](../validation.md) is written by a script, never by hand:
+
+    blender -b --factory-startup --python scripts/validate_methods.py
+
+`tests/blender/test_validation_page.py` calculates its numbers again and fails if one differs by more
+than 0.005 mm or degrees. Then find out why before you write the page again. Also run the script
+before a release, so the page names the new version.
+
 ## The checks on GitHub
 
 `.github/workflows/tests.yml` runs on every push to `main` and every pull request: the core tests, the

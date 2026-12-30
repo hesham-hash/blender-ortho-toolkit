@@ -7,11 +7,15 @@
     measurements_file: "case.yaml"
     full_path_in_reports: true
     extra_report: "my_report.py"
+    canine_movement:
+      methods: [along_raphe, rotation]
+      canine_point: both
 
 The file is kept outside the toolkit, is chosen once in the Preferences, and
 every line is optional (docs/preferences.md). It only says WHERE and WHAT is
 written: landmarks, formulas and limits are not settings, so the same version
-of the toolkit gives everyone the same numbers.
+of the toolkit gives everyone the same numbers. canine_movement chooses which
+of the toolkit's methods are used, and the report names them.
 
 A mistake in the file is never skipped: read_settings() raises SettingsError
 with the line, and the export stops. Otherwise a typing error could send a
@@ -20,6 +24,7 @@ report to another folder without anyone noticing.
 import os
 import re
 
+from .model.canine_movement import choice_from_settings
 from .paths import is_yaml_file, name_only
 
 FULL_PATH = re.compile(r"/|[A-Za-z]:[\\/]|\\\\")     # Linux, Windows, Windows network
@@ -67,12 +72,17 @@ def _script(value, settings_folder):
     return path
 
 
+def _canine_movement(value, settings_folder):
+    return choice_from_settings(value)
+
+
 SETTINGS = {
     "render_folder": _folder,
     "measurements_folder": _folder,
     "measurements_file": _yaml_name,
     "full_path_in_reports": _yes_no,
     "extra_report": _script,
+    "canine_movement": _canine_movement,
 }
 
 
