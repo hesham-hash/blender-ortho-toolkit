@@ -12,6 +12,7 @@ by the author. AI output was reviewed by the author and checked against referenc
 | 2026-12-27 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the study tables (`--study`), with tests that compare them with the existing batch table and analyses | Approved the plan |
 | 2026-12-30 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the canine movement methods and the new superimposition choices, the Update Stages button and the warnings of the movement report, with tests against movements calculated by hand; searched for the published sources | Chose what to offer, approved the plan, tried it in Blender and found that new points did not reach the case file |
 | 2026-12-30 | Claude Code (Anthropic), Claude Opus 5.6 | Suggested names and searched for existing use of them; renamed Ortho Toolkit to OrthoStudyModel, with a comparison of the results before and after | Chose the name, approved the plan |
+| 2026-12-30 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the new workflow: one file per analysis, points that count only when placed, superimposition points in the case file, and the comparison of timepoints with its reports and pictures; tests that the results of the existing analyses, the superimposition and the canine methods stayed identical | Found the problems of the old workflow on a real case, decided how the new one works, approved the plan, chose the order of the stages |
 
 Later changes made with the help of AI get one line each: date, tool and model, what it did, and how
 the result was checked.

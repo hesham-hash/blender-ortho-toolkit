@@ -37,7 +37,8 @@ Nothing else has to be installed.
 3. Setup > **Align**: add the four occlusal plane points, move them to their places, press **Align
    Selected to Occlusal Plane**.
 4. Analysis > **Measurements** > Points: tick the analyses you want, press **Add Measurement
-   Points**, and move each point to its place (Shift+N goes to the next point).
+   Points**, and move each point to its place (Shift+N goes to the next point). If a point is already
+   right, confirm it (Shift+Enter): a point you neither moved nor confirmed is not measured.
 5. **Export Dental Measurements** writes the measurements (YAML), the table (CSV) and the report (PDF)
    next to the .blend file.
 6. To compare timepoints: do this in one .blend file per timepoint, with the same analyses ticked. Then make a

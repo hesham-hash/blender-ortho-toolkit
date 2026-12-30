@@ -13,21 +13,47 @@ earlier versions that were not published.
   table for the statistics (one row per case, time point and measurement) and a table to check the
   models. No names, paths or groups; `--analyses` keeps only the analyses you name
   ([Batch work](docs/batch.md#data-for-a-study)). No value is calculated differently.
-- **Canine movement** (Stages tab): seven methods to measure how far the upper canines moved,
-  rotated and tipped between two models. You choose the methods; none is ticked at first, and the
-  report names each one with its source ([manual](docs/case.md#canine-movement)).
-- **Superimpose**: new choices Points only, Start from Points and None. Area A is still the first
-  choice, and the results of areas A, B and Manual are the same as before.
+- **An analysis is now one file.** Add a file to `core/analyses/` and it gets its tick box, points,
+  measurements, report section, CSV rows, photos and comparison between timepoints; no other file
+  changes ([how](docs/developer/analyses.md)). Analysis files can also measure angles; angles have a
+  degree sign in the viewport and on photos.
+- **Suggested points are not measured until you move or confirm them.** They have a red ring, and the
+  panel counts them. **Confirm and Next** (Shift+Enter) is for a point that is already right. Check
+  Setup, Export and the report name the points not placed yet. Align refuses while an occlusal plane
+  point is not placed. Points in older files count as placed.
+- **Same Choices as...** ticks the analyses, and the choices inside them, of another file.
+- Export Dental Measurements also writes a table (CSV) of the model, in the columns of the study table.
+- **Compare timepoints** (Stages tab): in the case file, tick any analysis to get its values at each
+  timepoint and their changes. The panel names the points that are missing or not placed, and in which
+  file, and asks for a superimposition only when a ticked comparison needs one
+  ([manual](docs/case.md)).
+- **Canine retraction** and **Tooth position** are new analyses: tick them in the timepoint files and
+  choose the methods or the teeth there. Canine retraction has seven methods to measure how far the
+  upper canines moved, rotated and tipped; none is chosen at first, and the report names each one with
+  its source. The settings file can choose them.
+- **Export Comparison** replaces Export Tooth Movement. It writes only what is ticked, as YAML
+  (`<case>_comparison.yaml`, was `<case>_movement.yaml`), PDF and CSV. The movement of every tooth is
+  one item in the list, with the same values as before. It warns when a stage is not up to date, and
+  when a later stage's points are exact copies of the first stage's.
+- **Save Views** in the case file: pictures of the superimposed models, each timepoint in its own
+  colour, with the points and the reference line, and the photos of an analysis for each timepoint.
+- **Superimposition points are placed in the case file**, on each stage's model, and so are the
+  reference points. Areas A and B are worked out from them, with the same results as before. The Make
+  Rugae Areas button is gone; areas and points in older stage files keep working.
+- **Superimpose**: new choices Points only, Start from Points and None. The panel shows only the steps
+  still to do. New: Show in Two Colours and Fit Is Right, to check the fit by eye. When a superimposed
+  stage was aligned or trimmed later, nothing is measured from it until it is superimposed or checked
+  again.
+- **Update Stages**: brings points that were added, moved or deleted in the stage files into the case
+  file, and keeps the superimposition. Before, points added after Link Stage never appeared there, and
+  a point deleted in the stage file was measured at 0, 0, 0.
+- Fixed: stages are used in the order you link them, not in alphabetical order. With names such as Pre
+  and Post, the movement was measured backwards. T0, T1, T4 are not affected. In older case files,
+  remove the stages and link them again if the order is wrong.
+- Fixed: a stage that was hidden when the case file was opened was read at 0, 0, 0.
 - [Validation](docs/validation.md): what the superimposition and the methods give on a made-up case
   with known movements. `scripts/validate_methods.py` repeats it.
-- The settings file can choose your canine movement methods.
-- **Update Stages** (Stages tab): brings points that were added, moved or deleted in the stage files
-  into the case file, and keeps the superimposition. Before, points added after Link Stage never
-  appeared there, and a point deleted in the stage file was measured at 0, 0, 0.
-- **Export Tooth Movement** warns when a stage is not up to date, when no canine method is ticked, and
-  when a later stage's points are exact copies of the first stage's.
-- No existing value is calculated differently. The tooth movement of whole teeth does not use the new
-  points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge`.
+- No formula, limit or unit has changed.
 - README and citation file: the DOIs of the Zenodo archive.
 - **Cite this repository** on GitHub now shows the DOI.
 
