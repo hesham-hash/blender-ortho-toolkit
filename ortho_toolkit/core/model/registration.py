@@ -25,6 +25,8 @@ from dataclasses import dataclass
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .geometry import rigid_fit
+
 
 @dataclass
 class RegistrationResult:
@@ -33,6 +35,18 @@ class RegistrationResult:
     iterations: int
     converged: bool
     pairs_used: int
+
+
+def fit_points(fixed_points, moving_points):
+    """Register `moving_points` onto `fixed_points` with landmarks only: the
+    rigid move (no scaling) with the smallest squared distances. Points are
+    matched by order; at least 3, not on one line. The RMS is of the distances
+    that are left between the pairs, so it is not comparable with the RMS of
+    icp_point_to_plane()."""
+    matrix = rigid_fit(moving_points, fixed_points)
+    left = [(matrix @ Vector(m) - Vector(f)).length_squared
+            for f, m in zip(fixed_points, moving_points)]
+    return RegistrationResult(matrix, float(np.sqrt(np.mean(left))), 0, True, len(left))
 
 
 def _to_matrix(rot, trans):

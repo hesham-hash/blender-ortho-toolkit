@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from mathutils import Vector
 
+from .anatomy import NOT_IN_TOOTH_MOTION
 from .geometry import rigid_fit, rotation_angle
 from .measures.tooth_angles import rotation, tipping
 
@@ -79,10 +80,11 @@ class Case:
         return clinical_movement(tooth_id, self.landmark_displacement(tooth_name, landmark, start, end))
 
     def common_landmarks(self, tooth_name, start, end):
-        """Landmark names placed on the tooth in both stages (sorted)."""
+        """Landmark names placed on the tooth in both stages (sorted), without
+        the ones that tooth_motion() does not use."""
         a = self.stage(start).tooth(tooth_name).landmarks
         b = self.stage(end).tooth(tooth_name).landmarks
-        return sorted(set(a) & set(b))
+        return sorted((set(a) & set(b)) - set(NOT_IN_TOOTH_MOTION))
 
     def tooth_motion(self, tooth_name, start, end):
         """The tooth's movement as one rigid move (4x4 matrix in frame
