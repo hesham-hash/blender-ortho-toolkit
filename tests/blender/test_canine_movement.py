@@ -252,9 +252,38 @@ def test_panel_draws():
             assert hasattr(getattr(bpy.ops, group), op)
             return SimpleNamespace()
 
+        def label(self, text="", **kwargs):
+            shown.append(text)
+
+    shown = []
     bpy.ops.wm.read_factory_settings(use_empty=True)
     tick(*METHODS)
     Panel.draw(SimpleNamespace(layout=Layout()), bpy.context)
+    assert "In each stage file, add the points:" in shown
+    # In a case file: no buttons for points, and a note while nothing is ticked.
+    new_case(TMP, PATHS)
+    for ticked in ((), ("tipping",)):
+        shown.clear()
+        tick(*ticked)
+        Panel.draw(SimpleNamespace(layout=Layout()), bpy.context)
+        assert "In each stage file, add the points:" not in shown
+        assert ("Tick here too, not only in the stage files" in shown) == (not ticked)
+
+
+def test_export_warns_when_no_method_is_ticked():
+    from ortho_toolkit.tools import case as case_tool
+    seen, original = [], case_tool.report
+    case_tool.report = lambda op, level, text: seen.append(text)
+    try:
+        new_case(TMP, PATHS)
+        export()
+        assert any("no method is ticked in this case file" in text for text in seen)
+        seen.clear()
+        tick("canine_to_molar")
+        export()
+        assert not any("no method is ticked" in text for text in seen)
+    finally:
+        case_tool.report = original
 
 
 run_tests(globals())

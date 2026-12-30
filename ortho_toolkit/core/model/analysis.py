@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The report built from the object model: tooth movement between the
-stages of a case. No bpy.
+stages of a case, and a check for copied points. No bpy.
 
 Values are NOT rounded here (the tools round when writing the YAML).
 A tooth that can't be measured (missing landmark or tooth) is left out of
@@ -16,6 +16,26 @@ def _try(errors, label, fn, *args):
         # KeyError's text comes with quotes; strip them for a readable list.
         errors.append(f"{label}: {str(e).strip(chr(39))}")
         return None
+
+
+def copied_points(first, later, tolerance=0.001):
+    """Names of the points that lie in exactly the same places, relative to each
+    other, on two models: copies, because points placed by hand on two scans
+    always differ a little. first, later: {name: Vector (mm)}.
+
+    Only distances between points are compared, so copies are also found when
+    the whole model was moved. A point counts when its distances to at least 3
+    other copied points are the same within `tolerance`; fewer could be chance."""
+    names = [name for name in first if name in later]
+    same = {a: {b for b in names if b != a
+                and abs((first[a] - first[b]).length - (later[a] - later[b]).length) <= tolerance}
+            for a in names}
+    copied = set(names)
+    while True:
+        keep = {name for name in copied if len(same[name] & copied) >= 3}
+        if keep == copied:
+            return sorted(copied)
+        copied = keep
 
 
 def movement_report(case, start=None):
