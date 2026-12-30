@@ -131,6 +131,19 @@ def test_skipped_analyses_listed():
     assert pdf_sections.skipped_lines(reference_results()) == []
 
 
+def test_points_not_placed_yet_are_named_as_the_reason():
+    with open(REFERENCE, encoding="utf-8") as f:
+        report = yaml.safe_load(f)
+    del report["upper"]["MPV"], report["upper"]["teeth"]["right"][6]["md"]
+    del report["lower"]["curveofspee"], report["lower"]["overjet"]
+    report.setdefault("meta", {})["not_placed"] = ["ul4.mpv", "UR6_distal", "occlusalplane.anterior"]
+    lines = pdf_sections.skipped_lines(run_all(report))
+    assert "Pont's analysis: missing upper MPV, points not placed yet" in lines
+    assert "Bolton analysis: missing UR6 md, points not placed yet" in lines
+    assert "Curve of Spee: missing lower curveofspee r, points not placed yet" in lines
+    assert "Overjet and overbite: missing lower overjet" in lines          # its points are not there
+
+
 def test_text_fits_the_builtin_fonts_for_random_reports():
     """Latin-1 only (the PDF's built-in fonts); checked on random reports
     that reach every inference branch."""

@@ -16,7 +16,9 @@ import importlib
 import pkgutil
 from dataclasses import dataclass, field
 
+from ..measuring import depth_below_occlusal_plane
 from .parts import Compare
+from .shared import OCCLUSAL_PLANE_POINTS
 from .values import BadValue, MissingValue, Values
 
 # The files of this folder that are not an analysis. Every other .py file is one.
@@ -31,6 +33,8 @@ REPORT_FIRST = ("arch_perimeter", "lundstrom", "bolton", "ashley_howe", "pont", 
 CALCULATED_FIRST = ("tanaka_johnston", "arch_perimeter", "ashley_howe", "korkhaus", "pont",
                     "linder_harth", "peck", "little", "bolton", "curve_of_spee",
                     "overjet_overbite", "lundstrom")
+
+NOT_PLACED = "points not placed yet"
 
 # What a file must have, and what it may leave out (with the value it then gets).
 REQUIRED = ("NAME", "SOURCE", "calculate")
@@ -109,12 +113,36 @@ class Results:
         return ", ".join(f"{m.NAME} ({reason})" for m, reason in self.skipped)
 
 
+def points_of_value(module, label):
+    """The points a value is measured from: "upper MPV" -> {"ur4.mpv", "ul4.mpv"},
+    "UR1 md" -> {"UR1_mesial", "UR1_distal"}. `label` is the name of a MissingValue."""
+    tooth, _, width = label.partition(" ")
+    ends = {"md": ("mesial", "distal"), "fl": ("facial", "lingual")}.get(width, ())
+    names = {f"{tooth}_{end}" for end in ends}
+    for m in module.MEASUREMENTS:
+        if f"{m.jaw} {m.name.replace('.', ' ')}" == label:
+            names.update(m.args)
+            if m.fn is depth_below_occlusal_plane:
+                names.update(point.name for point in OCCLUSAL_PLANE_POINTS[:3])
+    return names
+
+
+def _missing(module, label, report):
+    """'missing upper MPV'; the reason too if its points are there but the
+    user has not placed them yet (meta.not_placed in the report)."""
+    meta = report.get("meta")
+    waiting = (meta.get("not_placed") or ()) if isinstance(meta, dict) else ()
+    if points_of_value(module, label).intersection(waiting):
+        return f"missing {label}, {NOT_PLACED}"
+    return f"missing {label}"
+
+
 def run_one(module, v):
     """(result, None) or (None, reason it was skipped)."""
     try:
         return module.calculate(v), None
     except MissingValue as e:
-        return None, f"missing {e.args[0]}"
+        return None, _missing(module, e.args[0], v.report)
     except BadValue as e:
         return None, str(e)
     except ZeroDivisionError:
