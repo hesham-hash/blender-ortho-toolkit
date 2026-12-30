@@ -25,6 +25,7 @@ from ..core.version import toolkit_version
 from ..blender.preferences import (SAVE_FIRST, blend_file_meta, draw_folder_used, file_settings,
                                    measurements_yaml_path, unsaved_relative)
 from ..blender.alignment import ALIGNED, NOT_ALIGNED, alignment_status
+from ..blender.placed_points import is_placed
 from ..blender.scene import get_curve_edges, get_world_location
 from ..blender.units import units_warnings
 from ..core.units import unit_settings_problem
@@ -46,7 +47,7 @@ def alignment_message(scene):
     if status == NOT_ALIGNED:
         problem = "Scene is not aligned to the occlusal plane"
     else:
-        problem = "Alignment could not be checked (align landmarks missing)"
+        problem = "Alignment could not be checked (align landmarks missing or not placed yet)"
     return f"{problem}: {NEEDS_ALIGNMENT} assume an aligned scene. Run Align first."
 
 
@@ -58,15 +59,14 @@ class SceneSource:
     in world coordinates (so parented landmarks are read correctly)."""
 
     def location(self, name):
-        try:
-            return get_world_location(name)
-        except KeyError:
-            # Fix 15: a file whose landmarks were not converted yet still
-            # works with the old short name (e.g. ur6m for UR6_mesial).
+        # Fix 15: a file whose landmarks were not converted yet still works
+        # with the old short name (e.g. ur6m for UR6_mesial), but only if
+        # there is no UR6_mesial: one that is not placed yet is an error.
+        if bpy.data.objects.get(name) is None:
             old = old_name(name)
-            if old is None or bpy.data.objects.get(old) is None:
-                raise
-            return get_world_location(old)
+            if old is not None and bpy.data.objects.get(old) is not None:
+                return get_world_location(old)
+        return get_world_location(name)
 
     def curve_edges(self, name):
         return get_curve_edges(name)
@@ -76,7 +76,7 @@ def scene_provenance(scene):
     """Extra report fields saying how the numbers were made (v0.6.0).
     Added after the old meta keys; meta.landmarks_used is added by
     core.measurements.gather_measurements."""
-    return {
+    fields = {
         # None unless the Preferences allow the full path (folder names)
         "blend_path": blend_file_meta()["blend_path"],
         "toolkit_version": toolkit_version(),
@@ -87,24 +87,36 @@ def scene_provenance(scene):
         # the report shows only these (core.analyses.run_all reads it)
         "analyses": chosen_analyses(scene),
     }
+    waiting = points_to_do(scene)[1]
+    if waiting:                 # only then, so a finished case has the same keys as before
+        fields["not_placed"] = waiting
+    return fields
 
 
-def point_exists(name):
-    """Is the landmark or curve in the scene (also under its old short name,
-    fix 15, as SceneSource reads it)?"""
-    if bpy.data.objects.get(name) is not None:
-        return True
-    old = old_name(name)
-    return old is not None and bpy.data.objects.get(old) is not None
+def point_object(name):
+    """The landmark or curve, also under its old short name (fix 15, as
+    SceneSource reads it), or None."""
+    return bpy.data.objects.get(name) or bpy.data.objects.get(old_name(name) or "")
+
+
+def points_to_do(scene):
+    """(missing, not placed yet): names of the points the chosen analyses still
+    need. A point not placed yet (blender/placed_points.py) is not measured."""
+    chosen = chosen_analyses(scene)
+    missing = missing_points(chosen, lambda name: point_object(name) is not None)
+    waiting = missing_points(chosen, lambda name: name in missing or is_placed(point_object(name)))
+    return missing, waiting
 
 
 def missing_points_message(scene, limit=8):
-    """'3 point(s) missing for the chosen analyses: a, b, c' or '' (v0.13.0)."""
-    missing = missing_points(chosen_analyses(scene), point_exists)
-    if not missing:
-        return ""
-    return (f"{len(missing)} point(s) missing for the chosen analyses: "
-            + ", ".join(missing[:limit]) + (" ..." if len(missing) > limit else ""))
+    """'3 point(s) missing for the chosen analyses: a, b, c', the same for the
+    points not placed yet, or '' (v0.13.0)."""
+    missing, waiting = points_to_do(scene)
+    return "; ".join(
+        f"{len(names)} point(s) {what}: " + ", ".join(names[:limit])
+        + (" ..." if len(names) > limit else "")
+        for names, what in ((missing, "missing for the chosen analyses"),
+                            (waiting, "not placed yet (move or confirm them)")) if names)
 
 
 def gather_scene_measurements():
@@ -199,7 +211,7 @@ class OBJECT_OT_ExportDentalMeasurements(bpy.types.Operator):
         remember_export(context, written)
         where = ", ".join(written)
         # v0.13.0: only the points the CHOSEN analyses need are reported
-        # missing (the measurements of the others are simply not there).
+        # missing or not placed yet (the measurements of the others are simply not there).
         missing = missing_points_message(context.scene, limit=5)
         if missing:
             report(self, {'WARNING'}, f"Exported to {where}, but " + missing)
@@ -277,7 +289,7 @@ class OBJECT_OT_CheckDentalSetup(bpy.types.Operator):
             report(self, {'INFO'}, f"All {len(chosen)} chosen analyses ready: "
                                    + ", ".join(label(n) for n in chosen) + ".")
         if not missing and not not_aligned and not unit_problems:
-            report(self, {'INFO'}, "All points found. Ready to export.")
+            report(self, {'INFO'}, "All points placed. Ready to export.")
         return {'FINISHED'}
 
 

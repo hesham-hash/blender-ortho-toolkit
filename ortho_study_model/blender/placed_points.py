@@ -30,13 +30,11 @@ afterwards for the points that were not placed before.
 import bpy
 from mathutils import Matrix, Vector
 
-from .scene import refresh
-
 MARK = "ortho_suggested"
 TOLERANCE = 0.001          # mm; smaller differences are only rounding
 
 
-def _points(obj):
+def local_points(obj):
     """The point of an empty, or the control points of a curve, in the
     object's local coordinates."""
     if obj.type != 'CURVE':
@@ -81,8 +79,8 @@ def _same(old, new):
 def mark_suggested(obj, cast=None):
     """Remember where `obj` is now as a suggested place: not placed yet.
     `cast` is the model it was put on, if any."""
-    refresh()
-    points = _points(obj)
+    bpy.context.view_layer.update()      # so matrix_world is up to date
+    points = local_points(obj)
     obj[MARK] = {
         "own": _flat(obj.matrix_basis, points),
         "cast": cast.name if cast is not None else "",
@@ -106,7 +104,7 @@ def is_placed(obj):
         return True
     if mark["handles"] != _handle_types(obj):
         return True
-    points = _points(obj)
+    points = local_points(obj)
     if _same(mark["own"], _flat(obj.matrix_basis, points)):
         return False
     cast = _cast(obj, mark["cast"])

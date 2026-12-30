@@ -14,9 +14,9 @@ study-model analyses and writes them to a PDF report.
 3. **Export Dental Measurements** (save the .blend file first) writes
    `<file name>_measurements.yaml` to **Output Folder** (empty = the folder set in the [Preferences](preferences.md)), and the
    PDF report `<file name>_report.pdf` next to the .blend file: see [The reports](report.md).
-   Only the analyses ticked in **Points** are in the report (see below). Missing points are
-   not an error: those values are left out and the message lists the points the chosen
-   analyses still need.
+   Only the analyses ticked in **Points** are in the report (see below). Missing points, and
+   points [not placed yet](#points-not-placed-yet), are not an error: those values are left out
+   and the message lists the points the chosen analyses still need.
    After Export, **Last export** under the button lists every file written, with its full
    folder, and **Open Folder** opens that folder. The message at the bottom of the window
    gives the same full paths.
@@ -35,13 +35,16 @@ Measurements > **Points** adds the landmarks your analyses need, so you only mov
    saved in the .blend file; all are ticked in a new file. It decides which points the next
    step adds, which points Previous / Next visit, and which analyses are in the PDF report
    (and listed in the YAML's `meta.analyses`). An analysis you did not tick is simply not in the report; it is not listed as skipped.
+   **Same Choices as...** ticks what is ticked in another .blend file, for example T0's when you
+   start T4. It reads that file as it was last saved, and changes nothing in it.
 3. Choose **Upper Cast** and **Lower Cast** (empty = UpperBase / LowerBase) and press
    **Add Measurement Points**. Only the points and curves the ticked analyses need are added
    (see the table below), and only the ones that are not there yet: a point that already
    exists is never moved. Tick another analysis later and press it again to add just its
    missing points. They are added on a standard arch sized from the three occlusal
    plane points (average tooth widths from the midline back), each put on the nearest
-   surface of its cast. They are only starting places: move each one to the right spot.
+   surface of its cast. They are only suggestions: move each one to the right spot, or confirm
+   it if it is already right (see [Points not placed yet](#points-not-placed-yet)).
 4. **Previous / Next** (keys **Shift+N** / **Shift+P** in Object Mode) selects the points one
    by one and shows what each marks. The view does not move. Order: the
    upper arch from the UR6 distal contact round to the UL6 distal contact, each point at its
@@ -58,9 +61,30 @@ Measurements > **Points** adds the landmarks your analyses need, so you only mov
    `.midline`, `.l2l3`, `.l4l5`, `.l6distal`. Each starts at the middle of your two tooth
    points that meet there (e.g. `.r5r4` between UR5 mesial and UR4 distal; `.r6distal` on
    UR6 distal), put on the cast. Move them where you would put the divider, e.g. in a
-   crowded or blocked-out segment. If a tooth point is missing, the contact points that need
-   it are not added (the message names it). They are not moved if you move a tooth point
+   crowded or blocked-out segment, or confirm them. If a tooth point is missing or not placed
+   yet, the contact points that need it are not added (the message names it). They are not moved if you move a tooth point
    later: delete a contact point and press the button again to place it anew.
+
+### Points not placed yet
+
+A point the plugin has just added is a suggestion. It is **not placed** until you move it or
+confirm it, and a point not placed is treated as missing: Check Setup and Export name it, and no
+measurement, line or photo uses it. The exported YAML file lists them as `meta.not_placed` (the
+line is only there if there are any).
+
+- **What you see:** a red ring around each one in the viewport, until it is placed. Blender's own
+  overlays button hides the rings. The panel shows how many are left, with the first names.
+- **To place it:** move it. If it is already right, select it and press **Confirm and Next**
+  (**Shift+Enter** in Object Mode): it is confirmed, and the next point not placed yet is
+  selected. **Next Not Placed** goes to the next one without confirming.
+- **Arch perimeter curves:** move the curve, move one of its control points or handles, or
+  confirm the curve. Moving one control point counts for the whole curve, so check all five.
+- **What does not count as moving:** Align, moving the cast (alone, or together with its points),
+  parenting, and Ctrl+A (Apply). Undo of your move makes the point not placed again.
+- **Older files:** points made before this was added, and points you add yourself, count as placed,
+  because the plugin cannot know otherwise. Look at them once if you are not sure.
+
+### Points of each analysis
 
 Points each analysis needs (`core/analysis_points.py`; "mesial/distal" = both contact
 points of those teeth, right and left; a point shared by several analyses is added once):
@@ -133,7 +157,8 @@ as missing (after every other missing value), and the Lundström analysis is ski
 `units`, `exported` (date and time), `blend_file` (file name), `blend_path` (empty, or the
 full path with the option in the [Preferences](preferences.md)), `toolkit_version`,
 `blender_version`, `alignment` (aligned / not aligned / unknown), `units_warnings` (empty
-list = none), `analyses` (the analyses ticked in Points) and `landmarks_used` (the
+list = none), `analyses` (the analyses ticked in Points), `not_placed` (only if there are any:
+the points the chosen analyses need that are not placed yet) and `landmarks_used` (the
 landmarks the reported values were calculated from).
 
 ## Units warning

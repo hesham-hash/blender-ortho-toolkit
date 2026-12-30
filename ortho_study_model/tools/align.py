@@ -19,12 +19,13 @@ from ..core.occlusal_frame import (
     compute_occlusal_frame,
     origin_at_middle,
 )
+from ..blender.placed_points import mark_again, not_placed
 from ..blender.scene import get_world_location
 from ..blender.ui import ORDER, TAB
 from ..blender.log import logged, report
 from .units import draw_units_row
 from ..blender.old_addons import draw_old_addons_warning
-from .landmark_setup import draw_align_button
+from .landmark_setup import draw_align_button, names_not_placed
 
 
 # ----------------------------
@@ -61,6 +62,8 @@ def align_objects(objects, anterior_name, right_post_name, left_post_name, super
     # Check r/l sides before touching anything
     check_sides(transform, r, l)
 
+    waiting = not_placed()       # suggested points: Align does not count as placing them
+
     # Move the models and the landmarks (so re-running is stable)
     to_move = set(objects) | {bpy.data.objects[n] for n in names}
 
@@ -76,6 +79,8 @@ def align_objects(objects, anterior_name, right_post_name, left_post_name, super
     for obj in [o for o in to_move if not has_moved_ancestor(o)]:
         obj.matrix_world = transform @ obj.matrix_world
     bpy.context.view_layer.update()
+    for obj in waiting:
+        mark_again(obj)
 
     # Self-test printout (Window > Toggle System Console)
     a = get_world_location(anterior_name)
@@ -130,14 +135,15 @@ class OBJECT_OT_align_to_occlusal_plane(bpy.types.Operator):
             report(self, {'ERROR'}, "No objects selected.")
             return {'CANCELLED'}
 
+        names = (s.anterior_name, s.right_posterior_name, s.left_posterior_name, s.superior_name)
+        waiting = names_not_placed(names)
+        if waiting:
+            report(self, {'ERROR'}, "Not aligned. Not placed yet: " + ", ".join(waiting)
+                   + ". Move each one to its place, or confirm it if it is already right.")
+            return {'CANCELLED'}
+
         try:
-            centred = align_objects(
-                selected,
-                s.anterior_name,
-                s.right_posterior_name,
-                s.left_posterior_name,
-                s.superior_name,
-            )
+            centred = align_objects(selected, *names)
         except (KeyError, ValueError) as e:
             report(self, {'ERROR'}, str(e))
             return {'CANCELLED'}
