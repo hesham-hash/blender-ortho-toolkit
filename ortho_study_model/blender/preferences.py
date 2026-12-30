@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Extension preferences (Edit > Preferences > Add-ons > Ortho Toolkit).
+"""Extension preferences (Edit > Preferences > Add-ons > OrthoStudyModel).
 
 Fix 16 (v0.5.0): the output paths that used to be hard-coded defaults live
 here. Each scene still has its own path field; when that field is EMPTY
@@ -23,8 +23,8 @@ DEFAULT_RENDER_DIR = "//"
 DEFAULT_YAML_DIR = "//"
 MEASUREMENTS_ENDING = "_measurements.yaml"       # T0.blend -> T0_measurements.yaml
 
-# Name of the extension's top package (e.g. "bl_ext.user_default.ortho_toolkit"
-# when installed, "ortho_toolkit" in the tests).
+# Name of the extension's top package (e.g. "bl_ext.user_default.ortho_study_model"
+# when installed, "ortho_study_model" in the tests).
 PACKAGE = __package__.rpartition(".")[0]
 
 
@@ -44,7 +44,7 @@ def _keep_full_path(prefs, context):
         prefs.settings_file = full
 
 
-class OrthoToolkitPreferences(bpy.types.AddonPreferences):
+class OrthoStudyModelPreferences(bpy.types.AddonPreferences):
     bl_idname = PACKAGE
 
     settings_file: bpy.props.StringProperty(
@@ -236,8 +236,8 @@ def measurements_yaml_path(scene):
 
 
 def register():
-    bpy.utils.register_class(OrthoToolkitPreferences)
+    bpy.utils.register_class(OrthoStudyModelPreferences)
 
 
 def unregister():
-    bpy.utils.unregister_class(OrthoToolkitPreferences)
+    bpy.utils.unregister_class(OrthoStudyModelPreferences)

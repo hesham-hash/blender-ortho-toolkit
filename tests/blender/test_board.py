@@ -17,7 +17,7 @@ import numpy as np  # noqa: E402
 from blender_harness import empty_scene, load_new, run_tests  # noqa: E402
 
 load_new()
-from ortho_toolkit.tools.board import make_board, read_png, write_png  # noqa: E402
+from ortho_study_model.tools.board import make_board, read_png, write_png  # noqa: E402
 
 
 def solid(h, w, rgb):

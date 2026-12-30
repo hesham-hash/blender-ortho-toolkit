@@ -27,7 +27,7 @@ def convert_landmark_names():
 def convert_on_load(_dummy=None):
     done = convert_landmark_names()
     if done:
-        print(f"Ortho Toolkit: renamed {len(done)} landmark(s) to the new names, "
+        print(f"OrthoStudyModel: renamed {len(done)} landmark(s) to the new names, "
               f"e.g. {done[0][0]} -> {done[0][1]}. Save the file to keep the new names.")
 
 

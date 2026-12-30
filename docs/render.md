@@ -41,7 +41,7 @@ Both set the render engine to EEVEE and the resolution to 1700 x 1500 (100 %), l
 reference scene; Add Missing does so only when it added something. If the scene has no active
 camera, `Camera_Frontal` becomes it. An object with a standard name that is not a camera or
 light (for example a mesh called `Light_Right_key`) is left alone and named in the message.
-The values are in `ortho_toolkit/core/render_setup.py`.
+The values are in `ortho_study_model/core/render_setup.py`.
 
 ## Steps
 
@@ -101,7 +101,7 @@ folder. Each photo shows only the lines and values of its own analysis:
 - To get only the photos, press **Select None** and then **Render Selected Views**.
 
 The setting is saved in the file, so [batch rendering](batch.md) does the same. Which photo shows
-what is one table, `PHOTOS` in `ortho_toolkit/core/analysis_photos.py`.
+what is one table, `PHOTOS` in `ortho_study_model/core/analysis_photos.py`.
 
 ## Board (all views in one image)
 

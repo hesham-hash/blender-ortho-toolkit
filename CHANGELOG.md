@@ -5,6 +5,10 @@ earlier versions that were not published.
 
 ## v0.14.0 (in progress)
 
+- **New name: OrthoStudyModel.** The plugin was called Ortho Toolkit up to version 0.13.0. Uninstall
+  Ortho Toolkit first, then install this version and fill in the preferences again
+  ([how](docs/README.md#moving-from-ortho-toolkit)). .blend files keep working, and no value is
+  calculated differently. The Align panel warns if Ortho Toolkit is still enabled.
 - Data for a study: `scripts/batch_measure.py --study` measures a folder of coded cases into one
   table for the statistics (one row per case, time point and measurement) and a table to check the
   models. No names, paths or groups; `--analyses` keeps only the analyses you name

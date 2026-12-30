@@ -77,7 +77,7 @@ def test_wrong_file_type_is_refused():
 
 # --- v0.12.1: New Empty File ---------------------------------------------------------
 def test_new_empty_file_has_nothing_and_mm_units():
-    from ortho_toolkit.tools.import_models import _units_after_new_empty_file
+    from ortho_study_model.tools.import_models import _units_after_new_empty_file
     add_cube("something")
     bpy.context.scene.unit_settings.scale_length = 1.0
     assert bpy.ops.ortho.new_empty_file() == {'FINISHED'}
@@ -91,7 +91,7 @@ def test_new_empty_file_has_nothing_and_mm_units():
 
 
 def test_the_handler_never_changes_a_saved_case():
-    from ortho_toolkit.tools import import_models
+    from ortho_study_model.tools import import_models
     path = os.path.join(FOLDER, "case.blend")
     empty_scene()
     add_cube("UpperBase")

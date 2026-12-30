@@ -16,9 +16,9 @@ from blender_harness import empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS, add_cube, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.blender.units import units_warnings  # noqa: E402
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
-from ortho_toolkit.tools.units import scene_units_ok  # noqa: E402
+from ortho_study_model.blender.units import units_warnings  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.tools.units import scene_units_ok  # noqa: E402
 
 
 def default_units(scene):

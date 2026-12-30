@@ -56,9 +56,9 @@ switch it on: see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 It stops if git has uncommitted changes or the version is not higher, runs every test
 (strict), writes the version into the manifest and `CITATION.cff`, dates the
 `## v1.2.0 (in progress)` section of `CHANGELOG.md`, builds
-`dist/v1.2.0/ortho_toolkit_install.zip` (with `LICENSE` and `THIRD_PARTY.md` inside), validates it
+`dist/v1.2.0/ortho_study_model_install.zip` (with `LICENSE` and `THIRD_PARTY.md` inside), validates it
 with Blender, commits "Release v1.2.0" with tag `v1.2.0`, and builds
-`dist/v1.2.0/ortho_toolkit_full_with_tests.zip`. Nothing is uploaded.
+`dist/v1.2.0/ortho_study_model_full_with_tests.zip`. Nothing is uploaded.
 
 After the release is published on GitHub, Zenodo gives it a DOI. Then update "How to cite" in the
 README: the DOI of the version, and the version and year in the Vancouver citation.

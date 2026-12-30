@@ -52,7 +52,7 @@ grades: 3.5, 6.5 and 9.5.
 The Lundström sum and the arch perimeter discrepancy measure different things (straight segments of
 12 teeth, a curve over 10 teeth) and are not expected to be equal.
 
-The formulas are in `ortho_toolkit/core/analyses/`, one file per analysis.
+The formulas are in `ortho_study_model/core/analyses/`, one file per analysis.
 
 ## Superimposition on the palate
 

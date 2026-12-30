@@ -34,7 +34,7 @@ import os
 
 def write_report(results, yaml_path, version):
     """One line per analysis that has an overall ratio, in a text file next to the YAML."""
-    lines = ["Ortho Toolkit " + version]
+    lines = ["OrthoStudyModel " + version]
     for analysis, result in results.done:
         if "overall_ratio" in result:
             lines.append(f"{analysis.NAME}: {result['overall_ratio']:.1f} %")
@@ -46,7 +46,7 @@ def write_report(results, yaml_path, version):
 
 - `results.done` holds an (analysis, result) pair for every analysis that ran; each result is
   a dictionary with the numbers and the conclusions, see the analysis's file in
-  `ortho_toolkit/core/analyses/`. `results.skipped_text()` says which were left out and why.
+  `ortho_study_model/core/analyses/`. `results.skipped_text()` says which were left out and why.
 - The numbers come from the rounded values in the YAML, as in the PDF.
 - If your file has a mistake, the YAML and the PDF are still written, and a message names the line.
 
@@ -56,7 +56,7 @@ Arch perimeter, Lundström segmental analysis, Bolton, Howes ("Ashley Howe"), Po
 Linder-Harth, Korkhaus, Little's irregularity index, Peck and Peck, overjet and overbite,
 curve of Spee (in this order in the PDF). Tanaka-Johnston is calculated too, but not shown in
 the PDF yet. The formulas, limits and published sources are in [Methods](methods.md);
-the code is in `ortho_toolkit/core/analyses/`, one file per analysis.
+the code is in `ortho_study_model/core/analyses/`, one file per analysis.
 
 ## Lundström segmental analysis
 

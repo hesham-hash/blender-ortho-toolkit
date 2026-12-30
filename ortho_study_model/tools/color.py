@@ -22,7 +22,8 @@ import bpy
 from ..blender.ui import ORDER, TAB
 from ..blender.log import logged, report
 
-# Custom property set on materials made by this tool.
+# Custom property set on materials made by this tool. It is saved in .blend files, so it keeps
+# the plugin's first name (Ortho Toolkit): never change it.
 MADE_BY_TOOL = "ortho_toolkit_vertex_color"
 
 

@@ -1,4 +1,4 @@
-# Ortho Toolkit: user manual
+# OrthoStudyModel: user manual
 
 For Blender 5.0 and later, on Linux and Windows. One page per tool, in the order of the sidebar
 tabs. There are no screenshots yet.
@@ -6,9 +6,10 @@ tabs. There are no screenshots yet.
 ## Install
 
 1. Edit > Preferences > Get Extensions > the arrow menu at the top right > **Install from Disk**.
-2. Pick `ortho_toolkit_install.zip` (from the
-   [Releases](https://github.com/hesham-hash/blender-ortho-toolkit/releases) page). It is enabled at once. Updating = installing the new zip
-   the same way.
+2. Pick `ortho_study_model_install.zip` (from the
+   [Releases](https://github.com/hesham-hash/ortho-study-model/releases) page). It is enabled at once.
+   Updating = installing the new zip the same way. If you have Ortho Toolkit, the old name of this
+   plugin, remove it first ([how](#moving-from-ortho-toolkit)).
 3. The tools are in the 3D Viewport's sidebar (press **N**), in five tabs, one per step of a
    case: **Setup**, **Base**, **Render**, **Analysis**, **Stages** (see the table below).
 
@@ -59,9 +60,23 @@ Other pages:
 ## When something goes wrong
 
 1. Read the message at the bottom of the Blender window (it is also in the log file).
-2. Open the log: Preferences > Add-ons > Ortho Toolkit > **Open Log Folder**, file
-   `ortho_toolkit.log`. Its lines about the error help when you report a problem; read them first and
+2. Open the log: Preferences > Add-ons > OrthoStudyModel > **Open Log Folder**, file
+   `ortho_study_model.log`. Its lines about the error help when you report a problem; read them first and
    remove folder names. Never send a .blend file or a scan of a patient.
+
+### Moving from Ortho Toolkit
+
+OrthoStudyModel was called Ortho Toolkit up to version 0.13.0. Blender sees it as a different
+extension, so installing it does not replace the old one, and the two cannot be enabled together:
+they have the same buttons and settings.
+
+1. Preferences > Add-ons > Ortho Toolkit > the arrow menu > **Uninstall**. If you had filled in its
+   preferences, note them first.
+2. Restart Blender, and install OrthoStudyModel ([Install](#install)).
+3. Fill in the [Preferences](preferences.md) again.
+
+Your .blend files stay as they are: their settings, landmarks, stages and materials keep working. The
+measurements are calculated in the same way.
 
 ### Old add-ons
 

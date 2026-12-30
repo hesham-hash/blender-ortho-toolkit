@@ -7,7 +7,7 @@ By default it is the Blender world axes, which is correct once the
 model has been aligned with the Align tool. If the model is not
 aligned, pass the frame from core.occlusal_frame:
 
-    from ortho_toolkit.core.occlusal_frame import compute_occlusal_frame
+    from ortho_study_model.core.occlusal_frame import compute_occlusal_frame
     frame = Frame.from_axes(*compute_occlusal_frame(a, r, l, s))
 """
 from dataclasses import dataclass, field

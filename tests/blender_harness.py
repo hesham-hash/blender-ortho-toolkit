@@ -45,15 +45,15 @@ def empty_scene():
 
 
 def load_new():
-    """Import and register the new package (ortho_toolkit/)."""
-    import ortho_toolkit
-    ortho_toolkit.register()
-    return ortho_toolkit
+    """Import and register the new package (ortho_study_model/)."""
+    import ortho_study_model
+    ortho_study_model.register()
+    return ortho_study_model
 
 
 def unload_new():
-    import ortho_toolkit
-    ortho_toolkit.unregister()
+    import ortho_study_model
+    ortho_study_model.unregister()
 
 
 # ----------------------------------------------------------------- running

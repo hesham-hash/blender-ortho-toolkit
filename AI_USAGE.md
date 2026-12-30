@@ -1,6 +1,6 @@
 # How AI was used
 
-This log records how AI tools were used to build Ortho Toolkit, for transparency. Clinical
+This log records how AI tools were used to build OrthoStudyModel, for transparency. Clinical
 definitions, landmark meanings, formulas, reference values and every decision on behaviour were made
 by the author. AI output was reviewed by the author and checked against reference results before use.
 
@@ -11,6 +11,7 @@ by the author. AI output was reviewed by the author and checked against referenc
 | 2026-12-19 to 2026-12-27 | Claude Code (Anthropic), Claude Opus 5.5 and 5.6 | Privacy audit; prepared the public version: licence, citation file, methods page, automatic checks; searched for the published sources; trimming and point-order tools; the settings file and the extra report; the photos of each analysis | Decided what is public, reviewed the files, confirmed the sources, checked the tools in Blender |
 | 2026-12-27 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the study tables (`--study`), with tests that compare them with the existing batch table and analyses | Approved the plan |
 | 2026-12-30 | Claude Code (Anthropic), Claude Opus 5.6 | Proposed and wrote the canine movement methods and the new superimposition choices, with tests against movements calculated by hand; searched for the published sources | Chose what to offer, approved the plan |
+| 2026-12-30 | Claude Code (Anthropic), Claude Opus 5.6 | Suggested names and searched for existing use of them; renamed Ortho Toolkit to OrthoStudyModel, with a comparison of the results before and after | Chose the name, approved the plan |
 
 Later changes made with the help of AI get one line each: date, tool and model, what it did, and how
 the result was checked.

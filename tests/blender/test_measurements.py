@@ -18,7 +18,7 @@ from blender_harness import empty_scene, load_new, run_tests
 from blender_scenes import add_cube, add_landmarks
 
 load_new()
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
 
 def known_scene():
@@ -73,7 +73,7 @@ def test_scaled_arch_curve_uses_world_length():
 
 def test_alignment_warning():
     # Fix 8 (v0.5.0)
-    from ortho_toolkit.tools.measurements import alignment_message
+    from ortho_study_model.tools.measurements import alignment_message
     from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS
     known_scene()
     assert "could not be checked" in alignment_message(bpy.context.scene)
@@ -88,7 +88,7 @@ def test_alignment_warning():
 def test_world_location_is_current_right_after_a_move():
     # A landmark moved by a script is read at its NEW position at once
     # (matrix_world is refreshed before reading).
-    from ortho_toolkit.blender.scene import get_world_location
+    from ortho_study_model.blender.scene import get_world_location
     empty_scene()
     add_landmarks({"p": (1, 2, 3)})
     bpy.context.view_layer.update()
@@ -98,7 +98,7 @@ def test_world_location_is_current_right_after_a_move():
 
 def test_empty_output_path_uses_preferences_default():
     # Fix 16 (v0.5.0)
-    from ortho_toolkit.blender.preferences import measurements_yaml_path
+    from ortho_study_model.blender.preferences import measurements_yaml_path
     empty_scene()
     scene = bpy.context.scene
     assert scene.dental_export_settings.output_path == ""
@@ -109,7 +109,7 @@ def test_empty_output_path_uses_preferences_default():
 
 def test_output_folder_gets_the_file_name():
     # v0.12.1: Output Folder is a folder picker; the file name is added.
-    from ortho_toolkit.blender.preferences import measurements_yaml_path
+    from ortho_study_model.blender.preferences import measurements_yaml_path
     empty_scene()
     scene = bpy.context.scene
     scene.dental_export_settings.output_path = "//reports/"
@@ -140,7 +140,7 @@ def test_check_setup_runs():
 
 def test_units_warning_never_changes_values():
     # A3 (v0.6.0): warn when 1 unit is not 1 mm; values stay the same.
-    from ortho_toolkit.blender.units import units_warnings
+    from ortho_study_model.blender.units import units_warnings
     from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS
     scene = bpy.context.scene
     known_scene()
@@ -171,7 +171,7 @@ def test_units_warning_never_changes_values():
 def test_report_has_provenance():
     # A4 (v0.6.0): fields added after the old meta keys; old keys unchanged.
     import yaml
-    from ortho_toolkit.core.version import toolkit_version
+    from ortho_study_model.core.version import toolkit_version
     known_scene()
     path = os.path.join(tempfile.mkdtemp(), "out.yaml")
     bpy.context.scene.dental_export_settings.output_path = path
@@ -181,7 +181,7 @@ def test_report_has_provenance():
     assert list(meta) == ["units", "exported", "blend_file", "blend_path", "toolkit_version",
                           "blender_version", "alignment", "units_warnings", "analyses",
                           "landmarks_used"]
-    from ortho_toolkit.core.analysis_points import choice_names
+    from ortho_study_model.core.analysis_points import choice_names
     assert meta["analyses"] == choice_names()        # v0.13.0: all ticked by default
     assert meta["units"] == "mm" and meta["blend_file"] is None
     assert meta["blend_path"] is None                # unsaved file
@@ -196,8 +196,8 @@ def full_scene(seed=3):
     """Every landmark the measurements use (random positions) and both arch
     perimeter curves, so every analysis can run."""
     import random
-    from ortho_toolkit.core.batch import _EveryLandmarkSource
-    from ortho_toolkit.core.measurements import gather_measurements
+    from ortho_study_model.core.batch import _EveryLandmarkSource
+    from ortho_study_model.core.measurements import gather_measurements
     empty_scene()
     data, _ = gather_measurements(_EveryLandmarkSource())
     curves = {"upperarchperimeter", "lowerarchperimeter"}
@@ -233,7 +233,7 @@ def pdf_text(path):
 def test_export_writes_yaml_and_pdf():
     # Every Export writes both: the measurements (YAML) and the analyses (PDF).
     import yaml
-    from ortho_toolkit.core.analyses import ANALYSES, run_all
+    from ortho_study_model.core.analyses import ANALYSES, run_all
     full_scene()
     folder = tempfile.mkdtemp()
     _save_blend(folder)
@@ -295,7 +295,7 @@ def test_yaml_is_written_even_if_the_pdf_fails():
 
 def test_panel_lists_the_files_of_the_last_export():
     # v0.12.1: full paths of what Export wrote, for the panel's "Last export".
-    from ortho_toolkit.tools.measurements import last_export
+    from ortho_study_model.tools.measurements import last_export
     full_scene()
     folder = tempfile.mkdtemp()
     _save_blend(folder)

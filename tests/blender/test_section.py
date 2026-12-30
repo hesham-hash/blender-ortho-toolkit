@@ -19,7 +19,7 @@ from blender_scenes import (ALIGNED_OCCLUSAL_LANDMARKS, add_cube, add_landmarks,
                             make_vault_cast)
 
 load_new()
-from ortho_toolkit.blender.section import cut_model, remove_cut_model  # noqa: E402
+from ortho_study_model.blender.section import cut_model, remove_cut_model  # noqa: E402
 
 BACK = Vector((0, -1, 0))
 

@@ -17,8 +17,8 @@ from blender_scenes import add_landmarks, make_arch_cast
 
 load_new()
 
-from ortho_toolkit.tools.landmark_setup import walk_order  # noqa: E402
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.tools.landmark_setup import walk_order  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
 ALIGN = {   # in the aligned frame, on the synthetic arch (crest radius 22 x 32)
     "occlusalplane.anterior": (0.0, 22.0, 0.0),
@@ -212,7 +212,7 @@ def test_keys_choose_the_walk_by_themselves():
 
 
 def test_shift_n_and_shift_p_are_registered():
-    from ortho_toolkit.tools import landmark_setup
+    from ortho_study_model.tools import landmark_setup
     if bpy.context.window_manager.keyconfigs.addon is None:
         print("      (no add-on key configuration in this Blender: skipped)")
         return
@@ -258,8 +258,8 @@ def point_names():
 
 
 def test_all_analyses_are_ticked_by_default():
-    from ortho_toolkit.core.analysis_points import choice_names
-    from ortho_toolkit.tools.landmark_setup import chosen_analyses
+    from ortho_study_model.core.analysis_points import choice_names
+    from ortho_study_model.tools.landmark_setup import chosen_analyses
     scene_with_casts()
     assert chosen_analyses(bpy.context.scene) == choice_names()
     choose()
@@ -269,7 +269,7 @@ def test_all_analyses_are_ticked_by_default():
 
 
 def test_only_the_chosen_analyses_points_are_added():
-    from ortho_toolkit.core.analysis_points import points_for
+    from ortho_study_model.core.analysis_points import points_for
     scene_with_casts()
     choose("bolton")
     assert bpy.ops.ortho.add_landmarks() == {'FINISHED'}
@@ -281,7 +281,7 @@ def test_only_the_chosen_analyses_points_are_added():
 
 
 def test_adding_an_analysis_adds_only_its_missing_points():
-    from ortho_toolkit.core.analysis_points import points_for
+    from ortho_study_model.core.analysis_points import points_for
     scene_with_casts()
     choose("bolton")
     bpy.ops.ortho.add_landmarks()
@@ -347,8 +347,8 @@ def test_export_shows_only_the_chosen_analyses():
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
     meta = yaml.safe_load(open(path))["meta"]
     assert meta["analyses"] == ["bolton", "little", "peck"]          # report order
-    from ortho_toolkit.core.analyses import run_all
-    from ortho_toolkit.core.analyses.pdf_sections import sections, skipped_lines
+    from ortho_study_model.core.analyses import run_all
+    from ortho_study_model.core.analyses.pdf_sections import sections, skipped_lines
     results = run_all(yaml.safe_load(open(path)))
     assert [title for title, _ in sections(results)] == [
         "Bolton analysis", "Little's irregularity index (LII)", "Peck & Peck ratio"]
@@ -357,7 +357,7 @@ def test_export_shows_only_the_chosen_analyses():
 
 
 def test_check_setup_names_missing_points_of_chosen_analyses_only():
-    from ortho_toolkit.tools.measurements import missing_points_message
+    from ortho_study_model.tools.measurements import missing_points_message
     scene_with_casts()
     choose("overjet_overbite")
     bpy.ops.ortho.add_landmarks()

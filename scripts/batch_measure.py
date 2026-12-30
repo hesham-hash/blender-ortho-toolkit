@@ -36,10 +36,10 @@ rounded to 2 decimals. The PDF report is not written. Old landmark names are
 converted in memory as when you open the file yourself. The .blend files are
 never saved or changed.
 
-It uses the toolkit in this folder (ortho_toolkit/ next to scripts/), not the
+It uses the toolkit in this folder (ortho_study_model/ next to scripts/), not the
 installed extension; --factory-startup keeps the installed one out of the way.
 Errors also go to the toolkit's log file (see Preferences; with
---factory-startup it is the system temp folder, ortho_toolkit_logs/).
+--factory-startup it is the system temp folder, ortho_study_model_logs/).
 """
 import argparse
 import glob
@@ -84,11 +84,11 @@ def find_blend_files(folder, recursive):
 def ensure_yaml():
     """PyYAML for the YAML reports. With --factory-startup the installed
     extension's PyYAML is not loaded, so use the wheel bundled in
-    ortho_toolkit/wheels/ (its pure-Python part works on Linux and Windows)."""
+    ortho_study_model/wheels/ (its pure-Python part works on Linux and Windows)."""
     try:
         import yaml  # noqa: F401
     except ImportError:
-        wheels = sorted(glob.glob(os.path.join(REPO, "ortho_toolkit", "wheels", "pyyaml-*.whl")))
+        wheels = sorted(glob.glob(os.path.join(REPO, "ortho_study_model", "wheels", "pyyaml-*.whl")))
         if not wheels:
             raise
         sys.path.insert(0, wheels[0])
@@ -99,9 +99,9 @@ def write_case_yaml(scene, data):
     """Write the case's YAML report where the Export button writes it.
     Same as tools/measurements.export_measurements, without measuring twice.
     Returns the path."""
-    from ortho_toolkit.blender.preferences import measurements_yaml_path
-    from ortho_toolkit.core.measurements import rounded
-    from ortho_toolkit.core.report import write_yaml
+    from ortho_study_model.blender.preferences import measurements_yaml_path
+    from ortho_study_model.core.measurements import rounded
+    from ortho_study_model.core.report import write_yaml
     path = os.path.normpath(bpy.path.abspath(measurements_yaml_path(scene)))
     write_yaml(rounded(data), path)
     return path
@@ -110,16 +110,16 @@ def write_case_yaml(scene, data):
 def write_case_extra_report(data, yaml_path, script):
     """Run the user's extra report for the case, as the Export button does.
     Returns the files it wrote."""
-    from ortho_toolkit.core.analyses import run_all
-    from ortho_toolkit.core.extra_report import run_extra_report
-    from ortho_toolkit.core.measurements import rounded
-    from ortho_toolkit.core.version import toolkit_version
+    from ortho_study_model.core.analyses import run_all
+    from ortho_study_model.core.extra_report import run_extra_report
+    from ortho_study_model.core.measurements import rounded
+    from ortho_study_model.core.version import toolkit_version
     return run_extra_report(script, run_all(rounded(data)), yaml_path, toolkit_version())
 
 
 def error_text(error, path, full_paths):
     """What went wrong, for the CSV: without --full-paths, no folders."""
-    from ortho_toolkit.core.paths import without_folder
+    from ortho_study_model.core.paths import without_folder
     if full_paths:
         return str(error).strip()
     if isinstance(error, OSError) and error.strerror:
@@ -130,7 +130,7 @@ def error_text(error, path, full_paths):
 def chosen_analyses(text):
     """--analyses "little, bolton" -> ["little", "bolton"]; None = all.
     Raises ValueError for an unknown name."""
-    from ortho_toolkit.core.study import analysis_names
+    from ortho_study_model.core.study import analysis_names
     if text is None:
         return None
     names = text.lower().replace(",", " ").split()
@@ -144,9 +144,9 @@ def chosen_analyses(text):
 def main_study(args, folder):
     """--study: the two tables of core/study.py. The .blend files are only
     read, and no YAML report is written."""
-    import ortho_toolkit
-    from ortho_toolkit.core import study
-    from ortho_toolkit.core.version import toolkit_version
+    import ortho_study_model
+    from ortho_study_model.core import study
+    from ortho_study_model.core.version import toolkit_version
     try:
         analyses = chosen_analyses(args.analyses)
     except ValueError as e:
@@ -171,9 +171,9 @@ def main_study(args, folder):
         print(f"No models (.blend files) in {folder}")
         return 1
 
-    ortho_toolkit.register()
-    from ortho_toolkit.blender.log import log
-    from ortho_toolkit.tools.measurements import gather_scene_measurements
+    ortho_study_model.register()
+    from ortho_study_model.blender.log import log
+    from ortho_study_model.tools.measurements import gather_scene_measurements
     rows = study.study_rows(analyses)
     data_rows, file_rows = [], []
     for number, (model, path) in enumerate(models, 1):
@@ -200,7 +200,7 @@ def main_study(args, folder):
     failed = sum(1 for row in file_rows if row[study.FILE_COLUMNS.index("status")] != "ok")
     print(f"\n{len(models)} model(s), {failed} failed. "
           f"Tables: {study.DATA_FILE} and {study.FILES_FILE} in {out}")
-    ortho_toolkit.unregister()
+    ortho_study_model.unregister()
     return 0
 
 
@@ -217,10 +217,10 @@ def main():
 
     if args.settings or not args.no_yaml:
         ensure_yaml()
-    import ortho_toolkit
-    ortho_toolkit.register()
-    from ortho_toolkit.blender.preferences import file_settings, use_settings_file
-    from ortho_toolkit.core.settings import SettingsError
+    import ortho_study_model
+    ortho_study_model.register()
+    from ortho_study_model.blender.preferences import file_settings, use_settings_file
+    from ortho_study_model.core.settings import SettingsError
     try:
         use_settings_file(args.settings)
     except SettingsError as e:
@@ -228,10 +228,10 @@ def main():
         return 1
     full_paths = args.full_paths or file_settings().get("full_path_in_reports", False)
     extra_report = file_settings().get("extra_report")
-    from ortho_toolkit.blender.log import log
-    from ortho_toolkit.core.batch import csv_row, failed_row, write_csv
-    from ortho_toolkit.core.paths import path_inside
-    from ortho_toolkit.tools.measurements import gather_scene_measurements
+    from ortho_study_model.blender.log import log
+    from ortho_study_model.core.batch import csv_row, failed_row, write_csv
+    from ortho_study_model.core.paths import path_inside
+    from ortho_study_model.tools.measurements import gather_scene_measurements
 
     rows = []
     written_by = {}         # path of a written file -> the case that wrote it
@@ -278,7 +278,7 @@ def main():
     write_csv(rows, out)
     failed = sum(1 for r in rows if r["status"] != "ok")
     print(f"\n{len(rows)} file(s) measured, {failed} failed. Table: {out}")
-    ortho_toolkit.unregister()
+    ortho_study_model.unregister()
     return 0
 
 

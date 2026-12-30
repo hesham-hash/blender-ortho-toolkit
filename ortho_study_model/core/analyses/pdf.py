@@ -43,7 +43,7 @@ def _latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
 
 
-# ortho_toolkit/wheels: Blender installs these with the extension. When the
+# ortho_study_model/wheels: Blender installs these with the extension. When the
 # toolkit runs from its source folder instead (tests, scripts), the two
 # pure-Python wheels are imported straight from the .whl files.
 WHEELS = os.path.join(os.path.dirname(__file__), "..", "..", "wheels")
@@ -184,7 +184,7 @@ def build_pdf(results, case_name=None, version=None, when=None):
     pdf = _make_pdf_class()()
     pdf.set_margins(MARGIN, MARGIN, MARGIN)
     pdf.set_auto_page_break(True, margin=18)
-    pdf.footer_text = f"Ortho Toolkit {version or ''}".rstrip()
+    pdf.footer_text = f"OrthoStudyModel {version or ''}".rstrip()
     pdf.set_title(TITLE)
     pdf.set_creator(pdf.footer_text)
     pdf.add_page()

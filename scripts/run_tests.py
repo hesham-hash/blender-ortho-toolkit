@@ -146,7 +146,7 @@ def blender_command(path, blender, use_bpy):
 
 # ----------------------------------------------------------------- main
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run all Ortho Toolkit tests.")
+    parser = argparse.ArgumentParser(description="Run all OrthoStudyModel tests.")
     parser.add_argument("--blender", help="path to the Blender program")
     parser.add_argument("--bpy", action="store_true",
                         help="run the Blender files with this Python's bpy module")
@@ -176,7 +176,7 @@ def main(argv=None):
         else:
             print(f"  {status:7} {name}")
 
-    print(f"Ortho Toolkit tests in {REPO}")
+    print(f"OrthoStudyModel tests in {REPO}")
     print(f"Python : {sys.executable}")
     if args.bpy:
         print("Blender: bpy module of this Python")

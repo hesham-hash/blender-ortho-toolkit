@@ -32,7 +32,7 @@ def test_relative_links_point_to_existing_pages():
 
 def test_every_tool_in_the_sidebar_order_has_a_page():
     # the panel order table in blender/ui.py names every tool
-    text = open(os.path.join(DOCS, "..", "ortho_toolkit", "blender", "ui.py")).read()
+    text = open(os.path.join(DOCS, "..", "ortho_study_model", "blender", "ui.py")).read()
     tools = re.findall(r'^\s+"(\w+)": \d+,', text, re.MULTILINE)
     assert tools
     missing = [t for t in tools if not os.path.exists(os.path.join(DOCS, t + ".md"))]

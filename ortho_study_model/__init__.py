@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ortho Toolkit: orthodontic study-model tools for Blender.
+"""OrthoStudyModel: orthodontic study model analyses for Blender.
 
 Layout:
   core/     pure math, no bpy (tested with pytest)

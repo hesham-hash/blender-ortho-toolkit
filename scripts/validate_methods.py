@@ -37,10 +37,10 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import canine_scenes as scenes  # noqa: E402
 import known_movement as known  # noqa: E402
-from ortho_toolkit.blender import case_stages  # noqa: E402
-from ortho_toolkit.core.model.canine_movement import METHODS, Choice, Stage, measure  # noqa: E402
-from ortho_toolkit.core.model.geometry import Frame  # noqa: E402
-from ortho_toolkit.core.model.registration import fit_points  # noqa: E402
+from ortho_study_model.blender import case_stages  # noqa: E402
+from ortho_study_model.core.model.canine_movement import METHODS, Choice, Stage, measure  # noqa: E402
+from ortho_study_model.core.model.geometry import Frame  # noqa: E402
+from ortho_study_model.core.model.registration import fit_points  # noqa: E402
 
 RUGAE_3 = ("rugae.third.right.medial", "rugae.third.left.medial")
 PAPILLA = RUGAE_3 + ("incisive_papilla",)

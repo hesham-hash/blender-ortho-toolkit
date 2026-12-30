@@ -182,7 +182,7 @@ def make_stage_file(path, stage_move, tooth_shift=(0, 0, 0), grid_offset=0.0, n=
         add_empty(name, Vector((x, y, palate_z(x, y))) + shift, parent=base)
     base.matrix_world = stage_move
     bpy.context.view_layer.update()
-    from ortho_toolkit.blender.case_stages import make_rugae_areas
+    from ortho_study_model.blender.case_stages import make_rugae_areas
     make_rugae_areas(base)
     if extras:
         curve = bpy.data.curves.new("Grid_Upper", "CURVE")

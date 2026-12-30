@@ -1,8 +1,8 @@
 # Third-party software
 
-Ortho Toolkit itself is under the GNU General Public License, version 3 or later
+OrthoStudyModel itself is under the GNU General Public License, version 3 or later
 ([LICENSE](LICENSE)). The extension also contains these Python packages, unchanged, as the wheels
-published on [PyPI](https://pypi.org), in `ortho_toolkit/wheels/`:
+published on [PyPI](https://pypi.org), in `ortho_study_model/wheels/`:
 
 | Package | Version | Used for | Licence | Copyright | Source |
 |---|---|---|---|---|---|
@@ -15,7 +15,7 @@ A wheel is a zip file. The full licence text of each package is inside its wheel
 International Color Consortium, which may be copied and distributed without restriction (its terms
 are next to it in the wheel).
 
-To use another version of a package, replace its wheel in `ortho_toolkit/wheels/`, change its name in
-`ortho_toolkit/blender_manifest.toml`, and install the extension again.
+To use another version of a package, replace its wheel in `ortho_study_model/wheels/`, change its name in
+`ortho_study_model/blender_manifest.toml`, and install the extension again.
 
 Blender, with the Python, NumPy and mathutils that come with it, is not part of this repository.

@@ -33,7 +33,7 @@ empty, to the render_folder of --settings, or else to the toolkit's default
 folder (//, the folder of each .blend). The folder set in Preferences is NOT
 used here, because --factory-startup starts Blender without your preferences.
 
-It uses the toolkit in this folder (ortho_toolkit/ next to scripts/), not the
+It uses the toolkit in this folder (ortho_study_model/ next to scripts/), not the
 installed extension. Errors also go to the toolkit's log file. Exit code 1 if any
 file failed.
 """
@@ -68,8 +68,8 @@ def script_arguments():
 
 def render_case(scene, views, out_dir, board):
     """Render one opened file. Returns the output folder."""
-    from ortho_toolkit.blender.preferences import render_output_dir
-    from ortho_toolkit.core.render_views import CAMERAS, view_prop_name
+    from ortho_study_model.blender.preferences import render_output_dir
+    from ortho_study_model.core.render_views import CAMERAS, view_prop_name
     if views is not None:
         for name in CAMERAS:
             setattr(scene, view_prop_name(name), name in views)
@@ -91,12 +91,12 @@ def main():
 
     if args.settings:
         ensure_yaml()
-    import ortho_toolkit
-    ortho_toolkit.register()
-    from ortho_toolkit.blender.preferences import use_settings_file
-    from ortho_toolkit.blender.log import log
-    from ortho_toolkit.core.batch import case_output_dir, parse_views
-    from ortho_toolkit.core.render_views import CAMERAS
+    import ortho_study_model
+    ortho_study_model.register()
+    from ortho_study_model.blender.preferences import use_settings_file
+    from ortho_study_model.blender.log import log
+    from ortho_study_model.core.batch import case_output_dir, parse_views
+    from ortho_study_model.core.render_views import CAMERAS
 
     try:
         use_settings_file(args.settings)
@@ -121,7 +121,7 @@ def main():
             print(f"[{number}/{len(files)}] {name}: FAILED ({message})")
 
     print(f"\n{len(files)} file(s), {failed} failed.")
-    ortho_toolkit.unregister()
+    ortho_study_model.unregister()
     return 1 if failed else 0
 
 

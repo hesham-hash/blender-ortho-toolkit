@@ -16,7 +16,7 @@ import bpy  # noqa: E402  (bpy first: with the PyPI bpy module, bmesh/mathutils 
 
 from blender_harness import empty_scene, load_new, run_tests
 from blender_scenes import add_camera, add_cube, add_light
-from ortho_toolkit.core import render_setup
+from ortho_study_model.core import render_setup
 
 load_new()
 
@@ -157,8 +157,8 @@ def test_render_finds_the_standard_cameras():
     # the cameras the Render views ask for are exactly the ones made here
     empty_scene()
     bpy.ops.dental.add_cameras_lights()
-    from ortho_toolkit.core.analysis_photos import VIEWS
-    from ortho_toolkit.core.render_views import CAMERAS
+    from ortho_study_model.core.analysis_photos import VIEWS
+    from ortho_study_model.core.render_views import CAMERAS
     for config in [*CAMERAS.values(), *VIEWS.values()]:
         assert bpy.data.objects.get(config["camera"]) is not None
         for name in config["visible_objects"]:

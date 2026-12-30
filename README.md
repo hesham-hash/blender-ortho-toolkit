@@ -1,9 +1,10 @@
-# Ortho Toolkit
+# OrthoStudyModel
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25697626.svg)](https://doi.org/10.5281/zenodo.25697626)
 
 A free [Blender](https://www.blender.org) extension for digital orthodontic study models. It takes a
-case from the raw scans to the measurements, the model analyses and the printed base:
+case from the raw scans to the measurements, the model analyses and the printed base. It was called
+Ortho Toolkit up to version 0.13.0.
 
 - **Setup**: import the scans, trim them, align them to the occlusal plane.
 - **Base**: ABO-style bases, export for 3D printing.
@@ -21,8 +22,8 @@ replace clinical judgement.
 
 You need Blender 5.0 or later, on Linux or Windows (64-bit).
 
-1. Download `ortho_toolkit_install.zip` from the
-   [Releases](https://github.com/hesham-hash/blender-ortho-toolkit/releases) page. Do not unzip it.
+1. Download `ortho_study_model_install.zip` from the
+   [Releases](https://github.com/hesham-hash/ortho-study-model/releases) page. Do not unzip it.
 2. In Blender: Edit > Preferences > Get Extensions > the arrow menu at the top right > **Install from
    Disk**, and pick the zip.
 3. In the 3D Viewport press **N**. The tools are in the tabs Setup, Base, Render, Analysis and Stages.
@@ -56,7 +57,7 @@ known movements on a made-up case.
 
 ## How to cite
 
-If you use Ortho Toolkit in your work, please cite it, with the version you used. **Cite this
+If you use OrthoStudyModel in your work, please cite it, with the version you used. **Cite this
 repository**, on the right of the GitHub page, gives the citation in APA and BibTeX format (from
 [CITATION.cff](CITATION.cff)), with the DOI of all versions. The version you used is written in every
 report the toolkit makes (`toolkit_version`).

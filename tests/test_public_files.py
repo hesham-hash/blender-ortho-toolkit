@@ -22,7 +22,7 @@ def read(*parts):
 
 
 def python_files():
-    for folder in ("ortho_toolkit", "scripts", "tests"):
+    for folder in ("ortho_study_model", "scripts", "tests"):
         for root, _, files in os.walk(os.path.join(REPO, folder)):
             for name in files:
                 if name.endswith(".py"):
@@ -41,7 +41,7 @@ def test_every_python_file_names_the_licence():
 
 def test_licence_is_the_same_everywhere():
     assert "GNU GENERAL PUBLIC LICENSE" in read("LICENSE")[:200]
-    assert '"SPDX:GPL-3.0-or-later"' in read("ortho_toolkit", "blender_manifest.toml")
+    assert '"SPDX:GPL-3.0-or-later"' in read("ortho_study_model", "blender_manifest.toml")
     assert yaml.safe_load(read("CITATION.cff"))["license"] == "GPL-3.0-or-later"
 
 
@@ -67,7 +67,7 @@ def test_links_in_the_top_level_pages_work():
 
 def test_third_party_list_matches_the_bundled_wheels():
     text = read("THIRD_PARTY.md").lower()
-    for name in os.listdir(os.path.join(REPO, "ortho_toolkit", "wheels")):
+    for name in os.listdir(os.path.join(REPO, "ortho_study_model", "wheels")):
         if name.endswith(".whl"):
             package, version = name.split("-")[:2]
             assert re.search(rf"\| {package} \| {re.escape(version)} \|", text), name
@@ -75,8 +75,8 @@ def test_third_party_list_matches_the_bundled_wheels():
 
 def test_every_analysis_is_on_the_methods_page():
     text = read("docs", "methods.md").lower()
-    for name in os.listdir(os.path.join(REPO, "ortho_toolkit", "core", "analyses")):
-        source = read("ortho_toolkit", "core", "analyses", name) if name.endswith(".py") else ""
+    for name in os.listdir(os.path.join(REPO, "ortho_study_model", "core", "analyses")):
+        source = read("ortho_study_model", "core", "analyses", name) if name.endswith(".py") else ""
         if "def calculate(v):" in source:
             assert "docs/methods.md" in source, name
     for number in re.findall(r"\[(\d+)\]", text):

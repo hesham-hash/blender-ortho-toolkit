@@ -105,4 +105,4 @@ Good to know:
 
 With `--factory-startup` Blender starts without your preferences, so the folders set in
 Preferences are not used by these scripts; give them your settings file with `--settings`. Errors are also written to the log file
-(in the system temp folder, `ortho_toolkit_logs`).
+(in the system temp folder, `ortho_study_model_logs`).

@@ -35,7 +35,7 @@ make_stage_file(STAGE, Matrix.Identity(4), n=20)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 load_new()
-from ortho_toolkit.blender import preferences  # noqa: E402
+from ortho_study_model.blender import preferences  # noqa: E402
 
 POINTS = {"UR1_distal": (0, 0, 0), "UR1_mesial": (3, 4, 0),
           "curveofspee.right.1": (10, 0, -1), "curveofspee.right.2": (12, -5, -4),

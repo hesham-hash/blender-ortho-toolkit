@@ -1,6 +1,6 @@
 # Preferences and the log file
 
-Edit > Preferences > Add-ons > **Ortho Toolkit**:
+Edit > Preferences > Add-ons > **OrthoStudyModel**:
 
 - **Settings File** (empty by default): your own defaults in one text file, see
   [below](#your-own-settings-file).
@@ -84,7 +84,7 @@ you send it to someone.
 
 ## The log file
 
-`ortho_toolkit.log` gets every error and warning message the tools show, and the full
+`ortho_study_model.log` gets every error and warning message the tools show, and the full
 details of any unexpected crash, with date, .blend file name and tool. Each Blender session
 that logs something starts with a line giving the toolkit version, Blender version and
 system. When the file reaches 1 MB it is renamed `.log.1` and a new one is started

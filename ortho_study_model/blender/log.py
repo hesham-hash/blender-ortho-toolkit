@@ -6,13 +6,13 @@ Before, errors went only to Blender's system console, which on Windows is
 hidden and lost when Blender closes. Now every ERROR / WARNING an operator
 shows, and every unexpected crash (with its traceback), is also written to
 
-    <Blender user folder>/extensions/.user/<repo>/ortho_toolkit/logs/ortho_toolkit.log
+    <Blender user folder>/extensions/.user/<repo>/ortho_study_model/logs/ortho_study_model.log
 
-(Preferences > Add-ons > Ortho Toolkit shows the exact path and has an
+(Preferences > Add-ons > OrthoStudyModel shows the exact path and has an
 "Open Log Folder" button.) When the code is not installed as an extension
 (e.g. the tests) the log goes to the system temp folder instead.
 
-The file is kept small: at 1 MB it is renamed to ortho_toolkit.log.1 and a
+The file is kept small: at 1 MB it is renamed to ortho_study_model.log.1 and a
 new one is started (3 old files are kept).
 
 How the tools use it:
@@ -35,14 +35,14 @@ import bpy
 from ..core.settings import SettingsError
 from ..core.version import toolkit_version
 
-LOG_FILE_NAME = "ortho_toolkit.log"
+LOG_FILE_NAME = "ortho_study_model.log"
 MAX_BYTES = 1_000_000
 BACKUP_COUNT = 3
 
-# Top package name ("bl_ext.user_default.ortho_toolkit" when installed).
+# Top package name ("bl_ext.user_default.ortho_study_model" when installed).
 PACKAGE = __package__.rpartition(".")[0]
 
-logger = logging.getLogger("ortho_toolkit")
+logger = logging.getLogger("ortho_study_model")
 logger.setLevel(logging.INFO)
 logger.propagate = False         # console output stays exactly as before
 
@@ -55,7 +55,7 @@ def log_folder():
     try:
         return bpy.utils.extension_path_user(PACKAGE, path="logs", create=True)
     except ValueError:           # not installed as an extension (tests)
-        folder = os.path.join(tempfile.gettempdir(), "ortho_toolkit_logs")
+        folder = os.path.join(tempfile.gettempdir(), "ortho_study_model_logs")
         os.makedirs(folder, exist_ok=True)
         return folder
 
@@ -70,7 +70,7 @@ def _write_header():
     global _header_written
     if not _header_written:
         _header_written = True
-        logger.info("---- session: Ortho Toolkit %s, Blender %s, %s",
+        logger.info("---- session: OrthoStudyModel %s, Blender %s, %s",
                     toolkit_version(), bpy.app.version_string, platform.platform())
 
 
@@ -113,7 +113,7 @@ def logged(execute):
             # say what to do instead of showing a traceback.
             from .old_addons import missing_settings
             if isinstance(error, AttributeError) and missing_settings():
-                self.report({'ERROR'}, "Ortho Toolkit settings were deleted by an old add-on "
+                self.report({'ERROR'}, "OrthoStudyModel settings were deleted by an old add-on "
                                        "being disabled. Remove the old add-ons and restart Blender.")
                 return {'CANCELLED'}
             raise
@@ -121,7 +121,7 @@ def logged(execute):
 
 
 class ORTHO_OT_OpenLogFolder(bpy.types.Operator):
-    """Open the folder that holds the Ortho Toolkit log file"""
+    """Open the folder that holds the OrthoStudyModel log file"""
     bl_idname = "ortho.open_log_folder"
     bl_label = "Open Log Folder"
 

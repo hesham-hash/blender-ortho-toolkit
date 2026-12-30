@@ -72,7 +72,7 @@ def test_linking_same_label_again_refused():
 
 
 def test_objects_sorted_into_groups_only_models_visible():
-    from ortho_toolkit.blender import case_stages
+    from ortho_study_model.blender import case_stages
     models = case_stages.group_collection("T0", "models")
     landmarks = case_stages.group_collection("T0", "landmarks")
     other = case_stages.group_collection("T0", "other")
@@ -99,7 +99,7 @@ def test_objects_sorted_into_groups_only_models_visible():
 
 
 def test_relink_after_deleting_the_stage_by_hand():
-    from ortho_toolkit.blender import case_stages
+    from ortho_study_model.blender import case_stages
     bpy.data.objects.remove(bpy.data.objects["T1"])          # user deletes the stage object
     assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=T1) == {'FINISHED'}
     assert list(case_stages.stage_instances()) == ["T0", "T1"]
@@ -107,7 +107,7 @@ def test_relink_after_deleting_the_stage_by_hand():
 
 
 def test_remove_stage_button():
-    from ortho_toolkit.blender import case_stages
+    from ortho_study_model.blender import case_stages
     assert bpy.ops.ortho.remove_stage(label="T1") == {'FINISHED'}
     assert list(case_stages.stage_instances()) == ["T0"]
     assert [c.name for c in bpy.data.collections if c.name.startswith("T1")] == []

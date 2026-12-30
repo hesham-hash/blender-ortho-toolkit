@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Warn when the old standalone add-ons are still enabled (v0.12.1).
+"""Warn when the old standalone add-ons, or this plugin under its first name
+(Ortho Toolkit, up to version 0.13.0), are still enabled (v0.12.1).
 
 The toolkit keeps the old add-ons' setting names (so old .blend files keep
 their settings). The catch: when an old add-on is disabled while the
@@ -29,6 +30,9 @@ OLD_ADDON_NAMES = (
     "Dental Render Views",
 )
 
+# Extension id of this plugin up to version 0.13.0. It has the same buttons and settings.
+FIRST_NAME_ID = "ortho_toolkit"
+
 # Scene settings of the toolkit that the old add-ons delete when disabled.
 SHARED_SCENE_SETTINGS = (
     "abo_settings",
@@ -50,6 +54,8 @@ def enabled_old_addons():
     scan), so it can run in a panel's draw()."""
     found = []
     for key in bpy.context.preferences.addons.keys():
+        if key.rpartition(".")[2] == FIRST_NAME_ID:      # "bl_ext.user_default.ortho_toolkit"
+            found.append("Ortho Toolkit (the old name of this plugin)")
         module = sys.modules.get(key)
         name = getattr(module, "bl_info", {}).get("name")
         if name in OLD_ADDON_NAMES:
@@ -70,11 +76,11 @@ def draw_old_addons_warning(layout):
         return
     box = layout.box()
     if old:
-        box.label(text="Old add-on(s) enabled, they clash with Ortho Toolkit:", icon='ERROR')
+        box.label(text="Old add-on(s) enabled, they clash with OrthoStudyModel:", icon='ERROR')
         for name in old:
             box.label(text="    " + name)
         box.label(text="Remove them in Preferences > Add-ons, then restart Blender.")
     if missing:
-        box.label(text="Some Ortho Toolkit settings were deleted by an old add-on.",
+        box.label(text="Some OrthoStudyModel settings were deleted by an old add-on.",
                   icon='ERROR')
         box.label(text="Restart Blender to get them back.")

@@ -25,9 +25,9 @@ TMP = tempfile.mkdtemp()
 PATHS = make_stages(TMP)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 load_new()
-from ortho_toolkit.blender import case_stages, preferences  # noqa: E402
-from ortho_toolkit.core.canine_points import PALATAL_POINTS, starting_places  # noqa: E402
-from ortho_toolkit.core.model.canine_movement import METHODS, OPTIONS, Choice, points_needed  # noqa: E402
+from ortho_study_model.blender import case_stages, preferences  # noqa: E402
+from ortho_study_model.core.canine_points import PALATAL_POINTS, starting_places  # noqa: E402
+from ortho_study_model.core.model.canine_movement import METHODS, OPTIONS, Choice, points_needed  # noqa: E402
 
 THREE = ("rugae.third.right.medial", "rugae.third.left.medial", "incisive_papilla")
 # The limits agreed for the area fits: 0.05 mm and 0.1 degrees. The report
@@ -238,7 +238,7 @@ def test_settings_file_is_used_until_something_is_ticked():
 
 def test_panel_draws():
     """Every property and operator the panels name exists."""
-    from ortho_toolkit.tools.canine_movement import VIEW3D_PT_OrthoCanineMovement as Panel
+    from ortho_study_model.tools.canine_movement import VIEW3D_PT_OrthoCanineMovement as Panel
 
     class Layout:
         def __getattr__(self, name):

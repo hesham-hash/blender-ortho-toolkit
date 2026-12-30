@@ -21,8 +21,8 @@ from blender_harness import REPO, empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.blender import preferences  # noqa: E402
-from ortho_toolkit.tools import measurements  # noqa: E402
+from ortho_study_model.blender import preferences  # noqa: E402
+from ortho_study_model.tools import measurements  # noqa: E402
 
 SETTINGS = """render_folder: "//../renders"
 measurements_folder: "//../reports"
@@ -180,8 +180,8 @@ def test_a_failing_extra_report_keeps_the_yaml_and_pdf():
 
 def test_preferences_show_what_the_file_decides():
     folder = saved_case(settings='render_folder: "//../renders"\nfull_path_in_reports: true\n')
-    draw = preferences.OrthoToolkitPreferences.draw
-    names = preferences.OrthoToolkitPreferences.bl_rna
+    draw = preferences.OrthoStudyModelPreferences.draw
+    names = preferences.OrthoStudyModelPreferences.bl_rna
     with chosen(os.path.join(folder, "my", "settings.yaml")):
         layout = FakeLayout()
         draw(SimpleNamespace(layout=layout, bl_rna=names), bpy.context)

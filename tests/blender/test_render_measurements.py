@@ -24,8 +24,8 @@ from blender_harness import empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import add_camera, add_cube, add_landmarks, add_light  # noqa: E402
 
 load_new()
-from ortho_toolkit.core import analysis_photos  # noqa: E402
-from ortho_toolkit.tools import render  # noqa: E402
+from ortho_study_model.core import analysis_photos  # noqa: E402
+from ortho_study_model.tools import render  # noqa: E402
 
 WIDTH, HEIGHT = 240, 160
 LANDMARKS = {

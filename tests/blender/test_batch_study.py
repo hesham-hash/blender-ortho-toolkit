@@ -22,7 +22,7 @@ from blender_harness import REPO, empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.core import study  # noqa: E402
+from ortho_study_model.core import study  # noqa: E402
 
 SCRIPT = os.path.join(REPO, "scripts", "batch_measure.py")
 NAME = "Smith"
