@@ -31,8 +31,10 @@ one has its buttons.
 
 1. Align every stage in its own file (Align), and save it.
 2. Make a new file for the case and save it (so paths can be stored relative to it).
-3. **Link Stage** for every stage, in time order (first = the reference, usually T0).
-   Stage name empty = the file name.
+3. **Link Stage** for every stage, in time order. The first one you link is the reference, usually T0; the
+   panel lists the stages in this order. Stage name empty = the file name. (Case files made with version 0.13.0 or
+   older keep their stages in alphabetical order. If that is not the time order, remove the stages and
+   link them again.)
 4. Choose **Fixed** (usually T0), **Moving** (e.g. T1) and the **Area** (A, B or Manual;
    [other choices](#other-ways-to-superimpose)).
 5. **Place the points.** **Add Points** puts the points the area needs at suggested places on the moving

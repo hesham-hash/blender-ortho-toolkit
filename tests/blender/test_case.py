@@ -231,4 +231,31 @@ def test_copied_points_are_reported():
     assert "UR6_mesial" not in stages["T2"]["copied_points"] and "copied_points" not in stages["T0"]
 
 
+def test_stages_are_used_in_the_order_they_were_linked():
+    """Not by name: "Post" comes before "Pre" in the alphabet, and T10 before T2."""
+    from ortho_study_model.blender import case_stages
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, "order.blend"))
+    for path, label in ((T0, "Pre"), (T1, "Post"), (T0, "A")):
+        assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=path, label=label) == {'FINISHED'}
+    s = bpy.context.scene.ortho_case
+    assert (s.fixed_stage, s.moving_stage) == ("Pre", "A")
+    assert bpy.ops.ortho.remove_stage(label="A") == {'FINISHED'}
+    s.fixed_stage, s.moving_stage = "Pre", "Post"
+    assert bpy.ops.ortho.superimpose_stages() == {'FINISHED'}
+    bpy.ops.wm.save_mainfile()
+    bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)
+    assert list(case_stages.stage_instances()) == ["Pre", "Post"]
+    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    with open(bpy.path.abspath("//order_movement.yaml")) as f:
+        data = yaml.safe_load(f)
+    assert "Post->Pre" not in data and list(data["meta"]["stages"]) == ["Pre", "Post"]
+    assert abs(data["Pre->Post"]["UR6"]["transverse"] + 1.0) < 0.05        # as in T0->T1 above
+    # A case file from before has no numbers: by name, and a new stage comes last.
+    for obj in case_stages.stage_instances().values():
+        del obj[case_stages.LINK_NUMBER]
+    assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=T0, label="A") == {'FINISHED'}
+    assert list(case_stages.stage_instances()) == ["Post", "Pre", "A"]
+
+
 run_tests(globals())

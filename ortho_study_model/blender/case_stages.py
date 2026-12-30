@@ -48,6 +48,7 @@ RUGAE_GROUP = "rugae"
 # group. A and B are only found in stage files made before the points moved to
 # the case file.
 AREA_GROUPS = {"A": "rugae_A", "B": "rugae_B", "MANUAL": RUGAE_GROUP}
+LINK_NUMBER = "ortho_link_number"       # on the stage's empty: 1 = linked first
 # Object types brought in from a stage file (cameras and lights stay out).
 STAGE_OBJECT_TYPES = {'MESH', 'EMPTY', 'CURVE'}
 
@@ -166,6 +167,8 @@ def link_stage(filepath, label):
     instance.instance_type = 'COLLECTION'
     instance.instance_collection = top
     instance["ortho_stage_file"] = bpy.path.relpath(filepath)
+    instance[LINK_NUMBER] = 1 + max(
+        (o.get(LINK_NUMBER, 0) for o in stage_instances().values() if o != instance), default=0)
     bpy.context.scene.collection.objects.link(instance)
     return instance
 
@@ -376,9 +379,14 @@ def set_group_visible(label, group, visible):
 
 def stage_instances():
     """The stage empties in this file, in the order they were linked:
-    {label: empty}."""
-    return {o.name: o for o in bpy.data.objects
-            if o.instance_type == 'COLLECTION' and "ortho_stage_file" in o}
+    {label: empty}. The first one is the reference of every movement.
+
+    Blender itself lists objects by name, so link_stage() numbers the stages.
+    Case files made before that have no numbers: their stages stay in the order
+    of their names, before any stage linked later."""
+    found = [o for o in bpy.data.objects
+             if o.instance_type == 'COLLECTION' and "ortho_stage_file" in o]
+    return {o.name: o for o in sorted(found, key=lambda o: o.get(LINK_NUMBER, 0))}
 
 
 def stage_matrix(instance):
