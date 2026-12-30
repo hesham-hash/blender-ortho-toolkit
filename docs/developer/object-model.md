@@ -62,8 +62,15 @@ All signs are mirrored so a value means the same on right and left, upper and lo
   different stage files don't clash (no `.001`). Landmarks are edited in the stage file.
 - Objects are linked one by one, so Blender does not add those made later in the stage file, and
   keeps a deleted one as an empty at 0, 0, 0 (`is_missing`). `case_stages.update_stage` handles both.
-- Rugae superimposition: vertex group `rugae_A` / `rugae_B` (standard areas,
-  chosen per case) or `rugae` (manual) on each stage's upper
+- Superimposition and reference points live in the case file (`blender/case_points.py`,
+  `core/superimposition_points.py`): empties called `<stage> <point>`, children of the stage's empty, so
+  their place is in the coordinates of the stage's own file. `read_stage` puts them in `model.points`.
+- The stage's empty also remembers the two upper models that were fitted (`ortho_fit_models`). Every tool that
+  gives numbers from superimposed stages first asks `fit_problem()` and `points_left_behind()`.
+- Blender does not work out the places of a hidden stage (all points at 0, 0, 0 after opening the file):
+  call `refresh_stages()` before reading a `matrix_world`, never while a panel draws.
+- Rugae superimposition: standard areas A and B, worked out from the points when superimposing, or the
+  vertex group `rugae` (manual) on the moving stage's upper
   model; point-to-plane ICP of the moving stage's area onto the fixed stage's WHOLE upper
   model (area-onto-area was pulled by the area edges), optionally after a rough
   3-point-pair fit. Area and RMS (mm) are stored on the stage empty.

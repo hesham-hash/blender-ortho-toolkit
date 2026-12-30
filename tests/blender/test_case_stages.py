@@ -109,7 +109,7 @@ def test_missing_rugae_group_message():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     blender_case.link_stage(path, "T0")
     try:
-        blender_case.rugae_points("T0")
+        blender_case.area_of_stage("T0", "MANUAL")
         check(False, "missing rugae group raises")
     except ValueError as e:
         check("Ctrl+G" in str(e), "missing rugae group explains how to make one")

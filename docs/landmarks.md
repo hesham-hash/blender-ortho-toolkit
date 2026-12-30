@@ -41,9 +41,9 @@ top of the Align panel (Setup tab) does the same by hand. Old name -> new name:
 | `curveofspee.right.1-3`, `curveofspee.left.1-3` | curve of Spee (free points where they best show the curve) |
 | `upperarchperimeter`, `lowerarchperimeter` (curve objects) | Space available |
 | `upper.contact.r6distal`, `.r5r4`, `.r3r2`, `.midline`, `.l2l3`, `.l4l5`, `.l6distal` (and `lower.`) | Lundström segments S1 ... S6 (Add Contact Points) |
-| `rugae.third.right.medial` / `.lateral`, `rugae.third.left.medial` / `.lateral` | Case: standard rugae areas A and B |
-| `UR6_lingual_groove`, `UL6_lingual_groove` | Case: rugae area B |
-| vertex groups `rugae_A`, `rugae_B` (made by Make Rugae Areas) or `rugae` (by hand) on the upper model | Case (superimposition) |
+| `rugae.third.right.medial` / `.lateral`, `rugae.third.left.medial` / `.lateral` | Case: standard rugae areas A and B; placed in the case file, where the name of the stage comes first (`T4 rugae.third.right.medial`) |
+| `UR6_lingual_groove`, `UL6_lingual_groove` | Case: rugae area B; placed in the case file |
+| vertex group `rugae` (by hand), or `rugae_A`, `rugae_B` (in files of older versions) on the upper model | Case (superimposition) |
 
 ## Canine movement points
 

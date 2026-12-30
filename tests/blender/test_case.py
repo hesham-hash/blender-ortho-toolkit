@@ -231,19 +231,4 @@ def test_copied_points_are_reported():
     assert "UR6_mesial" not in stages["T2"]["copied_points"] and "copied_points" not in stages["T0"]
 
 
-def test_make_rugae_areas_button_in_a_stage_file():
-    bpy.ops.wm.open_mainfile(filepath=T0)
-    base = bpy.data.objects["UpperBase"]
-    for name in ("rugae_A", "rugae_B"):
-        base.vertex_groups.remove(base.vertex_groups[name])
-    bpy.context.view_layer.objects.active = base
-    assert bpy.ops.ortho.make_rugae_areas() == {'FINISHED'}
-    assert {"rugae_A", "rugae_B"} <= set(base.vertex_groups.keys())
-    # without the molar grooves only area A is made
-    bpy.data.objects.remove(bpy.data.objects["UL6_lingual_groove"])
-    base.vertex_groups.remove(base.vertex_groups["rugae_B"])
-    assert bpy.ops.ortho.make_rugae_areas() == {'FINISHED'}
-    assert "rugae_A" in base.vertex_groups and "rugae_B" not in base.vertex_groups
-
-
 run_tests(globals())

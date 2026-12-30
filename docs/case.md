@@ -6,7 +6,8 @@ them on the palatal rugae** and reports **how each tooth moved**.
 ## How the files are organised
 
 - Each stage stays its own normal .blend file (for example `T0.blend`, `T1.blend`), with
-  the usual landmark names. Align, measure and render it as usual. **Edit landmarks there.**
+  the usual landmark names. Align, measure and render it as usual. **Edit tooth landmarks there.** The
+  points of the superimposition and of the reference plane are placed in the case file.
 - A separate **case file** (for example `case.blend`) shows the stages together. **Link
   Stage** links a stage file into it: nothing is copied, so the case file stays small. Every
   stage appears as one object named after the stage. Same landmark names in different stages
@@ -15,7 +16,7 @@ them on the palatal rugae** and reports **how each tooth moved**.
   moved, new and deleted points, and keeps the superimposition. Opening the case file again only
   updates the points it already had: new points don't appear, and a deleted point stays behind at
   0, 0, 0 and would be measured there. **Export Tooth Movement** warns when a stage is not up to
-  date. If a rugae area, or a point used to superimpose, changed, superimpose again.
+  date.
 - Only the stage's **models** are shown. Its **landmarks** (empties) and **other** objects
   (arch perimeter curves, occlusal plane disc) come along but are hidden; show them
   with the two buttons next to the stage name. Cameras and lights are not linked.
@@ -25,26 +26,54 @@ them on the palatal rugae** and reports **how each tooth moved**.
 
 ## Steps
 
-1. In each stage file (aligned with Align), place the **rugae landmarks** on the upper model
-   (see below), select the upper model and press **Make Rugae Areas**. It builds the two
-   standard areas as vertex groups `rugae_A` and `rugae_B`. Save the file.
-   (Manual alternative: select the area yourself in Edit Mode and save it as a vertex group
-   called `rugae`.)
+The panel shows only the steps that are still to do for the chosen pair of stages, in order. The first
+one has its buttons.
+
+1. Align every stage in its own file (Align), and save it.
 2. Make a new file for the case and save it (so paths can be stored relative to it).
 3. **Link Stage** for every stage, in time order (first = the reference, usually T0).
    Stage name empty = the file name.
 4. Choose **Fixed** (usually T0), **Moving** (e.g. T1) and the **Area** (A, B or Manual;
-   [other choices](#other-ways-to-superimpose)), and press **Superimpose on Rugae**. The moving stage's area is fitted onto the fixed
+   [other choices](#other-ways-to-superimpose)).
+5. **Place the points.** **Add Points** puts the points the area needs at suggested places on the moving
+   model, and shows only that model. Move each one to its place: `G`, and hold `Ctrl` so that it snaps to
+   the model. **Next** goes to the next point. If a suggested place is already right, press **Already Right**. A
+   point that is still where it was suggested counts as not placed and is not used.
+6. **Superimpose on Rugae.** The moving stage's area is fitted onto the fixed
    stage's whole upper model, like CloudCompare's fine registration (ICP). The area and the
-   fit error (RMS, mm) are shown next to the stage and written in the movement report.
+   fit error (RMS, mm) are shown below the stage and written in the movement report.
    The stages must already be roughly in place (for example both aligned with Align).
-5. **Export Tooth Movement** writes `<case file>_movement.yaml` next to the case file
+7. **Check the fit by eye.** **Show in Two Colours** shows the fixed stage in blue and the moving one in
+   orange. Where they fit well, both colours are mixed in small spots or thin streaks; a large area of one
+   colour means that model lies in front there. Press **Fit Is Right**, or superimpose again.
+8. **Place the reference points**, if a ticked [canine movement](#canine-movement) method needs them:
+   the two raphe points, on the first stage only. The occlusal plane comes from the Align of that stage. The
+   methods with the raphe of each model ask for them on every stage.
+9. **Export Tooth Movement** writes `<case file>_movement.yaml` next to the case file
    (or in **Output Folder**): for every tooth, its movement from the first stage to each later stage.
 
-**If you make a later stage file from a copy of the first one**, its points are still the first
+**The points belong to their stage.** They are kept in the case file, move with their model, and are shown
+or hidden with the third button next to the stage name. **X** (remove the stage) deletes them too.
+
+**If you make a later stage file from a copy of the first one**, its tooth points are still the first
 model's. Place every point again on the later model. Export Tooth Movement warns when 4 or more
 points lie in exactly the same places relative to each other on both models (within 0.001 mm), and
 lists them in the report. Points placed by hand on two models practically always differ more than that.
+
+## If a stage changes after it was superimposed
+
+The case file remembers the shape of both upper models and where they were in their own files. If one of them
+changes, the panel says so, and **Export Tooth Movement writes nothing** until it is right again:
+
+| What happened | What to do |
+|---|---|
+| A stage was aligned again or moved in its own file | Superimpose again. Its points in the case file have moved with the model, so you don't place them again |
+| A stage was trimmed, or its shape was changed in another way | Check the fit by eye and press **Fit Is Right**, or superimpose again |
+| Both | Its points count as not placed again: go through them, then superimpose |
+| A stage was moved by hand in the case file | Superimpose again |
+
+The case file sees a change when you open it or press **Update Stages**. A case superimposed with an older
+version has nothing to compare with, so it gives no such warning until you superimpose again or press **Fit Is Right**.
 
 ## The standard rugae areas
 
@@ -55,9 +84,9 @@ From Vasilakos et al. 2017 (Sci Rep 7:5838), which compared five palatal areas:
 - **Area B**: area A plus a 6 mm stripe along the midpalatal suture, back to the line
   joining the lingual grooves of the first molars. Similar accuracy, larger area.
 
-Landmarks to place in each stage file (Empties on the palate / teeth):
+Points, placed in the case file on the moving stage:
 
-| Landmark | Where | Needed for |
+| Point | Where | Needed for |
 |---|---|---|
 | `rugae.third.right.medial`, `rugae.third.right.lateral` | medial and lateral ends of the right third ruga | A and B |
 | `rugae.third.left.medial`, `rugae.third.left.lateral` | same, left | A and B |
@@ -65,8 +94,15 @@ Landmarks to place in each stage file (Empties on the palate / teeth):
 
 Simplifications: each ruga is taken as the straight line between its two ends (medial 2/3 =
 from the medial end, two thirds of the way to the lateral end); "behind" is -Y of the
-aligned scene. Only palate surface within 8 mm of the rugae height is used (not the back
-of the cast). If the molar grooves are missing, only area A is made.
+aligned stage file. Only palate surface within 8 mm of the rugae height is used (not the back
+of the cast). The area is worked out from the points each time you superimpose.
+
+**Older stage files.** Areas that are already saved in a stage file (vertex groups `rugae_A` and `rugae_B`),
+and rugae points placed there, are used as long as the case file has none of the area's points for that stage.
+**Manual** always uses your own area: select it in Edit Mode in the moving stage's file and save it as
+a vertex group called `rugae` (`Ctrl+G`).
+
+The upper model is the one called `UpperBase`; otherwise the one with a saved area, or the only model.
 
 ## Other ways to superimpose
 
@@ -77,8 +113,8 @@ of the cast). If the molar grooves are missing, only area A is made.
 | Area **None** | Puts the moving stage back where its own file has it. For methods that need no superimposition |
 
 Points you can tick: the medial and lateral ends of the third rugae, the medial ends of the first
-rugae, and the incisive papilla. The buttons
-**First Model** and **Later Model** (Canine Movement, below) add the ticked ones.
+rugae, and the incisive papilla. Both stages need the ticked ones; **Add Points** adds them, one stage after
+the other.
 
 **Be careful with Points only.** The points lie close together, so a small error in placing them turns
 the whole model, and the error grows on the way to the teeth. On a made-up palate, errors of 0.2 mm in
@@ -157,7 +193,8 @@ front to back changes the result by about 0.25 mm.
 2. In each **later** stage file: tick the same methods and press **Later Model**. With a
    superimposition the raphe is placed on the first model only.
 3. In the case file: press **Update Stages** if the stages were already linked, and superimpose every
-   later stage **on the first one**, if a method needs it.
+   later stage **on the first one**, if a method needs it. Raphe and rugae points that are not in the stage
+   files can be placed here (step 8 above).
 4. Tick the methods **in the case file too**, and press **Export Tooth Movement**. Only the ticks in the
    case file decide what is measured; those in a stage file decide which points its buttons add.
 
