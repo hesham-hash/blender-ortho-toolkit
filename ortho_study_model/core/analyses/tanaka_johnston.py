@@ -3,12 +3,11 @@
 """Tanaka-Johnston: estimated widths of the unerupted canine and premolars
 from the sum of the lower incisors. No bpy.
 
-Calculated by run_all(), but not shown in the PDF report yet.
-
-Source: Tanaka and Johnston 1974 (docs/methods.md)."""
+Calculated by run_all(), but not shown in the PDF report yet."""
 from . import shared
 
 NAME = "tanaka_johnston"
+SOURCE = "Tanaka and Johnston 1974"  # docs/methods.md
 
 
 def calculate(v):

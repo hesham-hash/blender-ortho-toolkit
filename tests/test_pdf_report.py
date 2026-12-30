@@ -11,7 +11,7 @@ import yaml
 
 from core.analyses import ANALYSES, REPORT_ORDER, run_all
 from core.analyses import pdf_sections
-from core.analyses.fmt import one, two
+from core.analyses.fmt import fixed_two, one, signed_two, two
 from core.analyses.pdf import build_pdf, report_pdf_path, write_pdf
 
 # Synthetic case (made-up values, no patient), with Lundström segments.
@@ -206,14 +206,14 @@ def test_arch_tables_add_up():
                 for arch in ("upper", "lower"):
                     total = Decimal(0)
                     for s in r[arch]["segments"]:
-                        req = Decimal(pdf_sections.fixed_two(s["required"]))
-                        av = Decimal(pdf_sections.fixed_two(s["available"]))
-                        diff = Decimal(pdf_sections.signed_two(s["difference"]))
+                        req = Decimal(fixed_two(s["required"]))
+                        av = Decimal(fixed_two(s["available"]))
+                        diff = Decimal(signed_two(s["difference"]))
                         assert av - req == diff
                         total += diff
-                    assert Decimal(pdf_sections.signed_two(r[arch]["total"])) == total
+                    assert Decimal(signed_two(r[arch]["total"])) == total
             if module.NAME == "arch_perimeter":
                 for arch in ("upper", "lower"):
-                    av = Decimal(pdf_sections.fixed_two(r[arch + "_available"]))
-                    req = Decimal(pdf_sections.fixed_two(r[arch + "_required"]))
-                    assert av - req == Decimal(pdf_sections.signed_two(r[arch + "_discrepancy"]))
+                    av = Decimal(fixed_two(r[arch + "_available"]))
+                    req = Decimal(fixed_two(r[arch + "_required"]))
+                    assert av - req == Decimal(signed_two(r[arch + "_discrepancy"]))

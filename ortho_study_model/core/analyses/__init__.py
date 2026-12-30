@@ -1,56 +1,98 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Study-model analyses (Bolton, Pont, ...) calculated from a measurements
-report, one module per analysis. No bpy.
+"""Study-model analyses (Bolton, Pont, ...), one file per analysis. No bpy.
 
-Every analysis module has the same two parts:
+To add an analysis, add ONE file to this folder; nothing else changes. It is
+found by itself and gets its tick box, points, measurements, report section,
+CSV columns and photos. What the file holds: docs/developer/analyses.md; a
+short example to copy: little.py.
 
-    NAME          short name, e.g. "bolton"
-    calculate(v)  -> dict of unrounded numbers and plain sentences;
-                     v is a values.Values; a missing value raises MissingValue
-
-What the PDF report shows of a result is in pdf_sections.py.
-
-To add an analysis: write the module, add it to ANALYSES and, to show it in
-the PDF report, to REPORT_ORDER, pdf_sections.py and CHOICES in
-core/analysis_points.py. See docs/developer/analyses.md.
+The analyses calculate from a measurements report (the YAML file as a dict):
+calculate(v) gives a dict of unrounded numbers and plain sentences; v is a
+values.Values; a missing value raises MissingValue and only that analysis is
+skipped.
 """
+import importlib
+import pkgutil
 from dataclasses import dataclass, field
 
-from . import (arch_perimeter, ashley_howe, bolton, curve_of_spee, korkhaus, linder_harth,
-               little, lundstrom, overjet_overbite, peck, pont, tanaka_johnston)
+from .parts import Compare
 from .values import BadValue, MissingValue, Values
 
-# Every analysis, in the order they are calculated (and listed when skipped).
-ANALYSES = (
-    tanaka_johnston,
-    arch_perimeter,
-    ashley_howe,
-    korkhaus,
-    pont,
-    linder_harth,
-    peck,
-    little,
-    bolton,
-    curve_of_spee,
-    overjet_overbite,
-    lundstrom,
-)
+# The files of this folder that are not an analysis. Every other .py file is one.
+HELPERS = ("fmt", "parts", "pdf", "pdf_sections", "shared", "values")
 
+# The order in the PDF report and the list of tick boxes. An analysis that is
+# not named here comes after these, so a new one needs no change; add its name
+# only to move it to another place.
+REPORT_FIRST = ("arch_perimeter", "lundstrom", "bolton", "ashley_howe", "pont", "linder_harth",
+                "korkhaus", "little", "peck", "overjet_overbite", "curve_of_spee")
+# The order they are calculated (and listed when skipped).
+CALCULATED_FIRST = ("tanaka_johnston", "arch_perimeter", "ashley_howe", "korkhaus", "pont",
+                    "linder_harth", "peck", "little", "bolton", "curve_of_spee",
+                    "overjet_overbite", "lundstrom")
+
+# What a file must have, and what it may leave out (with the value it then gets).
+REQUIRED = ("NAME", "SOURCE", "calculate")
+REQUIRED_IN_REPORT = ("LABEL", "TITLE", "POINTS", "summary", "PHOTOS")
+OPTIONAL = {"POINTS": (), "CURVES": (), "MEASUREMENTS": (), "VALUES": (), "LINE_KINDS": {},
+            "PHOTOS": (), "COMPARE": Compare("value")}
+
+
+def in_order(items, first, key):
+    """The items, those whose key is in `first` in that order, then the others."""
+    place = {name: i for i, name in enumerate(first)}
+    return sorted(items, key=lambda item: place.get(key(item), len(place)))
+
+
+def in_report(module):
+    """An analysis with a section() is in the PDF report and the tick boxes.
+    One without it is only calculated (Tanaka-Johnston)."""
+    return hasattr(module, "section")
+
+
+def _load():
+    """Every analysis file, by file name."""
+    modules = []
+    for name in sorted(info.name for info in pkgutil.iter_modules(__path__)):
+        if name in HELPERS:
+            continue
+        module = importlib.import_module(f"{__name__}.{name}")
+        required = REQUIRED + (REQUIRED_IN_REPORT if in_report(module) else ())
+        missing = [part for part in required if not hasattr(module, part)]
+        if missing:
+            raise ValueError(f"core/analyses/{name}.py has no {', '.join(missing)}")
+        if module.NAME != name:
+            raise ValueError(f"core/analyses/{name}.py: NAME must be the name of the file, {name!r}")
+        for part, value in OPTIONAL.items():
+            if not hasattr(module, part):
+                setattr(module, part, value)
+        if in_report(module) and not hasattr(module, "SUMMARY_NAME"):
+            module.SUMMARY_NAME = module.LABEL
+        modules.append(module)
+    return modules
+
+
+_modules = _load()
+
+# Every analysis, in the order they are calculated.
+ANALYSES = tuple(in_order(_modules, CALCULATED_FIRST, lambda m: m.NAME))
 # The analyses in the PDF report, in its order.
-REPORT_ORDER = (
-    arch_perimeter,
-    lundstrom,
-    bolton,
-    ashley_howe,
-    pont,
-    linder_harth,
-    korkhaus,
-    little,
-    peck,
-    overjet_overbite,
-    curve_of_spee,
-)
+REPORT_ORDER = tuple(in_order(filter(in_report, _modules), REPORT_FIRST, lambda m: m.NAME))
+
+
+def collect(part, key):
+    """All items of one part of the files, e.g. every Point of all POINTS, in
+    report order. Something two analyses share is there once; two different
+    things with the same key are an error."""
+    found = {}
+    for module in REPORT_ORDER + tuple(m for m in ANALYSES if not in_report(m)):
+        for item in getattr(module, part):
+            if found.setdefault(key(item), item) != item:
+                raise ValueError(f"core/analyses/{module.NAME}.py: {part} has another "
+                                 f"{key(item)!r} than the analysis before it. Give it another "
+                                 "name, or import it from there if it is the same thing.")
+    return list(found.values())
 
 
 @dataclass

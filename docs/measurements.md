@@ -62,7 +62,7 @@ Measurements > **Points** adds the landmarks your analyses need, so you only mov
    it are not added (the message names it). They are not moved if you move a tooth point
    later: delete a contact point and press the button again to place it anew.
 
-Points each analysis needs (`core/analysis_points.py`; "mesial/distal" = both contact
+Points each analysis needs (`POINTS` in its file in `core/analyses/`; "mesial/distal" = both contact
 points of those teeth, right and left; a point shared by several analyses is added once):
 
 | Analysis | Points |

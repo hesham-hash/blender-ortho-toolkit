@@ -101,7 +101,7 @@ folder. Each photo shows only the lines and values of its own analysis:
 - To get only the photos, press **Select None** and then **Render Selected Views**.
 
 The setting is saved in the file, so [batch rendering](batch.md) does the same. Which photo shows
-what is one table, `PHOTOS` in `ortho_study_model/core/analysis_photos.py`.
+what is in the file of each analysis, `PHOTOS` in `ortho_study_model/core/analyses/`.
 
 ## Board (all views in one image)
 
