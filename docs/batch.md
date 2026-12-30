@@ -45,7 +45,7 @@ with codes instead of names. Tables of an earlier run in the same place are repl
 | `measurement` | md_width | what was measured |
 | `jaw`, `side`, `tooth` | upper, right, UR3 | empty where they do not apply |
 | `value` | 7.5617 | not rounded; empty = could not be measured |
-| `unit` | mm | mm or % |
+| `unit` | mm | mm, deg or % |
 | `toolkit_version`, `blender_version` | | what produced the value |
 
 Every model has the same 96 rows: the 60 measurements of the [YAML report](measurements.md#what-is-measured)

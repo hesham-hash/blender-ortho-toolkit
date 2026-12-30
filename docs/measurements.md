@@ -14,6 +14,7 @@ study-model analyses and writes them to a PDF report.
 3. **Export Dental Measurements** (save the .blend file first) writes
    `<file name>_measurements.yaml` to **Output Folder** (empty = the folder set in the [Preferences](preferences.md)), and the
    PDF report `<file name>_report.pdf` next to the .blend file: see [The reports](report.md).
+   The table `<file name>_measurements.csv` goes next to the YAML file.
    Only the analyses ticked in **Points** are in the report (see below). Missing points, and
    points [not placed yet](#points-not-placed-yet), are not an error: those values are left out
    and the message lists the points the chosen analyses still need.
@@ -32,11 +33,14 @@ Measurements > **Points** adds the landmarks your analyses need, so you only mov
 
 1. Step 1 is in the Align panel: **Add Occlusal Plane Points**, move them, then Align.
 2. **Analyses**: tick the analyses you want (**All** / **None**). The choice is
-   saved in the .blend file; all are ticked in a new file. It decides which points the next
+   saved in the .blend file; all analyses of one model are ticked in a new file. It decides which points the next
    step adds, which points Previous / Next visit, and which analyses are in the PDF report
    (and listed in the YAML's `meta.analyses`). An analysis you did not tick is simply not in the report; it is not listed as skipped.
    **Same Choices as...** ticks what is ticked in another .blend file, for example T0's when you
-   start T4. It reads that file as it was last saved, and changes nothing in it.
+   start T4, with the choices inside them. It reads that file as it was last saved, and changes nothing in it.
+   **Tooth position** and **Canine retraction** are for comparing timepoints. They are not ticked at first, and
+   their choices (teeth, methods) open under them when you tick them. They only place points here: the
+   comparison is made in the [case file](case.md).
 3. Choose **Upper Cast** and **Lower Cast** (empty = UpperBase / LowerBase) and press
    **Add Measurement Points**. Only the points and curves the ticked analyses need are added
    (see the table below), and only the ones that are not there yet: a point that already
@@ -101,6 +105,8 @@ points of those teeth, right and left; a point shared by several analyses is add
 | Peck and Peck | LR1, LR2, LL1, LL2: mesial, distal, facial, lingual |
 | Overjet and overbite | overjet.upper, overjet.lower, overbite.lower, LR1_incisal_tip, LR1_facial |
 | Curve of Spee | curveofspee.right/left .1-.3, and the 3 occlusal plane points (Setup) |
+| Tooth position | mesial, distal, facial and crown tip of each chosen tooth |
+| Canine retraction | what the chosen methods need: [Canine retraction points](landmarks.md#canine-retraction-points) |
 
 Tanaka-Johnston is calculated too, but it is not in the PDF or the list yet.
 
@@ -158,7 +164,8 @@ as missing (after every other missing value), and the Lundström analysis is ski
 full path with the option in the [Preferences](preferences.md)), `toolkit_version`,
 `blender_version`, `alignment` (aligned / not aligned / unknown), `units_warnings` (empty
 list = none), `analyses` (the analyses ticked in Points), `not_placed` (only if there are any:
-the points the chosen analyses need that are not placed yet) and `landmarks_used` (the
+the points the chosen analyses need that are not placed yet), `choices` (only if a ticked analysis has choices
+inside it) and `landmarks_used` (the
 landmarks the reported values were calculated from).
 
 ## Units warning

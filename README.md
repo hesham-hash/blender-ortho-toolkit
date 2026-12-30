@@ -12,8 +12,8 @@ Ortho Toolkit up to version 0.13.0.
   its lines and values, one board image.
 - **Analysis**: tooth widths, arch widths and lengths, overjet, overbite and curve of Spee from
   landmarks you place; the usual study-model analyses in a PDF report.
-- **Stages**: T0, T1, ... of one case superimposed on the palate, how each tooth moved, and the
-  movement of the canines by the published methods you choose.
+- **Stages**: T0, T1, ... of one case compared: the change of any analysis, and on models superimposed
+  on the palate the movement of the teeth, and of the canines by the published methods you choose.
 
 It is a tool for research and teaching. It is not a certified medical device, and its results do not
 replace clinical judgement.
@@ -38,8 +38,10 @@ Nothing else has to be installed.
    Selected to Occlusal Plane**.
 4. Analysis > **Measurements** > Points: tick the analyses you want, press **Add Measurement
    Points**, and move each point to its place (Shift+N goes to the next point).
-5. **Export Dental Measurements** writes the measurements (YAML) and the report (PDF) next to the
-   .blend file.
+5. **Export Dental Measurements** writes the measurements (YAML), the table (CSV) and the report (PDF)
+   next to the .blend file.
+6. To compare timepoints: do this in one .blend file per timepoint, with the same analyses ticked. Then make a
+   case file, Stages > **Link Stage** for each one, tick what to compare, and **Export Comparison**.
 
 The [user manual](docs/README.md) has a page for every tool.
 
@@ -52,7 +54,7 @@ with published formulas. Stages are superimposed on an area of the palate with a
 point fit, and tooth movement is the rigid movement of each tooth's landmarks after that.
 
 [Methods](docs/methods.md) has every definition, formula and limit, with its published source.
-[Validation](docs/validation.md) compares the superimposition and the canine movement methods with
+[Validation](docs/validation.md) compares the superimposition and the canine retraction methods with
 known movements on a made-up case.
 
 ## How to cite

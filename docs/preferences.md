@@ -38,7 +38,7 @@ canine_movement:
 | `measurements_file` | one fixed name for the YAML, instead of `T0_measurements.yaml`. Cases that share a folder then replace each other's file |
 | `full_path_in_reports` | `true` or `false`: Write the Full .blend Path in Reports |
 | `extra_report` | a Python file next to the settings file that writes [your own report](report.md#your-own-report) after every export |
-| `canine_movement` | your methods for [Canine Movement](case.md#canine-movement), see [below](#canine-movement) |
+| `canine_movement` | your methods for [Canine retraction](case.md#canine-retraction), see [below](#canine-retraction) |
 
 - Every line is optional. A line in the file is used instead of the field in the Preferences,
   which then turns grey. The Output Folder of a .blend file is still used before both.
@@ -51,10 +51,10 @@ canine_movement:
 - `extra_report` runs as a program on your computer. Choose only a settings file you wrote or
   trust.
 
-### Canine movement
+### Canine retraction
 
-Used in every .blend file in which no canine movement method is ticked. As soon as you tick one there,
-the ticks of that file are used instead. The report always names the methods.
+Used in every timepoint file in which **Canine retraction** is ticked but no method is chosen. As soon as
+you choose one there, the choices of that file are used instead. The report always names the methods.
 
 ```yaml
 canine_movement:
@@ -71,7 +71,7 @@ The methods: `along_raphe`, `rugae_line`, `straight_line`, `canine_to_molar`, `r
 
 The folders a .blend file is in can hold a patient's name (`D:\patients\name\T0.blend`).
 So reports hold only the **file name** (`meta: blend_file`), and `meta: blend_path` stays empty:
-the measurements and tooth movement YAML files and the PDF report. Blender
+the YAML files, the PDF reports and the CSV tables. Blender
 itself also writes the full path, hidden, into every image it renders; Render Selected Views
 leaves that out too. The file name is always written, so give .blend files a code, not a name.
 

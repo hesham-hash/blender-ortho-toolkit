@@ -28,11 +28,11 @@ def nothing_chosen(module, choices):
 
 
 def words(module, choices):
-    """[(label, "words, words")] of the choices, for a panel or a report."""
+    """[(label, "words; words")] of the choices, for a panel or a report."""
     lines = []
     for option in shown_options(module, choices):
         chosen = choices[option.name] if option.many else (choices[option.name],)
-        lines.append((option.label, ", ".join(text for value, text, _ in option.values
+        lines.append((option.label, "; ".join(text for value, text, _ in option.values
                                               if value in chosen) or "-"))
     return lines
 

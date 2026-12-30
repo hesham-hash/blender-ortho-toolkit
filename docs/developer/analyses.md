@@ -21,6 +21,7 @@ Everything in the file is plain Python: lists of points and measurements, and th
 | `TITLE` | the heading in the report | yes |
 | `SUMMARY_NAME` | the name in the summary table | only if it differs from `LABEL` |
 | `SOURCE` | the published source, in short; the full reference goes in [Methods](../methods.md) | yes |
+| `OPTIONS` | choices inside the analysis: `Option(name, label, values)` (below) | if it has any |
 | `POINTS` | every point it reads: `Point(name, jaw, what it marks, suggested place)` | yes |
 | `CURVES` | curves the user draws: `Curve(...)`, like a point, with a list of places | if it has any |
 | `MEASUREMENTS` | what Blender measures: `Measurement(jaw, name, function, points)` | if it has any of its own |
@@ -31,6 +32,9 @@ Everything in the file is plain Python: lists of points and measurements, and th
 | `LINE_KINDS` | the kinds of line on its photos: name in the colour key, colour, thickness | if it has photos |
 | `PHOTOS` | its photos: `Photo(file name, NAME, view, lines)` | yes |
 | `COMPARE` | how timepoints are compared (below) | no: `Compare("value")` |
+
+An analysis that compares positions (below) needs only `NAME`, `LABEL`, `TITLE`, `SOURCE`, `POINTS`, `COMPARE` and
+`compare()`. It has no report of one model, so no `calculate`, `section`, `summary` or `PHOTOS`.
 
 If a needed part is missing, or a name is already used for something else, the plugin does not start
 and the message says which file and what is wrong.
@@ -96,12 +100,42 @@ Views: `upper`, `lower`, `right` (both models), `upper_front`, `upper_back`, `lo
 
 ### Comparing timepoints
 
-- `Compare("value")`: the change of the measurements and `VALUES`, for example a width. The models
-  need no superimposition.
-- `Compare("position", points=("UR3_cusp_tip",))`: the movement of points against a fixed
-  reference. The models have to be superimposed first.
+**`Compare("value")`** is what an analysis has if its file says nothing. Every measurement and every number in
+`VALUES` is given at each timepoint, with its change. The models need no superimposition. The case file, the
+report, the table and the pictures (its `PHOTOS`, once for each timepoint) follow by themselves.
 
-This part only says how. The comparison itself is not in this folder.
+**`Compare("position")`** is for the movement of points against something that does not move. The file calculates it
+itself. `tooth_position.py` is the example to copy:
+
+| Name | What it is | Needed |
+|---|---|---|
+| `POINTS` | the points placed in each timepoint file | yes |
+| `CASE_POINTS` | the points of the reference, placed in the case file | if it has any |
+| `compare(first, later, choices)` | gives `([Number, ...], [what could not be measured, and why])` | yes |
+| `needed(choices)` | the names of the `POINTS` these choices need | no: all |
+| `case_points(choices, first)` | the names of the `CASE_POINTS` a model needs; `first` = it is the first timepoint | no: all, on the first |
+| `superimposed(choices)` | False if these choices need no superimposition | no: True |
+| `about(choices)` | `{name: {"definition": ..., "source": ...}}` for the report | no |
+
+`first` and `later` are two timepoints (`Stage` in `core/model/canine_movement.py`), superimposed:
+`first.point("raphe.anterior")`, `later.tooth_point("UR3", "cusp_tip")`, and `first.occlusal`, the axes of the
+occlusal plane. `later.superimposed_on` is the name of the timepoint it lies on, or empty. A point that is missing
+or not placed raises an error that names it: put its text in the second list and give `None` as the value.
+
+`Compare("position", views=("upper", "upper_right"), reference=(("raphe.anterior", "raphe.posterior"),))` also says
+which views its pictures have and which lines are drawn as the reference.
+
+### Choices inside an analysis
+
+    Option("teeth", "Teeth", (("UR3", "UR3", "Upper right canine"), ...), many=True)
+
+The panel draws the choices under the tick box, they are saved in the timepoint file, copied by **Same Choices
+as...**, read by the case file and written in the report. The functions of the file get them as `choices`, for example
+`choices["teeth"] == ("UR3", "UL3")`. With `many=True` nothing is chosen at first, and the user has to choose.
+`shown=lambda choices: ...` hides a choice while it has no meaning. A new value goes at the end of the
+list, because .blend files remember its place. `SETTING = "canine_movement"` lets the user write the choices in the
+[settings file](../preferences.md#your-own-settings-file) under that name. Put a choice that changes a number
+in the name of that number, so that two different numbers never share a name in a table.
 
 ## After adding a file
 
@@ -127,12 +161,14 @@ in a list comes after it, so change them only to move something to another place
 | File | What |
 |---|---|
 | `core/analyses/__init__.py` | finds the analysis files; `run_all(report)` runs the chosen ones, and skips one that lacks a value, with the reason |
-| `parts.py` | `Point`, `Curve`, `Measurement`, `Value`, `Line`, `Photo`, `Compare`, and the colours |
+| `parts.py` | `Point`, `Curve`, `Measurement`, `Value`, `Line`, `Photo`, `Option`, `Compare`, `Number`, and the colours |
 | `shared.py` | what several analyses use: tooth points, sums of widths, the occlusal plane points |
 | `values.py` | `Values(report)`: `v.md("UR1")`, `v.fl("LR2")`, `v.value("upper", "MPV")`. A missing value raises `MissingValue("upper MPV")`, a non-number `BadValue` |
 | `fmt.py` | numbers and small pieces of text for the report |
 | `pdf_sections.py`, `pdf.py` | collect the sections and draw them with fpdf2 (bundled pure-Python wheel, imported from the `.whl` when the plugin runs from source) |
 | `core/measuring.py` | the ways to measure |
+| `core/analysis_choices.py` | the choices inside an analysis |
+| `core/compare.py`, `compare_pdf.py`, `comparison_photos.py` | the comparison of timepoints, its PDF report and its pictures |
 | `core/arch_form.py` | the standard arch for the suggested places |
 | `core/measurements.py` | the tooth widths, and all measurements in the order of the YAML file |
 | `core/landmark_setup.py`, `analysis_points.py`, `analysis_photos.py`, `overlay.py` | the points, the tick boxes, the photos and the viewport lines, made from the files |
@@ -140,7 +176,9 @@ in a list comes after it, so change them only to move something to another place
 ## Tests
 
 - `tests/test_new_analysis.py`: a made-up analysis in one new file appears everywhere, and mistakes
-  in a file are named.
+  in a file are named. `tests/blender/test_new_analysis_in_blender.py` takes two of them the whole way
+  through the panels, a case file, its report and its pictures.
+- `tests/test_compare.py`, `tests/blender/test_comparisons.py`: comparing timepoints.
 - `tests/test_analyses.py`: known values, the synthetic case (`tests/data/synthetic/case.yaml`,
   made-up values, no patient): a few results checked by hand, and every result compared with
   `tests/data/synthetic/expected_results.yaml`; missing values.

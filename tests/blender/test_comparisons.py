@@ -213,7 +213,9 @@ def test_the_panel_lists_what_is_ticked_in_the_files():
     assert case_comparisons.listed() == ["overjet_overbite", "tooth_position", "canine_retraction", "every_tooth"]
     ticks.canine_retraction = True
     shown = panel()
-    assert "Methods: Along the raphe, superimposed, Canine to first molar" in shown, shown
+    first = shown.index("Methods: Along the raphe,")
+    assert " ".join(text.strip() for text in shown[first:first + 3]) == \
+        "Methods: Along the raphe, superimposed; Canine to first molar", shown
     assert "    Canine retraction" in shown                     # the superimposition is needed for it
     assert "1. T1: place the points to superimpose" not in shown        # the areas are in these files
     assert any(text.endswith("T0: place the reference points") for text in shown), shown
@@ -254,7 +256,7 @@ def test_other_choices_in_another_file_are_said():
         bpy.context.scene.ortho_analyses.canine_retraction__methods = {"tipping"}
     edit(files["T2"], change)
     case("canine_retraction", files=files)
-    assert "T2 has other choices; T0's are used" in panel()
+    assert {"T2 has other choices;", "those of T0 are used"} <= set(panel())
     data = export()
     assert "Canine retraction: T2 has other choices than T0. Those of T0 are used." in data["meta"]["take_care"]
     assert set(data["comparisons"]["canine_retraction"]["definitions"]) == {"along_raphe", "canine_to_molar"}
@@ -287,16 +289,16 @@ def test_nothing_chosen_inside_an_analysis():
     for file in files.values():
         edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "tooth_position__teeth", set()))
     case("tooth_position", files=files)
-    assert "Nothing chosen in Teeth: choose it in a timepoint file" in panel()
+    assert {"Nothing chosen in Teeth:", "choose it in a timepoint file"} <= set(panel())
 
 
 def test_a_case_file_from_before_asks_to_update():
     case()
     for instance in case_stages.stage_instances().values():
         del instance[case_stages.CHOICES]
-    assert "T0, T1, T2: press Update Stages to read the ticked analyses" in panel()
+    assert {"T0, T1, T2: not read yet", "Press Update Stages"} <= set(panel())
     assert ops("update_stages") == {'FINISHED'}
-    assert not [text for text in panel() if "press Update Stages" in text]
+    assert not [text for text in panel() if "not read yet" in text]
 
 
 # ----------------------------------------------------------------- positions

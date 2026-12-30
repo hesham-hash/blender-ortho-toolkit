@@ -11,7 +11,7 @@ position matter (world position: a landmark may be parented to a cast).
 - tooth: `1` to `6` (central incisor to first molar)
 - point: `mesial`, `distal`, `facial`, `lingual`, `incisal_tip`
 
-The tooth movement report of [Case (Stages)](case.md) also reads teeth 7 and 8, deciduous teeth
+**Movement of every tooth** in [Case (Stages)](case.md) also reads teeth 7 and 8, deciduous teeth
 (`ULE`) and these points: `cusp_tip` (canine), `buccal_cusp` (premolar), `mesiobuccal_cusp`
 (molar). `facial` is the facial gingival point (base of the long axis for tipping).
 
@@ -45,10 +45,11 @@ top of the Align panel (Setup tab) does the same by hand. Old name -> new name:
 | `UR6_lingual_groove`, `UL6_lingual_groove` | Case: rugae area B; placed in the case file |
 | vertex group `rugae` (by hand), or `rugae_A`, `rugae_B` (in files of older versions) on the upper model | Case (superimposition) |
 
-## Canine movement points
+## Canine retraction points
 
-For the methods of [Canine Movement](case.md#canine-movement); its buttons **First Model** and
-**Later Model** add the ones your methods need. All are on the upper model. `UR3` = right canine; the left one is `UL3`.
+For the methods of [Canine retraction](case.md#canine-retraction). **Add Measurement Points** adds the tooth
+points your methods need in the timepoint file; the raphe and rugae points are placed in the case file. All are on
+the upper model. `UR3` = right canine; the left one is `UL3`.
 
 | Name | Where |
 |---|---|
@@ -60,5 +61,11 @@ For the methods of [Canine Movement](case.md#canine-movement); its buttons **Fir
 | `UR3_mesial_marginal_ridge`, `UR3_distal_marginal_ridge` | middle of each marginal ridge of the canine |
 | `UR6_mesiobuccal_cusp` | mesiobuccal cusp tip of the first molar |
 | `rugae.first.right.medial`, `rugae.first.left.medial`, `incisive_papilla` | only for a superimposition on points |
+
+## Tooth position points
+
+For each tooth you choose in [Tooth position](case.md#tooth-position): `mesial`, `distal`, `facial` and the
+crown tip: `incisal_tip` (incisors), `cusp_tip` (canine), `buccal_cusp` (premolars) or
+`mesiobuccal_cusp` (first molar).
 
 The Align panel lets you choose other object names for its four landmarks.

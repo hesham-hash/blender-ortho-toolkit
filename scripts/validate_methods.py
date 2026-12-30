@@ -143,7 +143,7 @@ def page(result, version, date):
 
 <!-- Written by scripts/validate_methods.py. Do not edit by hand: run the script again. -->
 
-The [canine movement methods](case.md#canine-movement) and the superimposition choices were tested on
+The [canine movement methods](case.md#canine-retraction) and the superimposition choices were tested on
 a made-up case whose movements are known. Made with version {version} on {date}.
 
 **This page is about made-up models only.** The made-up palate is smoother than a real one, does not

@@ -1,14 +1,15 @@
 # The reports: measurements (YAML) and analyses (PDF)
 
-**Export Dental Measurements** (Measurements panel) writes two files:
+**Export Dental Measurements** (Measurements panel) writes three files:
 
 | File | What it holds | Where |
 |---|---|---|
 | `case01_measurements.yaml` (for `case01.blend`) | every measurement, and how it was made (`meta`), see [Measurements](measurements.md) | the Output Folder (default: next to the .blend file) |
 | `case01_report.pdf` (for `case01.blend`) | the study-model analyses, to read or print | next to the .blend file |
+| `case01_measurements.csv` | the table of this model: every measurement and calculated value, one row each, not rounded, in the columns of the [study table](batch.md#data-for-a-study) | next to the YAML file |
 
 Save the .blend file first. No other program is needed (the PDF is made by the fpdf2 library
-bundled with the toolkit). Both files are replaced on every export.
+bundled with the toolkit). The files are replaced on every export.
 
 The PDF holds:
 
@@ -20,7 +21,8 @@ The PDF holds:
   ("Pont's analysis: missing upper MPV", with "points not placed yet" if its points are still
   at their suggested places), only when there are any.
 
-It has no images yet.
+It has no images yet. **Canine retraction** and **Tooth position** are not in it: they compare
+timepoints, in the [case file](case.md). If only these are ticked, no PDF and no table are written.
 
 ## Your own report
 

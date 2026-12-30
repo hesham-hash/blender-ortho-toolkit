@@ -17,6 +17,8 @@ them.
       measures/        tooth_angles (rotation, tipping)
     blender/model_io.py     read_study_model(): snapshot of the scene (never creates/moves anything)
     blender/case_stages.py  link stage files into a case file, superimpose on the rugae
+    blender/case_comparisons.py  what can be compared in a case file, what is missing, and the comparisons
+    core/compare.py         the comparisons themselves ([analyses.md](analyses.md#comparing-timepoints))
 
 ## Rules
 
@@ -47,8 +49,9 @@ All signs are mirrored so a value means the same on right and left, upper and lo
 ## Add a canine movement method
 
 1. In `core/model/canine_movement.py`: a function, and an entry in `METHODS` with its definition,
-   source, and whether it needs a superimposition. If it needs new points: `points_needed()`, and a
-   starting place in `core/canine_points.py`. The panel and the report follow by themselves.
+   source, and whether it needs a superimposition. If it needs new points: `points_needed()`, and the points in
+   `core/analyses/canine_retraction.py` (`POINTS`, or `CASE_POINTS` for the reference). Its results go in
+   `RESULTS` there: the names in the tables. The panel and the report follow by themselves.
 2. In `tests/known_movement.py`: its expected value, calculated by hand, in `expected()`.
 3. In `docs/`: `case.md`, `methods.md` (source), `preferences.md` (name); then run
    `scripts/validate_methods.py`. The tests fail while any of these is missing.

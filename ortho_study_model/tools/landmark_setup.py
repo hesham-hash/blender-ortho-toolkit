@@ -638,7 +638,7 @@ def draw_stepper(layout, scene, walk):
 # These three are also used for the points of the case file (tools/case.py), so
 # that placing a point looks and works the same there.
 def draw_keys(layout):
-    layout.label(text="Keys: Shift+N next, Shift+P previous (Object Mode)")
+    layout.label(text="Keys: Shift+N next, Shift+P back")
 
 
 def draw_current_point(layout, name, text, waiting):
@@ -647,7 +647,7 @@ def draw_current_point(layout, name, text, waiting):
     box.label(text=name, icon='EMPTY_AXIS')
     box.label(text=text)
     if waiting:
-        box.label(text="Not placed yet: move it, or confirm it", icon='ERROR')
+        box.label(text="Not placed yet: move or confirm", icon='ERROR')
 
 
 def draw_not_placed(layout, waiting, confirm_button, next_button):

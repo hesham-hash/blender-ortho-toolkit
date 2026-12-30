@@ -54,6 +54,11 @@ The Lundström sum and the arch perimeter discrepancy measure different things (
 
 The formulas are in `ortho_study_model/core/analyses/`, one file per analysis.
 
+## Changes between timepoints
+
+The change of a value is the value at the later timepoint minus the value at the first one, both not rounded.
+It has no conclusion, because the limits above are for one model.
+
 ## Superimposition on the palate
 
 [Case (Stages)](case.md) fits an area of the palate of one stage onto the upper model of another
@@ -75,11 +80,11 @@ stage.
   movement, no scaling). Studies have used points of the rugae and the papilla in several
   combinations [19, 20]. The RMS is then of the distances left between the points.
 
-**Tooth movement** is the rigid movement that fits a tooth's landmarks in the first stage to the
+**Tooth movement** (Tooth position, and Movement of every tooth) is the rigid movement that fits a tooth's landmarks in the first stage to the
 same landmarks in the later stage (at least 3), after the superimposition.
 
-**Canine movement** is measured by methods the user chooses. The full definitions and signs are in
-[Case (Stages)](case.md#canine-movement).
+**Canine retraction** is measured by methods the user chooses. The full definitions and signs are in
+[Case (Stages)](case.md#canine-retraction).
 
 | Method | Calculation | Source |
 |---|---|---|

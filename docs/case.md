@@ -1,21 +1,22 @@
 # Case (Stages)
 
-Shows several stages of one patient (T0, T1, aligner steps...) together, **superimposes
-them on the palatal rugae** and reports **how each tooth moved**.
+Shows several timepoints of one patient (T0, T1, aligner steps...) together and **compares** them:
+the values of any analysis, such as an overjet or an arch width, and the positions of teeth. For
+positions it first **superimposes the models on the palatal rugae**.
 
 ## How the files are organised
 
 - Each stage stays its own normal .blend file (for example `T0.blend`, `T1.blend`), with
-  the usual landmark names. Align, measure and render it as usual. **Edit tooth landmarks there.** The
-  points of the superimposition and of the reference plane are placed in the case file.
+  the usual landmark names. Align, measure and render it as usual. **Tick the analyses, and place their
+  points, there.** The points of the superimposition and of the reference plane are placed in the case file.
 - A separate **case file** (for example `case.blend`) shows the stages together. **Link
   Stage** links a stage file into it: nothing is copied, so the case file stays small. Every
   stage appears as one object named after the stage. Same landmark names in different stages
   don't clash.
 - **After you change a stage file, save it and press Update Stages in the case file.** It brings in
-  moved, new and deleted points, and keeps the superimposition. Opening the case file again only
+  moved, new and deleted points and the ticked analyses, and keeps the superimposition. Opening the case file again only
   updates the points it already had: new points don't appear, and a deleted point stays behind at
-  0, 0, 0 and would be measured there. **Export Tooth Movement** warns when a stage is not up to
+  0, 0, 0 and would be measured there. **Export Comparison** warns when a stage is not up to
   date.
 - Only the stage's **models** are shown. Its **landmarks** (empties) and **other** objects
   (arch perimeter curves, occlusal plane disc) come along but are hidden; show them
@@ -24,48 +25,78 @@ them on the palatal rugae** and reports **how each tooth moved**.
   buttons, and **X** = remove the stage from the case file (its own file is not changed).
   A stage deleted by hand in the Outliner can simply be linked again.
 
+## What can be compared
+
+The **Compare** list shows every analysis that is ticked in one of the timepoint files
+([Points](measurements.md#points-new-file)). Tick what you want here; nothing is ticked at first.
+
+| In the list | What is compared | Superimposition |
+|---|---|---|
+| Any analysis of a model (Overjet and overbite, Little, Bolton...) | its measurements and calculated values at each timepoint, and the change of each | not needed |
+| [Canine retraction](#canine-retraction) | how far the upper canines moved, rotated and tipped, by the methods you chose | needed by some methods |
+| [Tooth position](#tooth-position) | how the upper teeth you chose moved | needed |
+| Movement of every tooth | the same for every tooth that has at least 3 points on both models, upper and lower | needed |
+
+- The methods and teeth **inside** an analysis are chosen in the timepoint files, not again here. If the files
+  differ, the panel says so and the first timepoint with a choice counts. **Same Choices as...** in the later file
+  copies the choices of the first one.
+- Under a ticked analysis the panel names the **points that are missing or not placed yet, and in which
+  file**. Place them there, save, and press **Update Stages**. What is missing is left out of the report and
+  named in it. Nothing is estimated.
+- A **change** is the later timepoint minus the first one, from values that are not rounded. A change
+  gets no conclusion such as "normal": the limits of an analysis are for one model.
+
 ## Steps
 
-The panel shows only the steps that are still to do for the chosen pair of stages, in order. The first
-one has its buttons.
-
-1. Align every stage in its own file (Align), and save it.
+1. In every timepoint file: Align, tick the analyses, place their points, and save.
 2. Make a new file for the case and save it (so paths can be stored relative to it).
 3. **Link Stage** for every stage, in time order. The first one you link is the reference, usually T0; the
    panel lists the stages in this order. Stage name empty = the file name. (Case files made with version 0.13.0 or
    older keep their stages in alphabetical order. If that is not the time order, remove the stages and
    link them again.)
-4. Choose **Fixed** (usually T0), **Moving** (e.g. T1) and the **Area** (A, B or Manual;
+4. **Compare**: tick what you want.
+5. If something you ticked needs it, [superimpose](#superimpose) the models and place the reference
+   points. The panel asks for this only then.
+6. **Export Comparison** writes [the report and the table](#what-is-exported), and **Save Views**
+   [the pictures](#pictures). Both hold only what you ticked.
+
+## Superimpose
+
+The panel shows only the steps that are still to do, in order. The first one has its buttons. To superimpose for
+another reason, such as pictures, tick **Superimpose the Timepoints**.
+
+1. Choose **Fixed** (usually T0), **Moving** (e.g. T1) and the **Area** (A, B or Manual;
    [other choices](#other-ways-to-superimpose)).
-5. **Place the points.** **Add Points** puts the points the area needs at suggested places on the moving
+2. **Place the points.** **Add Points** puts the points the area needs at suggested places on the moving
    model, and shows only that model. Move each one to its place: `G`, and hold `Ctrl` so that it snaps to
-   the model. **Next** goes to the next point. If a suggested place is already right, press **Already Right**. A
-   point that is still where it was suggested counts as not placed and is not used.
-6. **Superimpose on Rugae.** The moving stage's area is fitted onto the fixed
+   the model. **Next** (`Shift+N`) goes to the next point. If a suggested place is already right, press
+   **Confirm and Next** (`Shift+Enter`). A point that is still where it was suggested has a red ring, counts as
+   [not placed](measurements.md#points-not-placed-yet) and is not used.
+3. **Superimpose on Rugae.** The moving stage's area is fitted onto the fixed
    stage's whole upper model, like CloudCompare's fine registration (ICP). The area and the
-   fit error (RMS, mm) are shown below the stage and written in the movement report.
+   fit error (RMS, mm) are shown below the stage and written in the report.
    The stages must already be roughly in place (for example both aligned with Align).
-7. **Check the fit by eye.** **Show in Two Colours** shows the fixed stage in blue and the moving one in
+4. **Check the fit by eye.** **Show in Two Colours** shows the fixed stage in blue and the moving one in
    orange. Where they fit well, both colours are mixed in small spots or thin streaks; a large area of one
    colour means that model lies in front there. Press **Fit Is Right**, or superimpose again.
-8. **Place the reference points**, if a ticked [canine movement](#canine-movement) method needs them:
-   the two raphe points, on the first stage only. The occlusal plane comes from the Align of that stage. The
-   methods with the raphe of each model ask for them on every stage.
-9. **Export Tooth Movement** writes `<case file>_movement.yaml` next to the case file
-   (or in **Output Folder**): for every tooth, its movement from the first stage to each later stage.
+5. Do the same for every other timepoint: choose it as **Moving**.
+6. **Place the reference points**, if a ticked comparison needs them, for example the two raphe points of
+   [canine retraction](#canine-retraction), on the first stage only. The occlusal plane comes from the Align of
+   that stage. The methods with the raphe of each model ask for them on every stage.
 
 **The points belong to their stage.** They are kept in the case file, move with their model, and are shown
 or hidden with the third button next to the stage name. **X** (remove the stage) deletes them too.
 
 **If you make a later stage file from a copy of the first one**, its tooth points are still the first
-model's. Place every point again on the later model. Export Tooth Movement warns when 4 or more
+model's. Place every point again on the later model. Export Comparison warns when 4 or more
 points lie in exactly the same places relative to each other on both models (within 0.001 mm), and
 lists them in the report. Points placed by hand on two models practically always differ more than that.
 
 ## If a stage changes after it was superimposed
 
 The case file remembers the shape of both upper models and where they were in their own files. If one of them
-changes, the panel says so, and **Export Tooth Movement writes nothing** until it is right again:
+changes, the panel says so, and **Export Comparison and Save Views make
+nothing** that needs the superimposition until it is right again:
 
 | What happened | What to do |
 |---|---|
@@ -123,9 +154,41 @@ the whole model, and the error grows on the way to the teeth. On a made-up palat
 the points gave errors of 0.4 to 0.9 mm at the canine
 ([validation](validation.md#what-a-small-error-does)).
 
-## What the movement report contains
+## What is exported
 
-Per tooth, from the first stage to each later stage (`T0->T1`, `T0->T2`, ...):
+**Export Comparison** writes three files next to the case file, or in **Output Folder**:
+
+| File | What it holds |
+|---|---|
+| `<case file>_comparison.pdf` | to read or print: a table for each comparison, what the methods mean, and what could not be measured |
+| `<case file>_comparison.csv` | the table of this patient: every value at every timepoint, then the changes (`T0->T1`, `T0->T4`), one row each, not rounded. The columns are those of the [study table](batch.md#data-for-a-study), the same for every patient |
+| `<case file>_comparison.yaml` | the same values, and how they were made (`meta`) |
+
+In the YAML file, `comparisons` holds for each analysis its `choices`, the `definitions` of its methods, its
+`values` (with the unit) and `not_measured`: what is missing, and why.
+
+`meta: stages` records each stage's file name, what it was superimposed on and the RMS, and
+`copied_points` if there are any. `meta: take_care` lists the warnings of the export, such as a stage that is
+not up to date. `meta: occlusal_plane_from` says where the occlusal plane of each model came from.
+
+## Pictures
+
+**Save Views** makes the pictures of what is ticked, in the folder `<case file>_comparison_views`, with the
+cameras, lights and size of the [Render](render.md) panel. Each timepoint has its own colour, named in the colour
+key: blue, orange, green, pink, yellow.
+
+- **Values:** the photos of the analysis, once for each timepoint, with its measured lines.
+- **Positions:** the superimposed models, with the points of every timepoint, a line from each point to its
+  new place, and the reference line. From the side only the teeth of that side are drawn.
+- **Also the Models without Points** adds the five standard views of the superimposed models.
+
+A picture with a missing point, or a stage that is not superimposed, is not made, and the message says why. The
+timepoint files are not changed: their models keep their own colours.
+
+## Movement of every tooth
+
+This is the general report of older versions, now one item in the list. In the YAML file it is also written as before,
+per tooth, from the first stage to each later stage (`T0->T1`, `T0->T2`, ...):
 
 | Key | Meaning | Sign |
 |---|---|---|
@@ -142,19 +205,23 @@ A rotation or tipping change is left out when a landmark it needs is missing. Cr
 type: molar `mesiobuccal_cusp`, premolar `buccal_cusp`, canine `cusp_tip`, incisor `incisal_tip`.
 Right and left teeth are mirrored, so a value means the same on both sides.
 
-`meta: stages` records each stage's file name, what it was superimposed on and the RMS, and
-`copied_points` if there are any.
-
 The points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge` of
-[Canine Movement](#canine-movement) are not used here.
+[Canine retraction](#canine-retraction) are not used here.
 
 Note: compare the result once with your CloudCompare superimposition on a real case
 before relying on it.
 
-## Canine Movement
+## Tooth position
+
+The same calculation as above, for the upper teeth you choose, incisors to first molars. Tick **Tooth
+position** in the timepoint files, choose the teeth, and place four points on each: `mesial`, `distal`,
+the crown tip and `facial`. There are no lower teeth in it: the models are superimposed on the palate, which says
+nothing about the lower jaw. No tooth is chosen at first.
+
+## Canine retraction
 
 How far the upper canines moved, rotated and tipped from the first stage to each later stage, by the
-methods you tick. **None is ticked at first, and the toolkit recommends none.** Choose the method that
+methods you choose. **None is chosen at first, and the toolkit recommends none.** Choose the method that
 fits your question before you measure, and name it when you report a value: the methods give
 different numbers for the same movement. For example, a canine that moved 3.00 mm distally and 0.50 mm
 toward the midline, with a first molar that came 1.00 mm forward, gave 3.00, 3.00, 3.04 and 3.42 mm
@@ -173,7 +240,7 @@ with the first four methods.
 **Signs**, the same on the right and the left: + = distal movement, mesial-in rotation, crown tipped
 mesially.
 
-**Choices inside the methods** (shown when a ticked method uses them):
+**Choices inside the methods** (shown when a chosen method uses them):
 
 - **Canine Point**: cusp tip, cervical midpoint, or both.
 - **Rugae Line** (for Rugae line on each model): the ruga of the same side, or the midpoint of both.
@@ -183,33 +250,24 @@ mesially.
 
 The raphe and the angles are seen from occlusal, on the occlusal plane of the model. That plane goes
 through the model's four occlusal plane points; without them the axes of its file are used, which is
-right if the file was aligned. The report says which (`occlusal_plane_from`).
+right if the file was aligned. The report says which (`meta: occlusal_plane_from`).
 
 **Rugae line on each model** needs the same occlusal plane on both models: a plane tilted 1 degree
 front to back changes the result by about 0.25 mm.
 
-### Steps
+### Where the points go
 
-1. In the **first** stage file: open Canine Movement, tick the methods, press **First Model**. It adds
-   the missing points, near their places. Move every one to its real place, and save.
-2. In each **later** stage file: tick the same methods and press **Later Model**. With a
-   superimposition the raphe is placed on the first model only.
-3. In the case file: press **Update Stages** if the stages were already linked, and superimpose every
-   later stage **on the first one**, if a method needs it. Raphe and rugae points that are not in the stage
-   files can be placed here (step 8 above).
-4. Tick the methods **in the case file too**, and press **Export Tooth Movement**. Only the ticks in the
-   case file decide what is measured; those in a stage file decide which points its buttons add.
+1. In **every** timepoint file: tick **Canine retraction**, choose the same methods, press **Add Measurement
+   Points**, move every point to its place, and save.
+2. In the case file: the reference. The two raphe points, and the third rugae for "Rugae line on each
+   model", are placed here, on the first model only or on every one, as the methods need. Raphe and rugae points that
+   are already in a timepoint file are used as long as this file has none.
 
-The points are listed in [Landmarks](landmarks.md#canine-movement-points). To have your methods
-ticked in every new case, use the [settings file](preferences.md#canine-movement).
+The points are listed in [Landmarks](landmarks.md#canine-retraction-points). To have your methods
+chosen in every new file, use the [settings file](preferences.md#canine-retraction).
 
-### In the report
+### In the table
 
-`canine_movement` in the movement YAML file holds, for each method, its definition, source and
-choices (`methods`), then the values per pair of stages, tooth and canine point: `distal_movement`,
-`distance`, `shortening` or `change`, and where they exist the values on each model (`first`,
-`later`).
-
-`not_measured` lists what is missing and why: a point that was not placed, or a stage that was not
-superimposed on the first one. Nothing is estimated.
-
+Each number has the method and its choices in its name, for example
+`canine_along_raphe_cusp_tip_distal_movement` or `canine_rotation_marginal_ridges_change`, because other
+choices give other numbers. Methods that measure each model on its own also give the value at each timepoint.

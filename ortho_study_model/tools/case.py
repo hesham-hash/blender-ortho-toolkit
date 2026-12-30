@@ -15,6 +15,7 @@ chosen pair of stages: steps_left(). A comparison of values, such as a width,
 needs no superimposition, so nothing is asked for it.
 """
 import os
+import textwrap
 
 import bpy
 
@@ -35,6 +36,8 @@ from ..blender.placed_points import confirm, is_placed
 from ..blender.snapping import snap_to_face_once
 from ..blender.ui import ORDER, TAB
 from .landmark_setup import NAMES_SHOWN, draw_current_point, draw_keys, draw_not_placed
+
+LINE = 36                       # letters that fit on a line of the panel at its usual width
 
 # Blender needs the strings of dynamic enum items to stay alive.
 _stage_items = []
@@ -800,7 +803,8 @@ def draw_comparisons(layout, scene):
     box.label(text="Compare", icon='CHECKBOX_HLT')
     unread = case_comparisons.not_read()
     if unread:
-        box.label(text=f"{', '.join(unread)}: press Update Stages to read the ticked analyses", icon='ERROR')
+        box.label(text=f"{', '.join(unread)}: not read yet", icon='ERROR')
+        box.label(text="Press Update Stages")
     try:
         states = {label: case_stages.point_states(label) for label in case_stages.stage_instances()}
         labels = dict(case_comparisons.names_and_labels())
@@ -814,7 +818,7 @@ def draw_comparisons(layout, scene):
                 draw_lacking(box, missing)
     except SettingsError as e:
         box.label(text=str(e), icon='ERROR')
-    box.label(text="More: tick an analysis in the timepoint files")
+    box.label(text="More: tick it in the timepoint files")
 
 
 def draw_choices(layout, name):
@@ -825,17 +829,19 @@ def draw_choices(layout, name):
     column = layout.column(align=True)
     if source:
         for label, chosen in choice_words(MODULES[name], choices):
-            column.label(text=f"{label.split(' (')[0]}: {chosen}")
+            for line in textwrap.wrap(f"{label.split(' (')[0]}: {chosen}", LINE, subsequent_indent="    "):
+                column.label(text=line)
     if others:
-        column.label(text=f"{', '.join(others)} has other choices; {source}'s are used", icon='ERROR')
+        column.label(text=f"{', '.join(others)} has other choices;", icon='ERROR')
+        column.label(text=f"those of {source} are used")
 
 
 def draw_lacking(layout, missing):
     """What is missing, by file, one name to a line: long names are cut off."""
     column = layout.column(align=True)
     if missing.nothing_chosen:
-        column.label(text=f"Nothing chosen in {missing.nothing_chosen}: choose it in a "
-                          "timepoint file", icon='ERROR')
+        column.label(text=f"Nothing chosen in {missing.nothing_chosen}:", icon='ERROR')
+        column.label(text="choose it in a timepoint file")
     for label, absent, waiting in missing.in_file:
         for names, what in ((absent, "missing"), (waiting, "not placed yet")):
             if names:
@@ -845,7 +851,8 @@ def draw_lacking(layout, missing):
                 if len(names) > NAMES_SHOWN:
                     column.label(text=f"    ... and {len(names) - NAMES_SHOWN} more")
     if missing.in_file:
-        column.label(text="Place and save them there, then Update Stages")
+        column.label(text="Place and save them there,")
+        column.label(text="then press Update Stages")
     if missing.here or missing.not_superimposed:
         column.label(text="In this file: see the steps below", icon='INFO')
 

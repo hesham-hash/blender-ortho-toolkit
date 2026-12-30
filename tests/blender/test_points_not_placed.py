@@ -322,7 +322,7 @@ def test_panels_show_how_many_and_which():
     assert "... and 42 more" in labels
     assert "ortho.confirm_point" in buttons and "ortho.same_choices" in buttons
     bpy.ops.ortho.landmark_step(direction=1)
-    assert "Not placed yet: move it, or confirm it" in shown(points_panel)[0]
+    assert "Not placed yet: move or confirm" in shown(points_panel)[0]
     for obj in not_placed():
         confirm(obj)
     labels, buttons = shown(points_panel)

@@ -36,8 +36,8 @@ never a coordinate or a value.
 | Render | Brightness | [brightness.md](brightness.md) | All lights brighter or darker by 5 % |
 | Render | Color | [color.md](color.md) | Shows the scan's colours with one material |
 | Render | Render | [render.md](render.md) | Renders the 5 standard views, photos of each analysis with its lines and values, and the board image |
-| Analysis | Measurements | [measurements.md](measurements.md) | Tooth and arch measurements to a YAML file, analyses to a PDF report; viewport overlay |
-| Stages | Case (Stages) | [case.md](case.md) | Stages linked together, superimposition on the palate, tooth movement, canine movement by the methods you choose |
+| Analysis | Measurements | [measurements.md](measurements.md) | Tooth and arch measurements to a YAML file and a CSV table, analyses to a PDF report; viewport overlay |
+| Stages | Case (Stages) | [case.md](case.md) | Timepoints of one patient compared: the values of any analysis, canine retraction and tooth position; superimposition on the palate |
 
 Sub-panels with settings you rarely change start closed; click their title to open them.
 
@@ -46,7 +46,7 @@ Other pages:
 - [The reports](report.md): the measurements as a YAML file and the analyses (Bolton, Pont, ...)
   as a PDF report.
 - [Methods](methods.md): every definition, formula and limit, with its published source.
-- [Validation](validation.md): what the superimposition and the canine movement methods give on a
+- [Validation](validation.md): what the superimposition and the canine retraction methods give on a
   made-up case with known movements.
 - [Landmarks](landmarks.md): names of all landmarks and which tool uses which.
 - [Batch work](batch.md): measure or render a whole folder of cases without opening them,

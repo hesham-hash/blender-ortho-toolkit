@@ -20,7 +20,7 @@ from .model.analysis import movement_report
 from .study import Row, calculated_row, direct_row
 
 EVERY_TOOTH = "every_tooth"         # the general movement: not an analysis, but in the same list
-EVERY_TOOTH_LABEL = "Movement of every tooth that has points"
+EVERY_TOOTH_LABEL = "Movement of every tooth"
 
 
 def pair(first, later):

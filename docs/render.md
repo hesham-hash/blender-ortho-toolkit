@@ -103,6 +103,8 @@ folder. Each photo shows only the lines and values of its own analysis:
 The setting is saved in the file, so [batch rendering](batch.md) does the same. Which photo shows
 what is in the file of each analysis, `PHOTOS` in `ortho_study_model/core/analyses/`.
 
+Pictures that compare timepoints are made in the case file: [Case (Stages)](case.md#pictures).
+
 ## Board (all views in one image)
 
 Under Render, open **Board** and press **Make Board**. It reads the PNGs in the output folder
