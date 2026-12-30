@@ -42,6 +42,7 @@ def test_sub_panels():
             children.setdefault(parent, []).append(c.bl_label)
     assert sorted(children["VIEW3D_PT_abo_base"]) == ["Back Text", "Color", "Infill", "Shape"]
     assert children["DENTAL_PT_render_views"] == ["Board"]
+    assert children["VIEW3D_PT_ortho_case"] == ["Canine Movement"]
     assert children["VIEW3D_PT_dental_tools"] == ["Points", "Viewport Overlay"]   # Points: v0.12.1
 
 
