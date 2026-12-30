@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-from core.canine_points import PALATAL_POINTS
 from core.model.rugae_area import MOLAR_GROOVES, RUGAE_LANDMARKS
-from core.superimposition_points import DESCRIPTIONS, points_needed, suggested_places
+from core.superimposition_points import DESCRIPTIONS, PALATAL_POINTS, points_needed, suggested_places
 
 THREE = ["rugae.third.right.medial", "rugae.third.left.medial", "incisive_papilla"]
 

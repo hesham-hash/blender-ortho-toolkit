@@ -6,6 +6,7 @@ Needs Blender.
 
 Each file is a different "scan" of the same made-up palate: moved and turned a
 little, with the vertices in other places."""
+import json
 import math
 import os
 
@@ -83,3 +84,39 @@ def superimpose_all(scene, area, points=(), start_from_points=False):
         left[label] = (small_angle(error),
                        max((error @ tip - tip).length for tip in tips))
     return left
+
+
+def choose(scene, name, **chosen):
+    """Tick an analysis in the case file, with these choices as if they had been
+    ticked in every stage file (test_comparisons.py reads them from the files).
+    Nothing chosen = the analysis is not ticked anywhere."""
+    from ortho_study_model.blender import case_stages
+    for instance in case_stages.stage_instances().values():
+        kept = json.loads(instance[case_stages.CHOICES])
+        kept["analyses"] = [n for n in kept["analyses"] if n != name] + ([name] if chosen else [])
+        kept["choices"][name] = chosen
+        instance[case_stages.CHOICES] = json.dumps(kept)
+    setattr(scene.ortho_comparisons, name, bool(chosen))
+
+
+def by_method(data, choices, at="T0->T1"):
+    """The canine numbers of a report in the shape of measure(), so that
+    known.result() finds them: {method: {tooth: result, or {point: result}}}."""
+    from ortho_study_model.core.analyses.canine_retraction import RESULTS
+    from ortho_study_model.core.model.canine_movement import METHODS
+    values, found = data["comparisons"]["canine_retraction"]["values"], {}
+    for method in choices["methods"]:
+        options = METHODS[method].options
+        chosen = [choices[option] for option in options if option != "canine_point"]
+        points = {"both": ("cusp_tip", "cervical_midpoint")}.get(
+            choices["canine_point"], (choices["canine_point"],)) if "canine_point" in options else (None,)
+        key = known.RESULT[method]
+        for tooth, side in (("UR3", "right"), ("UL3", "left")):
+            for point in points:
+                name = "_".join([method if method.startswith("canine") else f"canine_{method}",
+                                 *chosen, *([point] if point else []), RESULTS[method][key][0]])
+                entry = values.get(f"upper {side} {tooth} {name}", {})
+                if entry.get(at) is not None:
+                    place = found.setdefault(method, {}).setdefault(tooth, {})
+                    (place.setdefault(point, {}) if point else place)[key] = entry[at]
+    return found

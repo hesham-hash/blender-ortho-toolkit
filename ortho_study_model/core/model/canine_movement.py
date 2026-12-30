@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
 """How far the upper canines moved between two models, by several published
-methods. The user chooses the methods; none is the "right" one, and they do
+methods. The user chooses the methods
+(core/analyses/canine_retraction.py); none is the "right" one, and they do
 not give the same number. No bpy.
 
 METHODS at the end of this file is the list of all methods. To add one: write
@@ -291,9 +292,8 @@ def measure(first, later, choice):
     return values, problems
 
 
-def report(stages, choice):
-    """The canine movement part of the report: from the first of `stages` to
-    every later one, by every chosen method, with what each method means."""
+def methods_used(choice):
+    """{method: its name, unit, definition, source and the choices inside it}."""
     methods = {}
     for name, method in METHODS.items():
         if name not in choice.methods:
@@ -302,34 +302,4 @@ def report(stages, choice):
                          "definition": method.definition, "source": method.source}
         for option in method.options:
             methods[name][option] = getattr(choice, option)
-    data, problems = {"methods": methods}, []
-    for later in stages[1:]:
-        values, missing = measure(stages[0], later, choice)
-        data[f"{stages[0].label}->{later.label}"] = values
-        problems += missing
-    data["not_measured"] = list(dict.fromkeys(problems))
-    return data
-
-
-# ----------------------------------------------------------------- the settings file
-def choice_from_settings(value):
-    """Choice from the canine_movement lines of the settings file, e.g.
-    {"methods": ["along_raphe"], "canine_point": "both"}. Raises ValueError
-    with what is wrong."""
-    if not isinstance(value, dict):
-        raise ValueError("must have lines below it, such as  methods: [along_raphe]")
-    known = ["methods", *OPTIONS]
-    for key in value:
-        if key not in known:
-            raise ValueError(f"has an unknown line {key!r} (known: {', '.join(known)})")
-    names = value.get("methods")
-    if not isinstance(names, list) or not names:
-        raise ValueError("needs  methods: [...]  with at least one method")
-    for name in names:
-        if name not in METHODS:
-            raise ValueError(f"has an unknown method {name!r} (known: {', '.join(METHODS)})")
-    options = {key: value[key] for key in OPTIONS if key in value}
-    for key, chosen in options.items():
-        if chosen not in OPTIONS[key]:
-            raise ValueError(f"{key} must be one of: {', '.join(OPTIONS[key])}")
-    return Choice(tuple(names), **options)
+    return methods

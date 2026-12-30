@@ -6,6 +6,9 @@ No bpy. Used by scripts/batch_measure.py --study (docs/batch.md).
     study_data.csv    one row per case x time point x repeat x measurement
     study_files.csv   one row per model: was it measured, aligned, what is missing
 
+The Export buttons write the rows of one patient with the same columns
+(patient_rows), so those files can be joined later without Blender.
+
 Nothing is calculated here. The direct measurements come from
 core/measurements.py and the calculated values from core/analyses/, both
 unrounded.
@@ -20,7 +23,7 @@ import os
 import re
 from dataclasses import dataclass
 
-from .analyses import REPORT_ORDER, run_all
+from .analyses import REPORT_ORDER, WITH_BOX, collect, run_all
 from .analyses.values import MissingValue, Values
 from .batch import flatten, measurement_columns
 
@@ -78,6 +81,27 @@ def model_id(path):
     return ModelId(case.upper(), match["time"].upper(), int(match["repeat"] or 1))
 
 
+def patient(path):
+    """(case, timepoint, repeat) for the table of one file, from its name. A file
+    whose name is not a code is named by its file name; a T0.blend in a folder
+    that is not a code has no case, because folder names are never written."""
+    try:
+        model = model_id(path)
+        return model.case, model.timepoint, model.repeat
+    except ValueError:
+        pass
+    stem = _stem(path)
+    match = IN_FOLDER.fullmatch(stem)
+    if match:
+        return "", match["time"].upper(), int(match["repeat"] or 1)
+    if is_stages_file(path):                       # C01_case.blend, C01/case.blend
+        code = re.sub("_?case$", "", stem, flags=re.IGNORECASE)
+        folder = os.path.basename(os.path.dirname(path))
+        in_folder = re.fullmatch(CODE, folder) and not re.fullmatch(r"[Tt]\d", folder)
+        return (code or (folder if in_folder else "")).upper(), "", 1
+    return stem, "", 1
+
+
 def study_models(paths):
     """(models, skipped, problems) for the .blend files of the study:
     models = [(ModelId, path)] in the order of the table, skipped = the Stages
@@ -117,12 +141,15 @@ class Row:
         return " ".join(part for part in (self.jaw, self.side, self.tooth, self.measurement) if part)
 
 
-SIDES = {"R": "right", "L": "left"}
 SEGMENT_SIDE = {"S1": "right", "S2": "right", "S3": "right", "S4": "left", "S5": "left", "S6": "left"}
 CONTACT_SIDE = {"R2-R3": "right", "R1-R2": "right", "L1-R1": "", "L2-L1": "left", "L3-L2": "left"}
 
 
-def _direct_row(column):
+# The unit of each measurement, by its column in core/batch.py. Tooth widths: mm.
+UNITS = {f"{m.jaw}.{m.name}": m.unit for m in collect("MEASUREMENTS", lambda m: (m.jaw, m.name))}
+
+
+def direct_row(column):
     """'upper.teeth.right.6.md' -> its Row."""
     jaw, name, *rest = column.split(".")
     side = tooth = ""
@@ -138,40 +165,26 @@ def _direct_row(column):
     elif name in ("overjet", "overbite"):
         measurement, jaw = name, ""             # between the jaws
     else:
-        measurement = name.replace(" ", "_")
-    return Row(measurement, jaw, side, tooth, "mm", column=column)
+        measurement = "_".join([name, *rest]).replace(" ", "_")
+    return Row(measurement, jaw, side, tooth, UNITS.get(column, "mm"), column=column)
+
+
+def calculated_row(value):
+    """The Row of a Value of an analysis file."""
+    analyses = tuple(module.NAME for module in WITH_BOX if value in module.VALUES)
+    return Row(value.name, value.jaw, value.side, value.tooth, value.unit,
+               analyses=analyses, path=value.path)
+
+
+# The rows of these come per jaw: both analyses of the upper arch first.
+BY_JAW = ("arch_perimeter", "lundstrom")
 
 
 def _calculated_rows():
-    rows = []
-
-    def add(analyses, measurement, jaw, unit, *path, side="", tooth=""):
-        analyses = (analyses,) if isinstance(analyses, str) else analyses
-        rows.append(Row(measurement, jaw, side, tooth, unit, analyses=analyses, path=path))
-
-    for jaw in ("upper", "lower"):
-        add("arch_perimeter", "arch_perimeter_required", jaw, "mm", f"{jaw}_required")
-        add("arch_perimeter", "arch_perimeter_discrepancy", jaw, "mm", f"{jaw}_discrepancy")
-        for i, (segment, side) in enumerate(SEGMENT_SIDE.items()):
-            add("lundstrom", f"Lundstrom_{segment}_difference", jaw, "mm",
-                jaw, "segments", i, "difference", side=side)
-        add("lundstrom", "Lundstrom_total", jaw, "mm", jaw, "total")
-    add("bolton", "Bolton_overall_ratio", "", "%", "overall_ratio")
-    add("bolton", "Bolton_anterior_ratio", "", "%", "anterior_ratio")
-    add("ashley_howe", "Howes_PMBAW_percent", "upper", "%", "PMBAW_percent")
-    add(("pont", "linder_harth", "korkhaus"), "sum_upper_incisors", "upper", "mm", "SI")
-    for analysis, name in (("pont", "Pont"), ("linder_harth", "Linder_Harth")):
-        add(analysis, f"{name}_calculated_premolar_width", "upper", "mm", "CPV")
-        add(analysis, f"{name}_calculated_molar_width", "upper", "mm", "CMV")
-    for jaw in ("upper", "lower"):
-        add("korkhaus", "Korkhaus_standard_anterior_arch_length", jaw, "mm", f"standard_{jaw}")
-    add("korkhaus", "Korkhaus_palatal_height_index", "upper", "%", "palatal_height_index")
-    add("little", "Little_index", "lower", "mm", "index")
-    for tooth in ("LR2", "LR1", "LL1", "LL2"):
-        add("peck", "Peck_index", "lower", "%", tooth, "index", side=SIDES[tooth[1]], tooth=tooth)
-    add("overjet_overbite", "overbite_percent", "", "%", "overbite_percent")
-    add("curve_of_spee", "curve_of_spee_mean", "lower", "mm", "mean")
-    return rows
+    rows = [calculated_row(value) for value in collect("VALUES", lambda v: (v.name, v.jaw, v.side, v.tooth))]
+    by_jaw = [row for row in rows if set(row.analyses) & set(BY_JAW)]
+    by_jaw.sort(key=lambda row: row.jaw == "lower")
+    return by_jaw + [row for row in rows if row not in by_jaw]
 
 
 def analysis_names():
@@ -214,7 +227,7 @@ def study_rows(analyses=None):
         needed = [c for c in columns
                   if not all(_runs_without(module, c, columns) for module in modules)]
         calculated = [row for row in calculated if set(row.analyses) & set(analyses)]
-    return [_direct_row(c) for c in needed] + calculated
+    return [direct_row(c) for c in needed] + calculated
 
 
 def row_values(rows, data):
@@ -242,15 +255,29 @@ def row_values(rows, data):
 
 
 # ----------------------------------------------------------------- the two tables
+def _data_row(key, row, value, versions):
+    return key + [row.measurement, row.jaw, row.side, row.tooth,
+                  "" if value is None else value, row.unit] + versions
+
+
+def patient_rows(path, values, versions):
+    """Rows of the table of one patient (DATA_COLUMNS) from the file at `path`.
+
+    values      [(timepoint, Row, value)]; timepoint "" = the one of the file name.
+                A change has the timepoint "T0->T4"
+    versions    [toolkit version, Blender version]"""
+    case, own, repeat = patient(path)
+    return [_data_row([case, timepoint or own, repeat], row, value, versions)
+            for timepoint, row, value in values]
+
+
 def model_tables(model, rows, data, toolkit_version, blender_version):
     """(rows of study_data.csv, row of study_files.csv) for one model.
     data=None: the file could not be measured; it keeps its rows, empty."""
     key = [model.case, model.timepoint, model.repeat]
     versions = [toolkit_version, blender_version]
     values = row_values(rows, data)
-    data_rows = [key + [row.measurement, row.jaw, row.side, row.tooth,
-                        "" if value is None else value, row.unit] + versions
-                 for row, value in zip(rows, values)]
+    data_rows = [_data_row(key, row, value, versions) for row, value in zip(rows, values)]
     missing = [row.name() for row, value in zip(rows, values) if value is None]
     meta = data["meta"] if data else {}
     file_row = key + ["ok" if data else "failed", meta.get("alignment", ""),

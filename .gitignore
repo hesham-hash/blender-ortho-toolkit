@@ -27,6 +27,7 @@ dist/
 *_measurements.yaml
 *_tooth_analysis.yaml
 *_movement.yaml
+*_comparison.yaml
 0auto.yaml
 *.csv
 *.pdf

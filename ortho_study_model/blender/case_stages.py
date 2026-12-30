@@ -24,6 +24,7 @@ group "rugae") are used where the case file has none.
 superimpose() also remembers the two models it fitted. fit_problem() says when
 one of them was aligned or trimmed later: the fit is then no longer valid.
 """
+import json
 import os
 
 import bmesh
@@ -32,14 +33,19 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 from . import case_points, model_io
+from .chosen_analyses import choices_in_file
 from .placed_points import is_placed
-from ..core.canine_points import PALATAL_POINTS
+from .scene import edges_of
+from ..core.analyses import collect
+from ..core.analysis_choices import first_choices
+from ..core.analysis_points import MODULES
+from ..core.landmark_names import old_name
 from ..core.model.anatomy import split_landmark_name
 from ..core.model.case import Case
 from ..core.model.registration import fit_points, icp_point_to_plane
 from ..core.model.geometry import Frame, rigid_fit
 from ..core.model import rugae_area
-from ..core.model.canine_movement import RAPHE, RUGA, Stage
+from ..core.model.canine_movement import Stage
 from ..core.occlusal_frame import compute_occlusal_frame
 from ..core.superimposition_points import DESCRIPTIONS, area_points, suggested_places
 
@@ -58,6 +64,10 @@ STAGE_OBJECT_TYPES = {'MESH', 'EMPTY', 'CURVE'}
 # along with the model and could not be hidden on their own).
 GROUPS = ("models", "landmarks", "other")
 VISIBLE_AT_LINK = {"models": True, "landmarks": False, "other": False}
+# Every point and curve an analysis can read, besides those of the teeth.
+POINT_NAMES = frozenset((*model_io.DEFAULT_POINTS, *DESCRIPTIONS,
+                         *(item.name for part in ("POINTS", "CURVES")
+                           for item in collect(part, lambda item: item.name))))
 # Meshes that are tool helpers, not dental models.
 NOT_A_MODEL_PREFIXES = ("Occlusal_Plane",)
 
@@ -152,6 +162,7 @@ def link_stage(filepath, label):
     if label in bpy.data.objects or label in bpy.data.collections:
         raise ValueError(f"An object or collection called {label!r} already exists "
                          "in this file; choose another stage name.")
+    choices = read_choices(filepath)            # first: a mistake in the settings file stops it here
     with bpy.data.libraries.load(filepath, link=True) as (src, dst):
         dst.objects = list(src.objects)
     top = bpy.data.collections.new(label)
@@ -170,7 +181,56 @@ def link_stage(filepath, label):
     instance[LINK_NUMBER] = 1 + max(
         (o.get(LINK_NUMBER, 0) for o in stage_instances().values() if o != instance), default=0)
     bpy.context.scene.collection.objects.link(instance)
+    instance[CHOICES] = choices
     return instance
+
+
+# ----------------------------------------------------------------- the analyses chosen in the stage files
+CHOICES = "ortho_choices"           # on the stage's empty: what is ticked in its file, as JSON
+
+
+def read_choices(path):
+    """Which analyses are ticked in a stage's file, and what is chosen inside
+    them, as the text that is kept on the stage's empty. The panel shows them at
+    every redraw, and reading the file takes too long for that. Link Stage and
+    Update Stages read it again. Raises SettingsError."""
+    ticked, choices = choices_in_file(path)
+    return json.dumps({"analyses": ticked, "choices": choices})
+
+
+def stage_choices(label):
+    """(names of the ticked analyses, {name: choices}) of a stage's file, or
+    None for a case file from before they were remembered."""
+    return choices_from(stage_instances()[label].get(CHOICES))
+
+
+def choices_from(text):
+    """stage_choices() from the text on the empty. A name this version of the
+    toolkit does not know is left out."""
+    if not text:
+        return None
+    kept = json.loads(text)
+    choices = {}
+    for name, chosen in kept["choices"].items():
+        if name in MODULES:
+            choices[name] = first_choices(MODULES[name])
+            for option in MODULES[name].OPTIONS:
+                if option.name in chosen:
+                    known = [value for value, _, _ in option.values]
+                    if option.many:
+                        choices[name][option.name] = tuple(v for v in known if v in chosen[option.name])
+                    elif chosen[option.name] in known:
+                        choices[name][option.name] = chosen[option.name]
+    return [name for name in kept["analyses"] if name in MODULES], choices
+
+
+def choices_changed(label):
+    """True if the stage's file was saved with other choices since they were
+    read. False when the file can't be read."""
+    path = stage_path(label)
+    if not os.path.isfile(path):
+        return False
+    return choices_from(read_choices(path)) != stage_choices(label)
 
 
 def stage_objects(label):
@@ -193,6 +253,7 @@ def update_stage(label):
     path = stage_path(label)
     if not os.path.isfile(path):
         raise ValueError(f"Stage {label}: its file was not found ({os.path.basename(path)}).")
+    choices = read_choices(path)
     for library in {obj.library for obj in stage_objects(label) if obj.library is not None}:
         library.reload()
     # An object that is gone from the stage file is kept by Blender as an
@@ -205,14 +266,14 @@ def update_stage(label):
     with bpy.data.libraries.load(path, link=True) as (src, dst):
         dst.objects = [name for name in src.objects if name not in here]
     added = _add_objects(label, dst.objects)
+    stage_instances()[label][CHOICES] = choices
     refresh_stages()
     return added, removed, follow_model(label)
 
 
 def is_landmark(name):
-    """True for the points the tooth and canine movement can use."""
-    return (split_landmark_name(name) is not None
-            or name in model_io.DEFAULT_POINTS + RAPHE + tuple(PALATAL_POINTS))
+    """True for the points a comparison can use."""
+    return split_landmark_name(name) is not None or name in POINT_NAMES
 
 
 def not_up_to_date(label):
@@ -273,17 +334,28 @@ def placed_places(label):
     return places
 
 
-def missing_points(label, names):
+def point_states(label):
+    """{name: True when it is placed} of every point and curve of a stage, in
+    its own file and in this one. Only reads, so a panel can ask it."""
+    states = {obj.name: is_placed(obj) for obj in stage_objects(label) if not obj.is_missing}
+    for name, obj in case_points.points_of(stage_instances()[label]).items():
+        states[name] = is_placed(obj) or states.get(name, False)
+    return states
+
+
+def missing_points(label, names, states=None):
     """(names that don't exist on the stage, names that are not placed yet).
-    Only reads, so a panel can ask it."""
-    points = [(obj.name, obj) for obj in stage_objects(label)
-              if obj.name in names and not obj.is_missing]
-    points += case_points.points_of(stage_instances()[label]).items()
-    there = {name for name, _ in points}
-    placed = {name for name, obj in points if is_placed(obj)}
-    lacking = [name for name in names if name not in placed]
-    return ([name for name in lacking if name not in there],
-            [name for name in lacking if name in there])
+    states: point_states() of the stage, when it is asked more than once."""
+    states = point_states(label) if states is None else states
+    absent, waiting = [], []
+    for name in names:
+        # an older file can still have the old short name (ur6m)
+        state = states.get(name, states.get(old_name(name)))
+        if state is None:
+            absent.append(name)
+        elif not state:
+            waiting.append(name)
+    return absent, waiting
 
 
 def not_placed(label):
@@ -421,12 +493,14 @@ def read_case(name="", **kwargs):
     return case, reports
 
 
-def read_canine_stages():
-    """The stages for core/model/canine_movement.py, in link order, and where
-    the occlusal plane of each one comes from: its four occlusal plane points,
-    or, if they are missing, the axes of its file (right if it was aligned).
-    Returns ([Stage], {label: "points" / "file axes"})."""
-    names = model_io.DEFAULT_POINTS + RAPHE + (RUGA.format(side="right"), RUGA.format(side="left"))
+def read_compared_stages(point_names=()):
+    """The stages as compare() of an analysis file gets them, in link order, and
+    where the occlusal plane of each one comes from: its four occlusal plane
+    points, or, if they are missing, the axes of its file (right if it was
+    aligned). point_names: points to read besides those of the teeth and the
+    palate. Returns ([Stage], {label: "points" / "file axes"})."""
+    names = tuple(dict.fromkeys((*model_io.DEFAULT_POINTS, *DESCRIPTIONS, *(
+        name for name in point_names if split_landmark_name(name) is None))))
     case, _ = read_case(point_names=names)
     stages, planes = [], {}
     for label, instance in stage_instances().items():
@@ -440,6 +514,29 @@ def read_canine_stages():
             planes[label] = "file axes"
         stages.append(Stage(label, model, occlusal, instance.get("ortho_superimposed_on", "")))
     return stages, planes
+
+
+class StageSource:
+    """Gives core/measurements.py the points of one linked stage, in the
+    coordinates of its own file: the same numbers as Export in that file. Call
+    refresh_stages() first."""
+
+    def __init__(self, label):
+        self.objects = {obj.name: obj for obj in stage_objects(label) if not obj.is_missing}
+
+    def _object(self, name):
+        obj = self.objects.get(name) or self.objects.get(old_name(name) or "")
+        if obj is None:
+            raise KeyError(f"Missing object: '{name}'")
+        if not is_placed(obj):
+            raise KeyError(f"Not placed yet: '{name}'")
+        return obj
+
+    def location(self, name):
+        return self._object(name).matrix_world.translation.copy()
+
+    def curve_edges(self, name):
+        return edges_of(self._object(name))
 
 
 def surface(label, obj, indices=None):

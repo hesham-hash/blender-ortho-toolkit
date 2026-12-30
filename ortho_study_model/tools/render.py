@@ -9,6 +9,7 @@ property-name rule live in core/render_views.py.
 Class names, bl_idname and property names are the same as the old
 render.py, so existing .blend files keep their settings.
 """
+import contextlib
 import logging
 import os
 import tempfile
@@ -37,7 +38,9 @@ from ..blender.ui import ORDER, TAB
 from ..blender.log import log, logged, report
 from ..blender.section import cut_model, remove_cut_model
 from ..core import analysis_photos
-from .landmark_setup import chosen_analyses, get_collection
+from ..blender.case_stages import stage_instances
+from ..blender.chosen_analyses import chosen_analyses
+from .landmark_setup import get_collection
 from .measurements import SceneSource
 from .photos import photo_colors, save_photo
 
@@ -269,10 +272,71 @@ class DENTAL_OT_ResetStandardCamerasLights(bpy.types.Operator):
         return {'FINISHED'}
 
 
+# ----------------------------------------------------------------------------
+# Rendering one picture. Also used for the pictures of a comparison
+# (tools/comparison_views.py).
+# ----------------------------------------------------------------------------
+@contextlib.contextmanager
+def rendering(context):
+    """While pictures are made: the picture size of the panel, and afterwards
+    everything put back that a picture changes."""
+    scene, render = context.scene, context.scene.render
+    original_states = {obj.name: obj.hide_render for obj in bpy.data.objects}
+    original_camera = scene.camera
+    original_filepath = render.filepath
+    original_resolution = (render.resolution_x, render.resolution_y)
+    original_stamp = render.use_stamp_filename
+    original_cameras = {obj.name: (obj.matrix_world.copy(), obj.data.ortho_scale)
+                        for obj in bpy.data.objects if obj.type == 'CAMERA'}
+    render.resolution_x, render.resolution_y = resolution_for_aspect(
+        render.resolution_x, render.resolution_y, scene.dental_aspect_ratio,
+        (scene.dental_aspect_custom_width, scene.dental_aspect_custom_height))
+    # Blender writes the full .blend path into every PNG it renders
+    # (hidden text, "File"). Left out unless the Preferences allow it.
+    if not record_full_path():
+        render.use_stamp_filename = False
+    try:
+        yield
+    finally:
+        restore_object_visibility(original_states)
+        scene.camera = original_camera
+        render.filepath = original_filepath
+        render.use_stamp_filename = original_stamp
+        render.resolution_x, render.resolution_y = original_resolution
+        for name, (matrix, ortho_scale) in original_cameras.items():
+            cam = bpy.data.objects[name]
+            cam.matrix_world = matrix
+            cam.data.ortho_scale = ortho_scale
+
+
+def aim_camera(context, config, close_up=0.0, points=()):
+    """Make the view's camera the active one, show only the view's
+    objects, and frame them (or a close-up of `points`). Returns the camera."""
+    scene = context.scene
+    cam = bpy.data.objects.get(config["camera"])
+    isolate_objects(config["visible_objects"])
+    scene.camera = cam
+    context.view_layer.update()
+    if close_up:
+        frame_close_up(context, cam, points, close_up, config["visible_objects"])
+    elif scene.dental_auto_frame:
+        frame_camera(context, cam, config["visible_objects"], scene.dental_frame_margin)
+    context.view_layer.update()
+    return cam
+
+
+def render_to(scene, path):
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
 ASPECT_DESCRIPTIONS = {
     "SCENE": "Use the scene's own resolution (Output properties)",
     "CUSTOM": "Type the width : height below",
 }
+
+
+IN_CASE_FILE = "The pictures of a case file are made in the Stages tab"
 
 
 class DENTAL_OT_RenderSelectedViews(bpy.types.Operator):
@@ -285,6 +349,9 @@ class DENTAL_OT_RenderSelectedViews(bpy.types.Operator):
     @logged
     def execute(self, context):
         scene = context.scene
+        if stage_instances():
+            report(self, {'ERROR'}, IN_CASE_FILE + " (Save Views in the Case panel).")
+            return {'CANCELLED'}
         if unsaved_relative(render_output_dir(scene)):
             report(self, {'ERROR'}, SAVE_FIRST)
             return {'CANCELLED'}
@@ -308,63 +375,16 @@ class DENTAL_OT_RenderSelectedViews(bpy.types.Operator):
             return {'CANCELLED'}
         os.makedirs(output_dir, exist_ok=True)
 
-        # Everything changed below is put back in `finally`.
-        render = scene.render
-        original_states = {obj.name: obj.hide_render for obj in bpy.data.objects}
-        original_camera = scene.camera
-        original_filepath = render.filepath
-        original_resolution = (render.resolution_x, render.resolution_y)
-        original_stamp = render.use_stamp_filename
-        original_cameras = {obj.name: (obj.matrix_world.copy(), obj.data.ortho_scale)
-                            for obj in bpy.data.objects if obj.type == 'CAMERA'}
-        render.resolution_x, render.resolution_y = resolution_for_aspect(
-            render.resolution_x, render.resolution_y, scene.dental_aspect_ratio,
-            (scene.dental_aspect_custom_width, scene.dental_aspect_custom_height))
-
-        # Blender writes the full .blend path into every PNG it renders
-        # (hidden text, "File"). Left out unless the Preferences allow it.
-        if not record_full_path():
-            render.use_stamp_filename = False
-
-        try:
+        with rendering(context):
             for filename in selected_views:
-                self.aim_camera(context, CAMERAS[filename])
-                self.render_to(scene, os.path.join(output_dir, filename))
+                aim_camera(context, CAMERAS[filename])
+                render_to(scene, os.path.join(output_dir, filename))
                 report(self, {'INFO'}, f"Rendered: {filename}")
             saved, skipped = self.save_analysis_photos(context, photos, output_dir, selected_views)
-        finally:
-            restore_object_visibility(original_states)
-            scene.camera = original_camera
-            render.filepath = original_filepath
-            render.use_stamp_filename = original_stamp
-            render.resolution_x, render.resolution_y = original_resolution
-            for name, (matrix, ortho_scale) in original_cameras.items():
-                cam = bpy.data.objects[name]
-                cam.matrix_world = matrix
-                cam.data.ortho_scale = ortho_scale
 
         report(self, {'INFO'},
                analysis_photos.finished_text(len(selected_views), saved, skipped))
         return {'FINISHED'}
-
-    def aim_camera(self, context, config, close_up=0.0, points=()):
-        """Make the view's camera the active one, show only the view's
-        objects, and frame them (or a close-up of `points`). Returns the camera."""
-        scene = context.scene
-        cam = bpy.data.objects.get(config["camera"])
-        isolate_objects(config["visible_objects"])
-        scene.camera = cam
-        context.view_layer.update()
-        if close_up:
-            frame_close_up(context, cam, points, close_up, config["visible_objects"])
-        elif scene.dental_auto_frame:
-            frame_camera(context, cam, config["visible_objects"], scene.dental_frame_margin)
-        context.view_layer.update()
-        return cam
-
-    def render_to(self, scene, path):
-        scene.render.filepath = path
-        bpy.ops.render.render(write_still=True)
 
     def save_analysis_photos(self, context, photos, output_dir, rendered_views):
         """The photos of the analyses (core/analysis_photos.py), in the
@@ -401,12 +421,12 @@ class DENTAL_OT_RenderSelectedViews(bpy.types.Operator):
                         config = dict(config, visible_objects=[cut.name] + config["visible_objects"][1:])
                         drawing.strokes.insert(0, ("section", outline))
                     points = [p for _, segments in drawing.strokes for s in segments for p in s]
-                    cam = self.aim_camera(context, config, photo.close_up, points)
+                    cam = aim_camera(context, config, photo.close_up, points)
                     own_picture = photo.close_up or cut is not None     # no other photo shows it
                     picture = None if own_picture else pictures.get(photo.view)
                     if picture is None:
                         picture = os.path.join(temporary, photo.filename)
-                        self.render_to(scene, picture)
+                        render_to(scene, picture)
                         if not own_picture:
                             pictures[photo.view] = picture
                     save_photo(scene, cam, picture,
@@ -485,6 +505,9 @@ class DENTAL_PT_RenderPanel(bpy.types.Panel):
         sub.active = scene.dental_auto_frame
         sub.prop(scene, "dental_frame_margin")
         layout.separator()
+        if stage_instances():            # a case file: only the size and the cameras above count
+            layout.label(text=IN_CASE_FILE, icon='INFO')
+            return
 
         layout.prop(scene, "dental_render_measurements")
         if scene.dental_render_measurements:

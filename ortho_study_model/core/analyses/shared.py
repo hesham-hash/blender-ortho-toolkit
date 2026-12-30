@@ -8,6 +8,7 @@ backwards (UR1, UR2, ... UL1, UL2, ...), the order of the YAML report.
 sum_md adds them in the order the report itself lists them, so a sum always
 has exactly the same last digit.
 """
+from ..arch_form import middle
 from .parts import YELLOW, Line, Point, Value
 
 
@@ -85,6 +86,95 @@ def contacts(jaw, positions):
     contacts("upper", (1, 2)) -> UR1_mesial, UR1_distal, UR2_..., UL1_..."""
     return tooth_points(*(f"{tooth}_{end}" for tooth in teeth(jaw, positions)
                           for end in ("mesial", "distal")))
+
+
+# ---------------------------------------------------------------- other points of the upper teeth
+# For the movement of a tooth between timepoints. No width uses them.
+TIP_NAMES = {1: ("incisal_tip", "incisal tip"), 2: ("incisal_tip", "incisal tip"),
+             3: ("cusp_tip", "cusp tip"), 4: ("buccal_cusp", "buccal cusp tip"),
+             5: ("buccal_cusp", "buccal cusp tip"), 6: ("mesiobuccal_cusp", "mesiobuccal cusp tip")}
+
+
+def _crown_points(tooth):
+    """The crown tip and the facial gingival point of an upper tooth; for a
+    canine also its cervical midpoint and marginal ridges."""
+    number, right = int(tooth[2]), 1 if tooth[1] == "R" else -1
+    where = TOOTH_POINTS[f"{tooth}_mesial"].text.rsplit(",", 1)[0]
+
+    def from_middle(x, y, z):               # x: toward the cheek
+        def place(arch):
+            m = middle(arch.mesial(tooth), arch.distal(tooth))
+            return m[0] + right * x, m[1] + y, m[2] + z
+        return place
+
+    def from_mesial(x, y, z):
+        def place(arch):
+            m = arch.mesial(tooth)
+            return m[0] + right * x, m[1] + y, m[2] + z
+        return place
+
+    def point(end, marks, place):
+        return Point(f"{tooth}_{end}", "upper", f"{where}, {marks}", place, "Upper Teeth")
+
+    tip, words = TIP_NAMES[number]
+    points = [point(tip, words, from_mesial(3, -2, -3) if number == 6 else from_middle(0, 0, -4)),
+              point("facial", "facial gingival point",
+                    lambda arch: arch.centre(tooth, inward=-2.0, up=6.0))]
+    if number == 3:
+        def distal_ridge(arch):
+            x, y, z = arch.distal(tooth)
+            return x - right, y, z
+
+        points += [point("cervical_midpoint", "middle of the facial cervical margin",
+                         from_middle(2, 1, 6)),
+                   point("mesial_marginal_ridge", "middle of the mesial marginal ridge",
+                         from_mesial(-1, -1, 0)),
+                   point("distal_marginal_ridge", "middle of the distal marginal ridge",
+                         distal_ridge)]
+    return points
+
+
+CROWN_POINTS = {point.name: point for tooth in teeth("upper", (1, 2, 3, 4, 5, 6))
+                for point in _crown_points(tooth)}
+
+
+# ---------------------------------------------------------------- points of the palate
+# Placed in the case file, on the model of a timepoint: to superimpose, and as the
+# reference that does not move.
+def _palate(name, text, x, beside, y, z):
+    """A point x mm to the patient's right of the midline, y mm in front of the
+    contact point `beside`, z mm above the contact points."""
+    tooth, end = beside.split("_")
+
+    def place(arch):
+        contact = arch.mesial(tooth) if end == "mesial" else arch.distal(tooth)
+        return x, contact[1] + y, contact[2] + z
+    return Point(name, "upper", text, place)
+
+
+def _groove(tooth, words):
+    right = 1 if tooth[1] == "R" else -1
+
+    def place(arch):
+        x, y, z = middle(arch.mesial(tooth), arch.distal(tooth))
+        return x - right * 5, y, z + 3
+    return Point(f"{tooth}_lingual_groove", "upper",
+                 f"Lingual groove, upper {words} first molar", place)
+
+
+PALATE_POINTS = {point.name: point for point in (
+    _palate("rugae.third.right.medial", "3rd ruga right, medial end", 2, "UR4_distal", 0, 12),
+    _palate("rugae.third.left.medial", "3rd ruga left, medial end", -2, "UR4_distal", 0, 12),
+    _palate("rugae.third.right.lateral", "3rd ruga right, lateral end", 10, "UR4_distal", -2, 9),
+    _palate("rugae.third.left.lateral", "3rd ruga left, lateral end", -10, "UR4_distal", -2, 9),
+    _palate("rugae.first.right.medial", "1st ruga right, medial end", 2, "UR3_distal", 2, 9),
+    _palate("rugae.first.left.medial", "1st ruga left, medial end", -2, "UR3_distal", 2, 9),
+    _palate("incisive_papilla", "Incisive papilla", 0, "UR1_mesial", -7, 5),
+    _groove("UR6", "right"),
+    _groove("UL6", "left"),
+    _palate("raphe.anterior", "Mid-palatal raphe, front point", 0, "UR4_distal", 0, 12),
+    _palate("raphe.posterior", "Mid-palatal raphe, back point", 0, "UR6_distal", 0, 14),
+)}
 
 
 # ---------------------------------------------------------------- other shared points

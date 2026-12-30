@@ -108,6 +108,24 @@ class Photo:
     section: tuple = ()     # 3 landmarks: the model is cut there and only the front part shown
 
 
+# ---------------------------------------------------------------- choices inside an analysis
+@dataclass(frozen=True)
+class Option:
+    """A choice inside an analysis, for example which teeth. It is drawn under
+    the tick box of the analysis. What the user chose is given to the functions
+    of the file as `choices`: {name: value}, or {name: (values)} with many=True.
+
+        Option("teeth", "Teeth", (("UR3", "UR3", "Upper right canine"), ...), many=True)
+
+    A new value goes at the end: .blend files remember the place in the list."""
+    name: str
+    label: str              # shown before the list
+    values: tuple           # ((value, the words shown for it, explanation), ...)
+    many: bool = False      # True: any number of values, none chosen at first;
+                            # False: one value, the first one at first
+    shown: object = None    # function(choices): False hides it while it has no meaning
+
+
 # ---------------------------------------------------------------- comparing timepoints
 @dataclass(frozen=True)
 class Compare:
@@ -115,11 +133,31 @@ class Compare:
 
     "value"      the change of its MEASUREMENTS and VALUES, e.g. a width.
                  The models need no superimposition.
-    "position"   the movement of `points` against a reference that does not
-                 move. The models must be superimposed first."""
+    "position"   where points moved, against a reference that does not move.
+                 The file calculates it itself, in compare().
+
+    The other fields are for the pictures of a "position" analysis. Those of a
+    "value" analysis are its PHOTOS, once for each timepoint."""
     how: str = "value"
-    points: tuple = ()      # names of the points, for "position"
+    views: tuple = ("upper",)   # "upper", "upper_right", "lower", ...: keys of
+                                # analysis_photos.VIEWS. From the side, only that side's teeth
+    reference: tuple = ()       # ((point, point), ...): lines on the first timepoint
 
     @property
     def needs_superimposition(self):
         return self.how == "position"
+
+
+@dataclass(frozen=True)
+class Number:
+    """One number that compare() of a "position" analysis gives.
+
+        Number("canine_rotation_change", "upper", "deg", -9.8, "right", "UR3")"""
+    name: str               # its name in the tables: no spaces
+    jaw: str                # "upper", "lower" or ""
+    unit: str               # "mm", "%" or "deg"
+    value: object           # not rounded; None = could not be measured
+    side: str = ""          # "right", "left" or ""
+    tooth: str = ""         # e.g. "UR3"
+    at: str = "change"      # what it says: "change" between the two timepoints, or
+                            # where it is at the "first" or the "later" one

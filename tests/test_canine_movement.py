@@ -14,10 +14,12 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import known_movement as known  # noqa: E402
+from core.analyses import canine_retraction  # noqa: E402
+from core.analysis_choices import first_choices, from_settings  # noqa: E402
 from core.model import Case, Frame, StudyModel, Tooth, split_landmark_name  # noqa: E402
 from core.model.anatomy import NOT_IN_TOOTH_MOTION  # noqa: E402
 from core.model.canine_movement import (  # noqa: E402
-    METHODS, OPTIONS, Choice, Stage, choice_from_settings, measure, points_needed, report)
+    METHODS, OPTIONS, Choice, Stage, measure, points_needed)
 from core.model.registration import fit_points  # noqa: E402
 
 ALL = Choice(tuple(METHODS), canine_point="both")
@@ -156,16 +158,34 @@ def test_bad_raphe_points(front, words):
 
 
 # --- the report ------------------------------------------------------------------------
-def test_report_names_the_methods_and_every_later_stage():
-    stages = [stage(label) for label in ("T0", "T1", "T2", "T3")]
-    data = report(stages, Choice(("rugae_line", "tipping"), rugae_line="midpoint"))
-    assert list(data) == ["methods", "T0->T1", "T0->T2", "T0->T3", "not_measured"]
-    assert list(data["methods"]) == ["rugae_line", "tipping"]
-    assert data["methods"]["rugae_line"]["rugae_line"] == "midpoint"
-    assert data["methods"]["rugae_line"]["canine_point"] == "cusp_tip"
-    assert data["methods"]["tipping"]["source"]
-    assert data["T0->T3"]["tipping"]["UR3"]["change"] == pytest.approx(-8, abs=1e-3)
-    assert data["not_measured"] == []
+def test_the_report_says_what_each_method_means():
+    methods = canine_retraction.about(dict(choices(("rugae_line", "tipping")), rugae_line="midpoint"))
+    assert list(methods) == ["rugae_line", "tipping"]
+    assert methods["rugae_line"]["rugae_line"] == "midpoint"
+    assert methods["rugae_line"]["canine_point"] == "cusp_tip"
+    assert methods["tipping"]["source"]
+
+
+@pytest.mark.parametrize("line", list(OPTIONS["rugae_line"]))
+@pytest.mark.parametrize("ridges", list(OPTIONS["rotation_points"]))
+def test_the_analysis_gives_every_number_of_the_methods(line, ridges):
+    """compare() only names the numbers of measure(): none is changed, lost or doubled."""
+    first, later = stage("T0"), stage("T3")
+    chosen = dict(choices(METHODS), canine_point="both", rugae_line=line, rotation_points=ridges)
+    values, _ = measure(first, later, Choice(tuple(METHODS), "both", line, ridges))
+    numbers, problems = canine_retraction.compare(first, later, chosen)
+
+    def leaves(node):
+        return [v for child in node.values() for v in leaves(child)] if isinstance(node, dict) else [node]
+
+    assert problems == []
+    assert sorted(n.value for n in numbers) == sorted(leaves(values))
+    assert len({(n.name, n.tooth, n.at) for n in numbers}) == len(numbers)
+    assert {n.side for n in numbers if n.tooth == "UR3"} == {"right"}
+
+
+def choices(methods):
+    return dict(first_choices(canine_retraction), methods=tuple(methods))
 
 
 # --- the points to place --------------------------------------------------------------
@@ -236,15 +256,17 @@ def test_fit_points_undoes_a_known_move_and_gives_the_rms():
 
 # --- the settings file --------------------------------------------------------------------
 def test_choice_from_settings():
-    assert choice_from_settings({"methods": ["tipping"]}) == Choice(("tipping",))
-    assert choice_from_settings({"methods": ["rugae_line"], "rugae_line": "midpoint"}).rugae_line == "midpoint"
+    def choice(value):
+        return Choice(**from_settings(canine_retraction, value))
+    assert choice({"methods": ["tipping"]}) == Choice(("tipping",))
+    assert choice({"methods": ["rugae_line"], "rugae_line": "midpoint"}).rugae_line == "midpoint"
 
 
 @pytest.mark.parametrize("value, words", [
-    ("along_raphe", "must have lines below it"), ({}, "at least one method"),
-    ({"methods": []}, "at least one method"), ({"methods": ["best"]}, "unknown method 'best'"),
+    ("along_raphe", "must have lines below it"), ({}, "at least one of: along_raphe"),
+    ({"methods": []}, "at least one of"), ({"methods": ["best"]}, "unknown value 'best' in methods"),
     ({"methods": ["tipping"], "point": "x"}, "unknown line 'point'"),
     ({"methods": ["tipping"], "canine_point": "tip"}, "canine_point must be one of: cusp_tip")])
 def test_mistakes_in_the_settings(value, words):
     with pytest.raises(ValueError, match=words):
-        choice_from_settings(value)
+        from_settings(canine_retraction, value)

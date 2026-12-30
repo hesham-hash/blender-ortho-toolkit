@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
 """BLENDER TEST: Case (Stages) panel (v0.10.0): link two stage files,
-superimpose them on the rugae, export tooth movement.
+superimpose them on the rugae, export the movement of every tooth.
 
 Run:  blender -b --factory-startup --python-exit-code 1 --python tests/blender/test_case.py
 """
@@ -42,8 +42,9 @@ def test_link_superimpose_export():
     assert t1["ortho_superimposed_on"] == "T0"
     assert t1["ortho_superimposition_rms_mm"] < 0.05
 
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
-    path = bpy.path.abspath("//case_movement.yaml")
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
+    path = bpy.path.abspath("//case_comparison.yaml")
     with open(path) as f:
         data = yaml.safe_load(f)
     ur6 = data["T0->T1"]["UR6"]
@@ -172,7 +173,8 @@ def test_update_stages_brings_in_new_moved_and_deleted_points():
     from ortho_study_model.blender import case_stages
     place = new_case_with_changed_t1()
     x = next(o for o in case_stages.stage_objects("T1") if o.name == "UR6_mesial").location.x
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
     assert "T1 is not up to date: raphe.anterior. Press Update Stages" in messages()
     assert bpy.ops.ortho.update_stages() == {'FINISHED'}
     text = messages()
@@ -184,7 +186,8 @@ def test_update_stages_brings_in_new_moved_and_deleted_points():
     bpy.ops.wm.save_mainfile()
     bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)            # and it is kept in the file
     check_updated(place, x)
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
     assert "not up to date" not in messages()
 
 
@@ -222,10 +225,11 @@ def test_copied_points_are_reported():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, "copied.blend"))
     for path in (T0, copy):
         assert bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=path) == {'FINISHED'}
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
     text = messages()
     assert "T2: 9 point(s) are exact copies of T0's" in text, text
-    with open(bpy.path.abspath("//copied_movement.yaml")) as f:
+    with open(bpy.path.abspath("//copied_comparison.yaml")) as f:
         stages = yaml.safe_load(f)["meta"]["stages"]
     assert "UR6_distal" in stages["T2"]["copied_points"]
     assert "UR6_mesial" not in stages["T2"]["copied_points"] and "copied_points" not in stages["T0"]
@@ -246,8 +250,9 @@ def test_stages_are_used_in_the_order_they_were_linked():
     bpy.ops.wm.save_mainfile()
     bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)
     assert list(case_stages.stage_instances()) == ["Pre", "Post"]
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
-    with open(bpy.path.abspath("//order_movement.yaml")) as f:
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
+    with open(bpy.path.abspath("//order_comparison.yaml")) as f:
         data = yaml.safe_load(f)
     assert "Post->Pre" not in data and list(data["meta"]["stages"]) == ["Pre", "Post"]
     assert abs(data["Pre->Post"]["UR6"]["transverse"] + 1.0) < 0.05        # as in T0->T1 above

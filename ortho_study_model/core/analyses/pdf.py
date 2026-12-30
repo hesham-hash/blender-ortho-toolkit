@@ -129,8 +129,8 @@ def _table(pdf, content):
     shade = FontFace(fill_color=LABEL_FILL)
     pdf.set_font("Helvetica", size=9)
     pdf.ln(1)
-    with pdf.table(text_align="CENTER", first_row_as_headings=False,
-                   line_height=LINE_HEIGHT, padding=1) as table:
+    with pdf.table(text_align=content.get("align", "CENTER"), first_row_as_headings=False,
+                   col_widths=content.get("widths"), line_height=LINE_HEIGHT, padding=1) as table:
         for i, cells in enumerate(content["rows"]):
             row = table.row(style=shade if i in content.get("shaded", ()) else None)
             for c in cells:
@@ -178,19 +178,19 @@ def _summary(pdf, groups):
                 row.cell(_latin1(conclusion))
 
 
-def build_pdf(results, case_name=None, version=None, when=None):
-    """The report as an FPDF object (not yet written)."""
+def start_pdf(title, case_name=None, version=None, when=None):
+    """A new report with its title block, as an FPDF object."""
     when = when or datetime.datetime.now()
     pdf = _make_pdf_class()()
     pdf.set_margins(MARGIN, MARGIN, MARGIN)
     pdf.set_auto_page_break(True, margin=18)
     pdf.footer_text = f"OrthoStudyModel {version or ''}".rstrip()
-    pdf.set_title(TITLE)
+    pdf.set_title(title)
     pdf.set_creator(pdf.footer_text)
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 18)
-    pdf.cell(0, 10, TITLE, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, title, new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", size=10)
     pdf.set_text_color(*GREY)
     info = []
@@ -202,7 +202,12 @@ def build_pdf(results, case_name=None, version=None, when=None):
     pdf.set_draw_color(*ACCENT)
     pdf.line(MARGIN, pdf.get_y() + 2, pdf.w - MARGIN, pdf.get_y() + 2)
     pdf.ln(4)
+    return pdf
 
+
+def build_pdf(results, case_name=None, version=None, when=None):
+    """The report as an FPDF object (not yet written)."""
+    pdf = start_pdf(TITLE, case_name, version, when)
     sections = pdf_sections.sections(results)
     for title, blocks in sections:
         _section(pdf, title, blocks)

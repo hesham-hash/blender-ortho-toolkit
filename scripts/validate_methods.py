@@ -13,7 +13,7 @@ With Blender, put the options after "--". It takes about 10 seconds.
 
 The case is made up (tests/known_movement.py, tests/canine_scenes.py). It goes
 the whole way: four .blend files, Link Stage, Superimpose, and the same
-calculation as Export Tooth Movement. The expected values are calculated by
+calculation as Export Comparison. The expected values are calculated by
 hand, not with the toolkit. tests/blender/test_validation_page.py does this
 again on every change and fails if the page no longer agrees.
 """
@@ -68,7 +68,7 @@ def check_methods():
     for name, area, points, start in CHOICES:
         scene = scenes.new_case(folder, paths)
         left_over[name] = scenes.superimpose_all(scene, area, points, start)
-        stages, _ = case_stages.read_canine_stages()
+        stages, _ = case_stages.read_compared_stages()
         rows[name] = []
         for later in stages[1:]:
             values, problems = measure(stages[0], later, every)
@@ -110,7 +110,7 @@ def scenes_rugae():
 def tilt_error():
     """How much "Rugae line on each model" changes (mm) when the occlusal
     plane of the later model is tilted 1 degree, front to back."""
-    stages, _ = case_stages.read_canine_stages()
+    stages, _ = case_stages.read_compared_stages()
     first = stages[0]
     turn = Matrix.Rotation(math.radians(1), 3, "X")
     o = first.occlusal
@@ -163,7 +163,7 @@ later model the cusp tips of both upper canines are {known.DISTAL:.2f} mm furthe
     out += [f"| {label} | {text} |" for label, text in known.STAGES.items()]
     out.append(f"""
 The files are linked and superimposed with the buttons of the Case (Stages) panel, and measured as in
-**Export Tooth Movement**. The expected values are calculated by hand from the movements
+**Export Comparison**. The expected values are calculated by hand from the movements
 (`tests/known_movement.py`).
 
 ## Superimposition

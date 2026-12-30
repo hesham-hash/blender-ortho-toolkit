@@ -10,7 +10,8 @@ short example to copy: little.py.
 The analyses calculate from a measurements report (the YAML file as a dict):
 calculate(v) gives a dict of unrounded numbers and plain sentences; v is a
 values.Values; a missing value raises MissingValue and only that analysis is
-skipped.
+skipped. An analysis that compares positions (Compare("position")) needs two
+timepoints: it has compare() instead, which core/compare.py calls.
 """
 import importlib
 import pkgutil
@@ -28,7 +29,8 @@ HELPERS = ("fmt", "parts", "pdf", "pdf_sections", "shared", "values")
 # not named here comes after these, so a new one needs no change; add its name
 # only to move it to another place.
 REPORT_FIRST = ("arch_perimeter", "lundstrom", "bolton", "ashley_howe", "pont", "linder_harth",
-                "korkhaus", "little", "peck", "overjet_overbite", "curve_of_spee")
+                "korkhaus", "little", "peck", "overjet_overbite", "curve_of_spee",
+                "tooth_position", "canine_retraction")
 # The order they are calculated (and listed when skipped).
 CALCULATED_FIRST = ("tanaka_johnston", "arch_perimeter", "ashley_howe", "korkhaus", "pont",
                     "linder_harth", "peck", "little", "bolton", "curve_of_spee",
@@ -37,10 +39,10 @@ CALCULATED_FIRST = ("tanaka_johnston", "arch_perimeter", "ashley_howe", "korkhau
 NOT_PLACED = "points not placed yet"
 
 # What a file must have, and what it may leave out (with the value it then gets).
-REQUIRED = ("NAME", "SOURCE", "calculate")
-REQUIRED_IN_REPORT = ("LABEL", "TITLE", "POINTS", "summary", "PHOTOS")
-OPTIONAL = {"POINTS": (), "CURVES": (), "MEASUREMENTS": (), "VALUES": (), "LINE_KINDS": {},
-            "PHOTOS": (), "COMPARE": Compare("value")}
+REQUIRED = ("NAME", "SOURCE")
+REQUIRED_WITH_BOX = ("LABEL", "TITLE", "POINTS")
+OPTIONAL = {"POINTS": (), "CURVES": (), "CASE_POINTS": (), "MEASUREMENTS": (), "VALUES": (),
+            "LINE_KINDS": {}, "PHOTOS": (), "OPTIONS": (), "SETTING": "", "COMPARE": Compare("value")}
 
 
 def in_order(items, first, key):
@@ -50,9 +52,45 @@ def in_order(items, first, key):
 
 
 def in_report(module):
-    """An analysis with a section() is in the PDF report and the tick boxes.
-    One without it is only calculated (Tanaka-Johnston)."""
+    """An analysis with a section() is in the PDF report of a model.
+    One without it is only calculated (Tanaka-Johnston) or only compared."""
     return hasattr(module, "section")
+
+
+def compares_positions(module):
+    return module.COMPARE.how == "position"
+
+
+def _required(module):
+    """The names the file must have."""
+    needed = list(REQUIRED)
+    if in_report(module) or compares_positions(module):
+        needed += REQUIRED_WITH_BOX
+    if in_report(module):
+        needed += ["calculate", "summary", "PHOTOS"]
+    if compares_positions(module):
+        needed.append("compare")
+    elif not in_report(module):
+        needed.append("calculate")
+    return needed
+
+
+def _add_functions(module):
+    """The functions a file may leave out. `choices` = what the user chose in
+    its OPTIONS."""
+    defaults = {
+        # names of the points it needs in each timepoint file
+        "needed": lambda choices: [item.name for item in (*module.CURVES, *module.POINTS)],
+        # names of the points it needs in the case file, on the first or on a later timepoint
+        "case_points": lambda choices, first: [p.name for p in module.CASE_POINTS] if first else [],
+        # True if the timepoints have to be superimposed
+        "superimposed": lambda choices: module.COMPARE.needs_superimposition,
+        # {"name of a method": {"definition": ..., ...}}, written in the comparison
+        "about": lambda choices: {},
+    }
+    for name, function in defaults.items():
+        if not hasattr(module, name):
+            setattr(module, name, function)
 
 
 def _load():
@@ -62,8 +100,9 @@ def _load():
         if name in HELPERS:
             continue
         module = importlib.import_module(f"{__name__}.{name}")
-        required = REQUIRED + (REQUIRED_IN_REPORT if in_report(module) else ())
-        missing = [part for part in required if not hasattr(module, part)]
+        if not hasattr(module, "COMPARE"):
+            module.COMPARE = OPTIONAL["COMPARE"]
+        missing = [part for part in _required(module) if not hasattr(module, part)]
         if missing:
             raise ValueError(f"core/analyses/{name}.py has no {', '.join(missing)}")
         if module.NAME != name:
@@ -71,6 +110,7 @@ def _load():
         for part, value in OPTIONAL.items():
             if not hasattr(module, part):
                 setattr(module, part, value)
+        _add_functions(module)
         if in_report(module) and not hasattr(module, "SUMMARY_NAME"):
             module.SUMMARY_NAME = module.LABEL
         modules.append(module)
@@ -79,18 +119,22 @@ def _load():
 
 _modules = _load()
 
-# Every analysis, in the order they are calculated.
-ANALYSES = tuple(in_order(_modules, CALCULATED_FIRST, lambda m: m.NAME))
-# The analyses in the PDF report, in its order.
-REPORT_ORDER = tuple(in_order(filter(in_report, _modules), REPORT_FIRST, lambda m: m.NAME))
+# Every analysis that calculates from one model, in the order they are calculated.
+ANALYSES = tuple(in_order((m for m in _modules if hasattr(m, "calculate")), CALCULATED_FIRST,
+                          lambda m: m.NAME))
+# The analyses with a tick box, in the order of the boxes.
+WITH_BOX = tuple(in_order((m for m in _modules if in_report(m) or compares_positions(m)),
+                          REPORT_FIRST, lambda m: m.NAME))
+# The analyses in the PDF report of a model, in its order.
+REPORT_ORDER = tuple(filter(in_report, WITH_BOX))
 
 
 def collect(part, key):
     """All items of one part of the files, e.g. every Point of all POINTS, in
-    report order. Something two analyses share is there once; two different
-    things with the same key are an error."""
+    the order of the tick boxes. Something two analyses share is there once; two
+    different things with the same key are an error."""
     found = {}
-    for module in REPORT_ORDER + tuple(m for m in ANALYSES if not in_report(m)):
+    for module in WITH_BOX + tuple(m for m in ANALYSES if m not in WITH_BOX):
         for item in getattr(module, part):
             if found.setdefault(key(item), item) != item:
                 raise ValueError(f"core/analyses/{module.NAME}.py: {part} has another "
@@ -127,7 +171,7 @@ def points_of_value(module, label):
     return names
 
 
-def _missing(module, label, report):
+def missing_reason(module, label, report):
     """'missing upper MPV'; the reason too if its points are there but the
     user has not placed them yet (meta.not_placed in the report)."""
     meta = report.get("meta")
@@ -142,7 +186,7 @@ def run_one(module, v):
     try:
         return module.calculate(v), None
     except MissingValue as e:
-        return None, _missing(module, e.args[0], v.report)
+        return None, missing_reason(module, e.args[0], v.report)
     except BadValue as e:
         return None, str(e)
     except ZeroDivisionError:

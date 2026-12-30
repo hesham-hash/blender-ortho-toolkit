@@ -24,7 +24,7 @@ later model the cusp tips of both upper canines are 3.00 mm further distally and
 | T3 | canine also tipped 8 degrees, crown distally |
 
 The files are linked and superimposed with the buttons of the Case (Stages) panel, and measured as in
-**Export Tooth Movement**. The expected values are calculated by hand from the movements
+**Export Comparison**. The expected values are calculated by hand from the movements
 (`tests/known_movement.py`).
 
 ## Superimposition

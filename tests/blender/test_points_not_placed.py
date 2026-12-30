@@ -24,7 +24,8 @@ load_new()
 from ortho_study_model.blender.alignment import ALIGNED, NOT_ALIGNED, UNKNOWN, alignment_status  # noqa: E402
 from ortho_study_model.blender.model_io import read_study_model  # noqa: E402
 from ortho_study_model.blender.placed_points import confirm, is_placed, not_placed  # noqa: E402
-from ortho_study_model.core.analysis_points import choice_names, points_for  # noqa: E402
+from ortho_study_model.core.analysis_points import choice_names, names_at_first, points_for  # noqa: E402
+from ortho_study_model.blender.chosen_analyses import all_choices  # noqa: E402
 from ortho_study_model.tools import overlay  # noqa: E402
 from ortho_study_model.tools.landmark_setup import chosen_analyses  # noqa: E402
 from ortho_study_model.tools.measurements import (  # noqa: E402
@@ -34,8 +35,11 @@ ALIGN = list(ALIGNED_OCCLUSAL_LANDMARKS)
 
 
 def choose(*names):
+    ticks = bpy.context.scene.ortho_analyses
     for name in choice_names():
-        setattr(bpy.context.scene.ortho_analyses, name, name in names)
+        setattr(ticks, name, name in names)
+    ticks.canine_retraction__methods = {"rugae_line", "canine_to_molar", "tipping", "rotation"}
+    ticks.tooth_position__teeth = {"UR3", "UL1"}
 
 
 def casts():
@@ -174,14 +178,12 @@ def test_the_case_file_reader_leaves_them_out():
 
 
 def test_canine_points_wait_too():
-    casts()
-    add_landmarks(ALIGNED_OCCLUSAL_LANDMARKS)
-    s = bpy.context.scene.ortho_canine_movement
-    s.along_raphe = True
-    names = {o.name for o in bpy.data.objects}
-    assert bpy.ops.ortho.add_canine_points() == {'FINISHED'}
-    added = {o.name for o in bpy.data.objects} - names
-    assert added and added == names_waiting()
+    scene("canine_retraction")
+    choices = all_choices(bpy.context.scene)
+    added = points_for(["canine_retraction"], choices)
+    assert "UR6_mesiobuccal_cusp" in added and "UR3_cervical_midpoint" in added
+    assert names_waiting() == set(added)
+    assert not [name for name in added if name.startswith(("raphe", "rugae"))]   # in the case file
 
 
 # ----------------------------------------------------------------- contact points
@@ -337,7 +339,9 @@ def test_same_choices_as_another_file():
     casts()
     bpy.context.scene.property_unset("ortho_analyses")
     bpy.ops.wm.save_as_mainfile(filepath=older)
-    choose("little", "bolton")
+    choose("little", "bolton", "canine_retraction")
+    bpy.context.scene.ortho_analyses.canine_retraction__canine_point = "both"
+    wanted = all_choices(bpy.context.scene)
     bpy.ops.wm.save_as_mainfile(filepath=first)
     assert "the file that is open" in error_of(bpy.ops.ortho.same_choices, filepath=first)
 
@@ -349,10 +353,14 @@ def test_same_choices_as_another_file():
     before = content()
     choose("peck")
     assert bpy.ops.ortho.same_choices(filepath=first) == {'FINISHED'}
-    assert chosen_analyses(bpy.context.scene) == ["bolton", "little"]
+    assert chosen_analyses(bpy.context.scene) == ["bolton", "little", "canine_retraction"]
+    # the choices inside an analysis too: methods, canine point
+    assert all_choices(bpy.context.scene) == wanted
+    assert wanted["canine_retraction"]["methods"] == ("rugae_line", "canine_to_molar", "rotation", "tipping")
+    assert wanted["canine_retraction"]["canine_point"] == "both"
     assert content() == before                             # nothing came along
     assert bpy.ops.ortho.same_choices(filepath=older) == {'FINISHED'}
-    assert chosen_analyses(bpy.context.scene) == choice_names()
+    assert chosen_analyses(bpy.context.scene) == names_at_first()
 
     choose("peck")
     broken = os.path.join(folder, "broken.blend")
@@ -366,7 +374,8 @@ def test_same_choices_as_another_file():
 def test_every_point_an_analysis_needs_can_be_waiting():
     scene(*choice_names())
     contacts = {n for n in points_for(choice_names()) if ".contact." in n}
-    assert names_waiting() == set(points_for(choice_names())) - contacts - set(ALIGN)
+    needed = points_for(choice_names(), all_choices(bpy.context.scene))
+    assert names_waiting() == set(needed) - contacts - set(ALIGN)
 
 
 run_tests(globals())

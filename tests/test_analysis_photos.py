@@ -8,7 +8,7 @@ Run from the repo root (Linux):  python -m pytest tests/test_analysis_photos.py
 import pytest
 
 from core import analysis_photos as ap
-from core.analyses import ANALYSES
+from core.analyses import ANALYSES, WITH_BOX
 from core.overlay import overlay_lines
 from test_measurements import DictSource
 from test_overlay import RandomSource
@@ -28,7 +28,8 @@ def test_every_analysis_has_a_photo():
 
 def test_file_names_are_unique_and_camera_views_known():
     assert len(set(filenames(ap.PHOTOS))) == len(ap.PHOTOS) == 21
-    assert {photo.view for photo in ap.PHOTOS} == set(ap.VIEWS)
+    compared = {view for module in WITH_BOX for view in module.COMPARE.views}
+    assert {photo.view for photo in ap.PHOTOS} | compared == set(ap.VIEWS)
 
 
 def test_photos_that_were_asked_for():

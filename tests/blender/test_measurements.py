@@ -14,7 +14,7 @@ import bpy  # noqa: E402  (bpy first: with the PyPI bpy module, bmesh/mathutils 
 
 import tempfile
 
-from blender_harness import empty_scene, load_new, run_tests
+from blender_harness import empty_scene, load_new, pdf_text, run_tests
 from blender_scenes import add_cube, add_landmarks
 
 load_new()
@@ -181,8 +181,8 @@ def test_report_has_provenance():
     assert list(meta) == ["units", "exported", "blend_file", "blend_path", "toolkit_version",
                           "blender_version", "alignment", "units_warnings", "analyses",
                           "landmarks_used"]
-    from ortho_study_model.core.analysis_points import choice_names
-    assert meta["analyses"] == choice_names()        # v0.13.0: all ticked by default
+    from ortho_study_model.core.analysis_points import names_at_first
+    assert meta["analyses"] == names_at_first()      # v0.13.0: all ticked by default
     assert meta["units"] == "mm" and meta["blend_file"] is None
     assert meta["blend_path"] is None                # unsaved file
     assert meta["toolkit_version"] == toolkit_version()
@@ -220,16 +220,6 @@ def _save_blend(folder, name="case.blend"):
     return path
 
 
-def pdf_text(path):
-    """The text of a PDF report (its compressed pages unpacked)."""
-    import re
-    import zlib
-    with open(path, "rb") as f:
-        data = f.read()
-    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S)
-    return b"".join(zlib.decompress(s) for s in streams if s[:1] == b"x").decode("latin-1")
-
-
 def test_export_writes_yaml_and_pdf():
     # Every Export writes both: the measurements (YAML) and the analyses (PDF).
     import yaml
@@ -238,7 +228,8 @@ def test_export_writes_yaml_and_pdf():
     folder = tempfile.mkdtemp()
     _save_blend(folder)
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
-    assert sorted(os.listdir(folder)) == ["case.blend", "case_measurements.yaml", "case_report.pdf"]
+    assert sorted(os.listdir(folder)) == ["case.blend", "case_measurements.csv", "case_measurements.yaml",
+                                         "case_report.pdf"]
     results = run_all(yaml.safe_load(open(os.path.join(folder, "case_measurements.yaml"))))
     assert len(results.done) == len(ANALYSES), results.skipped_text()
     text = pdf_text(os.path.join(folder, "case_report.pdf"))
@@ -251,7 +242,7 @@ def test_yaml_goes_to_the_output_folder():
     _save_blend(folder)
     bpy.context.scene.dental_export_settings.output_path = other
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
-    assert os.listdir(other) == ["case_measurements.yaml"]
+    assert sorted(os.listdir(other)) == ["case_measurements.csv", "case_measurements.yaml"]
     assert sorted(os.listdir(folder)) == ["case.blend", "case_report.pdf"]
 
 
@@ -264,8 +255,8 @@ def test_files_in_one_folder_keep_their_own_reports():
         _save_blend(folder, name + ".blend")
         assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
     assert sorted(os.listdir(folder)) == [
-        "T0.blend", "T0_measurements.yaml", "T0_report.pdf",
-        "T1.blend", "T1_measurements.yaml", "T1_report.pdf"]
+        "T0.blend", "T0_measurements.csv", "T0_measurements.yaml", "T0_report.pdf",
+        "T1.blend", "T1_measurements.csv", "T1_measurements.yaml", "T1_report.pdf"]
     for name in ("T0", "T1"):
         with open(os.path.join(folder, name + "_measurements.yaml")) as f:
             assert yaml.safe_load(f)["meta"]["blend_file"] == name + ".blend"
@@ -304,7 +295,8 @@ def test_panel_lists_the_files_of_the_last_export():
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
     files = last_export(bpy.context)
     assert files == [os.path.join(folder, "case_report.pdf"),
-                     os.path.join(yaml_folder, "case_measurements.yaml")]
+                     os.path.join(yaml_folder, "case_measurements.yaml"),
+                     os.path.join(yaml_folder, "case_measurements.csv")]
     assert all(os.path.isfile(f) for f in files)
     _save_blend(folder, "other.blend")             # another file: nothing shown
     assert last_export(bpy.context) == []

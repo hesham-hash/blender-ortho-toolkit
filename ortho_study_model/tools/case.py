@@ -1,36 +1,40 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Case (v0.10.0): show several stages of one patient (T0, T1, aligner
-steps...) together, superimpose them on the palatal rugae, and report how
-each tooth moved.
+steps...) together, superimpose them on the palatal rugae, and compare them.
 
 Use it in a separate "case" .blend file. Each stage stays its own normal
 .blend file; Link Stage links it in (it is not copied), so the landmarks of
 the teeth are edited in the stage file. The points of the superimposition and
 of the reference plane are placed here, on each model. See docs/case.md.
 
-The panel shows only the steps that are left for the chosen pair of stages:
-steps_left().
+What can be compared is read from the stage files: the analyses ticked there,
+with their choices (blender/case_comparisons.py). The panel names what is
+missing and in which file, and shows only the steps that are left for the
+chosen pair of stages: steps_left(). A comparison of values, such as a width,
+needs no superimposition, so nothing is asked for it.
 """
 import os
 
 import bpy
 
-from ..core.canine_points import PALATAL_POINTS
+from ..core import compare, study
+from ..core.analysis_choices import words as choice_words
+from ..core.analysis_points import MODULES
+from ..core.comparison_photos import TIMEPOINT_COLORS
 from ..core.settings import SettingsError
-from ..core.superimposition_points import DESCRIPTIONS, points_needed
+from ..core.superimposition_points import DESCRIPTIONS, PALATAL_POINTS, points_needed
 from ..core.measurements import rounded
-from ..core.model import canine_movement as canine
-from ..core.model.analysis import copied_points, movement_report
+from ..core.model.analysis import copied_points
 from ..core.paths import name_only, yaml_file_in
 from ..core.version import toolkit_version
-from ..blender import case_points, case_stages
+from ..blender import case_comparisons, case_points, case_stages
 from ..blender.log import logged, report
 from ..blender.preferences import SAVE_FIRST, blend_file_meta, record_full_path, unsaved_relative
 from ..blender.placed_points import confirm, is_placed
 from ..blender.snapping import snap_to_face_once
 from ..blender.ui import ORDER, TAB
-from .canine_movement import chosen, ticked_palatal_points
+from .landmark_setup import NAMES_SHOWN, draw_current_point, draw_keys, draw_not_placed
 
 # Blender needs the strings of dynamic enum items to stay alive.
 _stage_items = []
@@ -45,13 +49,19 @@ def stage_items(self, context):
     return _stage_items
 
 
+def ticked_palatal_points(scene):
+    """Names of the points ticked for the superimposition, in a fixed order."""
+    ticked = scene.ortho_case.palatal_points
+    return [name for name in PALATAL_POINTS if name in ticked]
+
+
 def default_report_path():
     name = bpy.path.display_name_from_filepath(bpy.data.filepath) if bpy.data.filepath else "case"
-    return f"//{name}_movement.yaml"
+    return f"//{name}_comparison.yaml"
 
 
-def movement_report_path(scene):
-    """The Output Folder + <case>_movement.yaml; empty = next to the case file.
+def comparison_path(scene):
+    """The Output Folder + <case>_comparison.yaml; empty = next to the case file.
     v0.12.1: a saved value ending in .yaml is used as it is."""
     path = scene.ortho_case.output_path
     if not path:
@@ -111,8 +121,8 @@ def what_to_do(label, problem):
 
 
 class ORTHO_OT_UpdateStages(bpy.types.Operator):
-    """Bring in what changed in the stage files since they were linked, also new and deleted points. \
-Save the stage files first. The superimposition is kept"""
+    """Bring in what changed in the stage files since they were linked: points, models, and the \
+analyses ticked there. Save the stage files first. The superimposition is kept"""
     bl_idname = "ortho.update_stages"
     bl_label = "Update Stages"
     bl_options = {'REGISTER', 'UNDO'}
@@ -174,14 +184,22 @@ def superimposition_points(scene, label):
 
 
 def reference_points(scene, label):
-    """Names of the points the ticked canine movement methods need on this
-    stage for the reference plane (and for the rugae line)."""
-    try:
-        choice, _ = chosen(scene)
-    except SettingsError:               # shown in the Canine Movement box
-        return []
-    first = label == next(iter(case_stages.stage_instances()))
-    return [name for name in canine.points_needed(choice, first) if name in DESCRIPTIONS]
+    """Names of the points the ticked comparisons need on this stage for their
+    reference: what case_points() of the analysis files asks for."""
+    return case_comparisons.points_in_case(case_comparisons.ticked(scene), label)
+
+
+def needs_superimposition(scene):
+    """Labels of the ticked comparisons that need the superimposition."""
+    labels = dict(case_comparisons.names_and_labels())
+    return [labels[name] for name in case_comparisons.ticked(scene)
+            if case_comparisons.needs_superimposition(name)]
+
+
+def wants_superimposition(scene):
+    """True if a ticked comparison or the pictures need it, or the user asked for it."""
+    s = scene.ortho_case
+    return bool(s.superimpose_anyway or s.plain_views or needs_superimposition(scene))
 
 
 def lacking(label, names):
@@ -190,12 +208,26 @@ def lacking(label, names):
 
 
 def steps_left(scene, read_shape=False):
-    """What is left to do for the chosen pair of stages, in order: a list of
-    (step, stage, point names). The steps: LINK, CHOOSE, POINTS, SUPERIMPOSE,
-    CHECK, REFERENCE."""
+    """What is left to do, in order: a list of (step, stage, point names). The
+    steps: LINK, CHOOSE, POINTS, SUPERIMPOSE, CHECK, NEXT, REFERENCE. Those of
+    the superimposition are only there when a ticked comparison needs it, or
+    when the user wants to superimpose anyway."""
     s, instances = scene.ortho_case, case_stages.stage_instances()
     if len(instances) < 2:
         return [("LINK", "", [])]
+    steps = []
+    if wants_superimposition(scene):
+        steps += superimposition_steps(scene, instances, read_shape)
+    for label in instances:
+        names = lacking(label, reference_points(scene, label))
+        if names:
+            steps.append(("REFERENCE", label, names))
+    return steps
+
+
+def superimposition_steps(scene, instances, read_shape):
+    """The steps for the chosen pair, then the other stages, one by one."""
+    s = scene.ortho_case
     if s.fixed_stage == s.moving_stage:
         return [("CHOOSE", "", [])]
     steps, moving = [], instances[s.moving_stage]
@@ -213,10 +245,9 @@ def steps_left(scene, read_shape=False):
         steps += [("SUPERIMPOSE", s.moving_stage, []), ("CHECK", s.moving_stage, [])]
     elif problem or not moving.get("ortho_fit_checked"):
         steps.append(("CHECK", s.moving_stage, []))
-    for label in instances:
-        names = lacking(label, reference_points(scene, label))
-        if names:
-            steps.append(("REFERENCE", label, names))
+    if s.rugae_area != 'NONE' and s.fixed_stage == next(iter(instances)):
+        steps += [("NEXT", label, []) for label in case_comparisons.not_superimposed()
+                  if label != s.moving_stage]
     return steps
 
 
@@ -226,6 +257,7 @@ STEP_WORDS = {
     "POINTS": "{label}: place the points to superimpose",
     "SUPERIMPOSE": "Superimpose {label}",
     "CHECK": "{label}: check the fit by eye",
+    "NEXT": "Superimpose {label} too",
     "REFERENCE": "{label}: place the reference points",
 }
 
@@ -302,6 +334,16 @@ def step(context, label, direction, waiting_only=False):
     select_point(context, label, name)
 
 
+def stage_of_the_step(scene):
+    """The stage whose points the user is placing, for the keys: that of the
+    first step that is left, or else that of the current point."""
+    steps = steps_left(scene)
+    if steps and steps[0][0] in ("POINTS", "REFERENCE"):
+        return steps[0][1]
+    current = bpy.data.objects.get(scene.ortho_case.current_point)
+    return case_comparisons.is_case_point(current)
+
+
 class ORTHO_OT_CasePointStep(bpy.types.Operator):
     """Select the previous / next point of this stage, and show only this stage, so that the point \
 snaps to the right model. The view does not move"""
@@ -309,40 +351,43 @@ snaps to the right model. The view does not move"""
     bl_label = "Next Point"
     bl_options = {'REGISTER', 'UNDO'}
 
-    label: bpy.props.StringProperty()
+    label: bpy.props.StringProperty(options={'SKIP_SAVE'})
     direction: bpy.props.IntProperty(default=1)
+    only_not_placed: bpy.props.BoolProperty(
+        name="Only Not Placed", default=False, options={'SKIP_SAVE'},
+        description="Pass over the points that are already placed")
 
     @logged
     def execute(self, context):
-        if self.label not in case_stages.stage_instances() or not walk(self.label):
-            report(self, {'WARNING'}, "No points yet: press Add Points.")
+        label = self.label or stage_of_the_step(context.scene)
+        if label not in case_stages.stage_instances() or not walk(label):
+            report(self, {'WARNING'}, "No points yet in this case file: press Add Points.")
             return {'CANCELLED'}
         snap_to_face_once(context.scene)
-        step(context, self.label, self.direction)
+        step(context, label, self.direction, self.only_not_placed)
         return {'FINISHED'}
 
 
 class ORTHO_OT_ConfirmCasePoint(bpy.types.Operator):
-    """The selected point is already right where it was suggested. Goes on to the next one"""
+    """The selected point is already right where the plugin suggested it: count it as placed, \
+and go to the next point that is not placed yet (Shift+Enter)"""
     bl_idname = "ortho.confirm_case_point"
-    bl_label = "Already Right"
+    bl_label = "Confirm and Next"
     bl_options = {'REGISTER', 'UNDO'}
 
-    label: bpy.props.StringProperty()
+    label: bpy.props.StringProperty(options={'SKIP_SAVE'})
 
     @logged
     def execute(self, context):
         obj = context.active_object
-        points = {}
-        if self.label in case_stages.stage_instances():
-            points = case_points.points_of(case_stages.stage_instances()[self.label])
-        if obj is None or obj not in points.values():
-            report(self, {'WARNING'}, f"Select a point of {self.label} first (Previous / Next).")
+        label = case_comparisons.is_case_point(obj)
+        if not label or (self.label and label != self.label):
+            report(self, {'WARNING'}, f"Select a point of {self.label or 'a stage'} first (Previous / Next).")
             return {'CANCELLED'}
         confirm(obj)
         context.scene.ortho_case.current_point = obj.name
         report(self, {'INFO'}, f"{obj.name}: placed.")
-        step(context, self.label, 1, waiting_only=True)
+        step(context, label, 1, waiting_only=True)
         return {'FINISHED'}
 
 
@@ -410,7 +455,7 @@ class ORTHO_OT_SuperimposeStages(bpy.types.Operator):
 
 # Two colours that stay apart for colour-blind users too. Blender shows a linked
 # stage in the colour of its empty, so the stage files are not touched.
-FIT_COLORS = {"fixed": (0.10, 0.35, 0.75, 1.0), "moving": (1.0, 0.45, 0.05, 1.0)}
+FIT_COLORS = {"fixed": TIMEPOINT_COLORS[0], "moving": TIMEPOINT_COLORS[1]}
 
 
 class ORTHO_OT_ShowFit(bpy.types.Operator):
@@ -472,106 +517,173 @@ def stage_file_text(path):
     return path if record_full_path() else name_only(path)
 
 
-def reasons_not_to_measure():
+def reasons_not_to_measure(names):
     """Sentences, for the stages whose numbers would be wrong: a model was
     aligned or trimmed after it was superimposed, or after its points were
-    placed in this file."""
+    placed in this file. names: what is compared; values of each model do not
+    depend on the superimposition."""
     case_stages.refresh_stages()
+    superimposed = any(case_comparisons.needs_superimposition(name) for name in names)
     reasons = []
     for label in case_stages.stage_instances():
-        problem = case_stages.fit_problem(label)
+        problem = case_stages.fit_problem(label) if superimposed else None
         if problem:
             reasons.append(what_to_do(label, problem))
-        elif case_stages.points_left_behind(label):
+        elif (case_comparisons.points_in_case(names, label) or superimposed) \
+                and case_stages.points_left_behind(label):
             reasons.append(f"{label}: it was aligned again after its points were placed in this file. "
                            "Press Update Stages.")
     return reasons
 
 
-class ORTHO_OT_ExportMovement(bpy.types.Operator):
-    """Write how each tooth moved from the first stage to every later stage (YAML)"""
-    bl_idname = "ortho.export_movement"
-    bl_label = "Export Tooth Movement"
+def take_care(names):
+    """(what the reader has to know about the numbers, {stage: copied points}).
+    Only about the points these comparisons use."""
+    instances, wanted = case_stages.stage_instances(), case_comparisons.every_point(names)
+    labels, notes = list(instances), []
+    superimposed = any(case_comparisons.needs_superimposition(name) for name in names)
+    # A copied point is also wrong when only the superimposition uses it.
+    looked_at = wanted | set(DESCRIPTIONS) if superimposed else wanted
+    places = {label: case_stages.landmark_places(label) for label in labels}
+    copied = {}
+    for label in labels[1:]:
+        copied[label] = [name for name in copied_points(places[labels[0]], places[label])
+                         if name in looked_at]
+        if copied[label]:
+            notes.append(f"{label}: {len(copied[label])} point(s) are exact copies of {labels[0]}'s: "
+                         f"{few(copied[label])}. If {label}'s file began as a copy, place them again on "
+                         "its own model.")
+    if superimposed:
+        missing = [label for label in labels[1:] if "ortho_superimposed_on" not in instances[label]]
+        if missing:
+            notes.append("Not superimposed yet: " + ", ".join(missing) + ". "
+                         "Movement is then measured in each file's own position.")
+    for name in names:
+        source, others = case_comparisons.choices_of(name)[1:] if name in MODULES else ("", [])
+        if others:
+            notes.append(f"{MODULES[name].LABEL}: {', '.join(others)} has other choices than {source}. "
+                         f"Those of {source} are used.")
+    for label in labels:
+        waiting = [name for name in case_stages.not_placed(label) if name in wanted]
+        if waiting:
+            notes.append(f"{label}: {len(waiting)} point(s) not placed yet, so not measured: {few(waiting)}.")
+        added, deleted = case_stages.not_up_to_date(label)
+        if added or deleted:
+            notes.append(f"{label} is not up to date: {few(added + deleted)}. Press Update Stages and "
+                         "export again.")
+        elif case_stages.choices_changed(label):
+            notes.append(f"{label} is not up to date: other analyses or choices are ticked in its file "
+                         "now. Press Update Stages and export again.")
+        if not case_stages.stage_is_aligned(label):
+            notes.append(f"{label} is not aligned in its own file, or it can't be checked: values and "
+                         "directions assume an aligned file.")
+    return notes, copied
+
+
+def stages_meta(copied):
+    """The report lines about each stage."""
+    meta = {}
+    for label, inst in case_stages.stage_instances().items():
+        meta[label] = {
+            "file": stage_file_text(inst["ortho_stage_file"]),
+            "superimposed_on": inst.get("ortho_superimposed_on"),
+            "superimposition_rms_mm": inst.get("ortho_superimposition_rms_mm"),
+            "superimposition_area": inst.get("ortho_superimposition_area"),
+        }
+        if "ortho_superimposition_points" in inst:
+            meta[label]["superimposition_points"] = inst["ortho_superimposition_points"]
+        if copied.get(label):
+            meta[label]["copied_points"] = copied[label]
+    return meta
+
+
+def timepoint_lines(stages):
+    """One line about each stage, for the PDF."""
+    lines = []
+    for label, stage in stages.items():
+        line = f"{label}: {stage['file']}"
+        if stage["superimposed_on"]:
+            area = {"POINTS": "points", "MANUAL": "manual area"}.get(
+                stage["superimposition_area"], f"area {stage['superimposition_area']}")
+            line += (f", superimposed on {stage['superimposed_on']} ({area}, RMS "
+                     f"{stage['superimposition_rms_mm']:.3f} mm)")
+        lines.append(line)
+    return lines
+
+
+class ORTHO_OT_ExportComparison(bpy.types.Operator):
+    """Write what is ticked above: a report (YAML and PDF) and a table (CSV) with the values at each \
+timepoint and the changes from the first one"""
+    bl_idname = "ortho.export_comparison"
+    bl_label = "Export Comparison"
     bl_options = {'REGISTER'}
 
     @logged
     def execute(self, context):
-        from ..core.report import write_yaml       # PyYAML only needed here
-        if unsaved_relative(movement_report_path(context.scene)):
+        from ..core.compare_pdf import write_pdf   # PyYAML and fpdf2 only needed here
+        from ..core.report import write_yaml
+        path = comparison_path(context.scene)
+        if unsaved_relative(path):
             report(self, {'ERROR'}, SAVE_FIRST)
             return {'CANCELLED'}
-        choice, _ = chosen(context.scene)
-        refused = reasons_not_to_measure()
+        labels, names = list(case_stages.stage_instances()), case_comparisons.ticked(context.scene)
+        if len(labels) < 2:
+            report(self, {'ERROR'}, "Link two timepoints or more first.")
+            return {'CANCELLED'}
+        if not names:
+            report(self, {'ERROR'}, "Nothing is ticked: tick what to compare first.")
+            return {'CANCELLED'}
+        refused = reasons_not_to_measure(names)
         if refused:
             report(self, {'ERROR'}, "Nothing exported. " + " ".join(refused))
             return {'CANCELLED'}
-        not_measured = []
-        filepath = bpy.path.abspath(movement_report_path(context.scene))
+        filepath = bpy.path.abspath(path)
+        stem = os.path.splitext(filepath)[0]
         try:
-            case, reads = case_stages.read_case(bpy.path.display_name_from_filepath(bpy.data.filepath))
-            data, errors = movement_report(case)
-            instances = case_stages.stage_instances()
+            comparisons, movement, planes = case_comparisons.run(names)
+            notes, copied = take_care(names)
+            stages = stages_meta(copied)
             meta = {
                 **blend_file_meta(),
                 "toolkit_version": toolkit_version(),
                 "blender_version": bpy.app.version_string,
-                "stages": {
-                    label: {
-                        "file": stage_file_text(inst["ortho_stage_file"]),
-                        "superimposed_on": inst.get("ortho_superimposed_on"),
-                        "superimposition_rms_mm": inst.get("ortho_superimposition_rms_mm"),
-                        "superimposition_area": inst.get("ortho_superimposition_area"),
-                    } for label, inst in instances.items()
-                },
-                "not_measured": errors,
+                "stages": stages,
             }
-            for label, inst in instances.items():
-                if "ortho_superimposition_points" in inst:
-                    meta["stages"][label]["superimposition_points"] = inst["ortho_superimposition_points"]
-            labels = list(instances)
-            places = {label: case_stages.landmark_places(label) for label in labels}
-            copied = {label: copied_points(places[labels[0]], places[label]) for label in labels[1:]}
-            for label, names in copied.items():
-                if names:
-                    meta["stages"][label]["copied_points"] = names
-            if choice.methods:
-                stages, planes = case_stages.read_canine_stages()
-                data["canine_movement"] = {"occlusal_plane_from": planes, **canine.report(stages, choice)}
-                not_measured = data["canine_movement"]["not_measured"]
-            write_yaml(rounded({"meta": meta, **data}), filepath)
+            if planes:
+                meta["occlusal_plane_from"] = planes
+            if notes:
+                meta["take_care"] = notes
+            data = {"meta": meta, "comparisons": {c.name: compare.report_part(c) for c in comparisons},
+                    **movement}
+            write_yaml(rounded(data), filepath)
+            study.write_table(stem + ".csv", study.DATA_COLUMNS, study.patient_rows(
+                bpy.data.filepath, compare.table_values(comparisons, labels),
+                [toolkit_version(), bpy.app.version_string]))
+            write_pdf(stem + ".pdf", comparisons, labels, timepoint_lines(stages), notes,
+                      case_name=os.path.basename(bpy.data.filepath) or None, version=toolkit_version())
         except Exception as e:
             report(self, {'ERROR'}, f"Export failed: {e}")
             return {'CANCELLED'}
-        not_superimposed = [l for l, i in list(instances.items())[1:]
-                            if "ortho_superimposed_on" not in i]
-        if not_superimposed:
-            report(self, {'WARNING'}, "Not superimposed yet: " + ", ".join(not_superimposed)
-                   + ". Movement is then measured in each file's own position.")
-        if errors:
-            report(self, {'WARNING'}, f"{len(errors)} tooth/teeth not measured: "
-                   + "; ".join(errors[:5]) + (" ..." if len(errors) > 5 else ""))
-        if not_measured:
-            report(self, {'WARNING'}, f"Canine movement: {len(not_measured)} value(s) not measured: "
-                   + "; ".join(not_measured[:5]) + (" ..." if len(not_measured) > 5 else ""))
-        if not choice.methods:
-            report(self, {'WARNING'}, "No canine movement in the report: no method is ticked in this "
-                   "case file (ticks in the stage files don't count here).")
-        for label, names in copied.items():
-            if names:
-                report(self, {'WARNING'}, f"{label}: {len(names)} point(s) are exact copies of "
-                       f"{labels[0]}'s: {few(names)}. If {label}'s file began as a copy, place them "
-                       "again on its own model.")
-        for label in labels:
-            waiting = case_stages.not_placed(label)
-            if waiting:
-                report(self, {'WARNING'}, f"{label}: {len(waiting)} point(s) not placed yet, so not "
-                       f"measured: {few(waiting)}.")
-            added, deleted = case_stages.not_up_to_date(label)
-            if added or deleted:
-                report(self, {'WARNING'}, f"{label} is not up to date: {few(added + deleted)}. Press "
-                       "Update Stages and export again.")
-        report(self, {'INFO'}, f"Tooth movement exported to {filepath}")
+        for text in notes:
+            report(self, {'WARNING'}, text)
+        for c in comparisons:
+            if c.problems:
+                report(self, {'WARNING'}, f"{c.label}: {len(c.problems)} not measured: "
+                       + "; ".join(c.problems[:5]) + (" ..." if len(c.problems) > 5 else ""))
+        report(self, {'INFO'}, f"Comparison exported to {filepath}, and the same name with .pdf and .csv")
         return {'FINISHED'}
+
+
+# One tick per comparison, saved in the case file. None is ticked at first.
+Comparisons = type("Comparisons", (bpy.types.PropertyGroup,), {
+    "__annotations__": {
+        name: bpy.props.BoolProperty(
+            name=text, default=False,
+            description=(f"Compare {text} between the timepoints" if name in MODULES else
+                         "How each tooth moved, from all points of the tooth that both models have"))
+        for name, text in case_comparisons.names_and_labels()
+    },
+})
 
 
 class CaseSettings(bpy.types.PropertyGroup):
@@ -603,6 +715,14 @@ class CaseSettings(bpy.types.PropertyGroup):
         name="Palatal Points", options={'ENUM_FLAG'},
         description="Points used to superimpose, placed on both stages. Tick at least 3",
         items=[(name, words, name, 1 << i) for i, (name, words) in enumerate(PALATAL_POINTS.items())])
+    superimpose_anyway: bpy.props.BoolProperty(
+        name="Superimpose the Timepoints", default=False,
+        description="Show the steps of the superimposition although nothing that is ticked needs it, "
+                    "for example to make pictures")
+    plain_views: bpy.props.BoolProperty(
+        name="Also the Models without Points", default=False,
+        description="Save Views also makes the five standard views of the superimposed models, each "
+                    "timepoint in its own colour, with nothing drawn on them")
     current_point: bpy.props.StringProperty(name="Current Point", default="")
     colors_before: bpy.props.StringProperty(
         name="Shading Before", default="", options={'HIDDEN'},
@@ -610,7 +730,7 @@ class CaseSettings(bpy.types.PropertyGroup):
     # v0.12.1: a folder (was a file picker that asked for a file name).
     output_path: bpy.props.StringProperty(
         name="Output Folder", subtype='DIR_PATH', default="",
-        description="Folder for the tooth movement YAML file (<case file name>_movement.yaml). "
+        description="Folder for the report and the table (<case file name>_comparison). "
                     "Empty = next to the case file")
 
 
@@ -659,20 +779,95 @@ class VIEW3D_PT_OrthoCase(bpy.types.Panel):
             problem = problem_words(label)
             if problem:
                 box.label(text=problem, icon='ERROR')
-        layout.separator()
-        layout.prop(s, "fixed_stage")
-        layout.prop(s, "moving_stage")
-        layout.prop(s, "rugae_area")
-        if s.rugae_area in ('A', 'B', 'MANUAL'):
-            layout.prop(s, "start_from_points")
-        if s.rugae_area == 'POINTS' or (s.start_from_points and s.rugae_area != 'NONE'):
-            layout.column(align=True).prop(s, "palatal_points")
+        if len(stages) > 1:
+            draw_comparisons(layout, context.scene)
+            draw_superimposition(layout, context.scene)
         draw_steps(layout, context.scene)
+        if len(stages) < 2:
+            return
         layout.separator()
         layout.prop(s, "output_path")
-        layout.label(text="Using: " + movement_report_path(context.scene),
+        layout.label(text="Using: " + comparison_path(context.scene),
                      icon='PREFERENCES' if not s.output_path else 'FILE')
-        layout.operator("ortho.export_movement", icon='EXPORT')
+        layout.operator("ortho.export_comparison", icon='EXPORT')
+        layout.prop(s, "plain_views")
+        layout.operator("ortho.save_comparison_views", icon='RENDER_STILL')
+
+
+def draw_comparisons(layout, scene):
+    """What can be compared, and for a ticked one what is missing and where."""
+    box = layout.box()
+    box.label(text="Compare", icon='CHECKBOX_HLT')
+    unread = case_comparisons.not_read()
+    if unread:
+        box.label(text=f"{', '.join(unread)}: press Update Stages to read the ticked analyses", icon='ERROR')
+    try:
+        states = {label: case_stages.point_states(label) for label in case_stages.stage_instances()}
+        labels = dict(case_comparisons.names_and_labels())
+        for name in case_comparisons.listed():
+            missing = case_comparisons.lacking(name, states)
+            row = box.row()
+            row.prop(scene.ortho_comparisons, name, text=labels[name])
+            row.label(text="", icon='ERROR' if missing.any() else 'CHECKMARK')
+            if getattr(scene.ortho_comparisons, name):
+                draw_choices(box, name)
+                draw_lacking(box, missing)
+    except SettingsError as e:
+        box.label(text=str(e), icon='ERROR')
+    box.label(text="More: tick an analysis in the timepoint files")
+
+
+def draw_choices(layout, name):
+    """What was chosen inside the analysis, in the timepoint files."""
+    if name not in MODULES or not MODULES[name].OPTIONS:
+        return
+    choices, source, others = case_comparisons.choices_of(name)
+    column = layout.column(align=True)
+    if source:
+        for label, chosen in choice_words(MODULES[name], choices):
+            column.label(text=f"{label.split(' (')[0]}: {chosen}")
+    if others:
+        column.label(text=f"{', '.join(others)} has other choices; {source}'s are used", icon='ERROR')
+
+
+def draw_lacking(layout, missing):
+    """What is missing, by file, one name to a line: long names are cut off."""
+    column = layout.column(align=True)
+    if missing.nothing_chosen:
+        column.label(text=f"Nothing chosen in {missing.nothing_chosen}: choose it in a "
+                          "timepoint file", icon='ERROR')
+    for label, absent, waiting in missing.in_file:
+        for names, what in ((absent, "missing"), (waiting, "not placed yet")):
+            if names:
+                column.label(text=f"In {label}'s own file, {len(names)} {what}:", icon='ERROR')
+                for name in names[:NAMES_SHOWN]:
+                    column.label(text="    " + name)
+                if len(names) > NAMES_SHOWN:
+                    column.label(text=f"    ... and {len(names) - NAMES_SHOWN} more")
+    if missing.in_file:
+        column.label(text="Place and save them there, then Update Stages")
+    if missing.here or missing.not_superimposed:
+        column.label(text="In this file: see the steps below", icon='INFO')
+
+
+def draw_superimposition(layout, scene):
+    """The choices of the superimposition: only when they are needed."""
+    s, needed = scene.ortho_case, needs_superimposition(scene)
+    if needed:
+        layout.label(text="Superimposition, needed for:")
+        for name in needed:
+            layout.label(text="    " + name)
+    else:
+        layout.prop(s, "superimpose_anyway")
+        if not wants_superimposition(scene):
+            return
+    layout.prop(s, "fixed_stage")
+    layout.prop(s, "moving_stage")
+    layout.prop(s, "rugae_area")
+    if s.rugae_area in ('A', 'B', 'MANUAL'):
+        layout.prop(s, "start_from_points")
+    if s.rugae_area == 'POINTS' or (s.start_from_points and s.rugae_area != 'NONE'):
+        layout.column(align=True).prop(s, "palatal_points")
 
 
 def problem_words(label):
@@ -697,12 +892,15 @@ def draw_steps(layout, scene):
     except ValueError as e:
         layout.label(text=str(e), icon='ERROR')
         return
+    superimposing = len(case_stages.stage_instances()) > 1 and wants_superimposition(scene)
+    if not steps and not superimposing:
+        return
     box = layout.box()
     for number, (kind, label, names) in enumerate(steps, start=1):
-        words = STEP_WORDS[kind].format(label=label)
+        text = STEP_WORDS[kind].format(label=label)
         if kind == "SUPERIMPOSE" and s.rugae_area == 'NONE':
-            words = f"Put {label} back where its own file has it"
-        box.label(text=f"{number}. {words}")
+            text = f"Put {label} back where its own file has it"
+        box.label(text=f"{number}. {text}")
         if number > 1:
             continue
         if kind in ("POINTS", "REFERENCE"):
@@ -713,6 +911,8 @@ def draw_steps(layout, scene):
             box.operator("ortho.show_fit", icon='MOD_BOOLEAN', depress=bool(s.colors_before))
             box.operator("ortho.confirm_fit", icon='CHECKMARK')
             box.operator("ortho.superimpose_stages", text="Superimpose Again", icon='MOD_SHRINKWRAP')
+        elif kind == "NEXT":
+            box.label(text=f"Choose {label} as Moving, above")
     if not steps:
         box.label(text=f"{s.moving_stage} on {s.fixed_stage}: checked"
                   if s.rugae_area != 'NONE' else "Nothing left to do here", icon='CHECKMARK')
@@ -730,10 +930,11 @@ def draw_points(layout, scene, label, names, reference):
         op = layout.operator("ortho.add_case_points", icon='EMPTY_AXIS')
         op.label, op.reference = label, reference
         return
-    layout.label(text=f"{len(names)} not placed yet", icon='INFO')
     draw_walk(layout, scene.ortho_case, label)
     layout.label(text="Move it: G, then hold Ctrl to snap")
-    layout.operator("ortho.confirm_case_point", icon='CHECKMARK').label = label
+    confirm_op, next_op = draw_not_placed(layout, names, "ortho.confirm_case_point", "ortho.case_point_step")
+    confirm_op.label = next_op.label = label
+    next_op.direction, next_op.only_not_placed = 1, True
 
 
 def draw_walk(layout, s, label):
@@ -741,15 +942,17 @@ def draw_walk(layout, s, label):
     for direction, text, icon in ((-1, "Previous", 'TRIA_LEFT'), (1, "Next", 'TRIA_RIGHT')):
         op = row.operator("ortho.case_point_step", text=text, icon=icon)
         op.label, op.direction = label, direction
+    draw_keys(layout)
     point = case_points.points_of(case_stages.stage_instances()[label]).get(
         s.current_point[len(label) + 1:])
     if point is not None and s.current_point == point.name:
-        layout.label(text=DESCRIPTIONS[s.current_point[len(label) + 1:]],
-                     icon='CHECKMARK' if is_placed(point) else 'EMPTY_AXIS')
+        draw_current_point(layout, point.name, DESCRIPTIONS[s.current_point[len(label) + 1:]],
+                           not is_placed(point))
 
 
 classes = (
     CaseSettings,
+    Comparisons,
     ORTHO_OT_LinkStage,
     ORTHO_OT_UpdateStages,
     ORTHO_OT_RemoveStage,
@@ -759,7 +962,7 @@ classes = (
     ORTHO_OT_SuperimposeStages,
     ORTHO_OT_ShowFit,
     ORTHO_OT_ConfirmFit,
-    ORTHO_OT_ExportMovement,
+    ORTHO_OT_ExportComparison,
     VIEW3D_PT_OrthoCase,
 )
 
@@ -768,9 +971,11 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.types.Scene.ortho_case = bpy.props.PointerProperty(type=CaseSettings)
+    bpy.types.Scene.ortho_comparisons = bpy.props.PointerProperty(type=Comparisons)
 
 
 def unregister():
+    del bpy.types.Scene.ortho_comparisons
     del bpy.types.Scene.ortho_case
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)

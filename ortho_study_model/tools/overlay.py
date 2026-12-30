@@ -51,6 +51,7 @@ from ..core.overlay import (
     guide_lines,
     label_anchor,
     label_below,
+    label_text,
     overlay_lines,
 )
 
@@ -123,10 +124,6 @@ class DrawSource:
         except Exception:
             _log_draw_error_once()
             raise KeyError(name)
-
-
-def label_text(label, value):
-    return f"{label}: {value:.2f}"
 
 
 def group_prop(key):

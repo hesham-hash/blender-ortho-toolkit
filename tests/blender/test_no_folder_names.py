@@ -72,8 +72,16 @@ def write_every_output():
     scene.dental_format = 'ply'
     assert bpy.ops.dental.export_models() == {'FINISHED'}
 
-    bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=STAGE, label="T1")
-    assert bpy.ops.ortho.export_movement() == {'FINISHED'}
+    for label in ("T1", "T2"):
+        bpy.ops.ortho.link_stage('EXEC_DEFAULT', filepath=STAGE, label=label)
+    assert bpy.ops.ortho.superimpose_stages() == {'FINISHED'}
+    scene = bpy.context.scene
+    scene.ortho_comparisons.every_tooth = True
+    bpy.ops.dental.add_cameras_lights()                 # it sets EEVEE, which needs a graphics card
+    scene.render.engine = 'CYCLES'
+    scene.render.resolution_x, scene.render.resolution_y = 48, 32
+    assert bpy.ops.ortho.export_comparison() == {'FINISHED'}
+    assert bpy.ops.ortho.save_comparison_views() == {'FINISHED'}
     return folder
 
 
@@ -100,14 +108,16 @@ def test_no_output_holds_a_folder_name():
     folder = write_every_output()
     names = sorted(os.listdir(folder))
     print("     ", names)
-    for expected in ("T0_measurements.yaml", "T0_movement.yaml", "T0_report.pdf",
+    for expected in ("T0_measurements.yaml", "T0_measurements.csv", "T0_comparison.yaml",
+                     "T0_comparison.pdf", "T0_comparison.csv", "T0_comparison_views", "T0_report.pdf",
                      "rightside.png", "measurements", "upper.stl", "upper.ply"):
         assert expected in names, expected
     assert os.listdir(os.path.join(folder, "measurements")) == ["curve_of_spee_right.png"]
+    assert "every_tooth_upper.png" in os.listdir(os.path.join(folder, "T0_comparison_views"))
     assert files_with_the_folder_name(folder) == []
     assert bpy.context.scene.render.use_stamp_filename is True     # put back after rendering
     # the file name itself is there, so a report can be traced to its .blend file
-    for name in ("T0_measurements.yaml", "T0_movement.yaml"):
+    for name in ("T0_measurements.yaml", "T0_comparison.yaml"):
         with open(os.path.join(folder, name)) as f:
             meta = yaml.safe_load(f)["meta"]
         assert meta["blend_file"] == "T0.blend" and meta["blend_path"] is None, name
@@ -126,7 +136,7 @@ def test_full_path_with_the_preferences_option():
         preferences.get_preferences = original
     found = files_with_the_folder_name(folder)
     print("     ", found)
-    assert found == ["T0_measurements.yaml", "T0_movement.yaml", "rightside.png"]
+    assert found == ["T0_comparison.pdf", "T0_comparison.yaml", "T0_measurements.yaml", "rightside.png"]
     with open(os.path.join(folder, "T0_measurements.yaml")) as f:
         path = yaml.safe_load(f)["meta"]["blend_path"]
     assert os.path.samefile(path, os.path.join(folder, "T0.blend"))

@@ -7,7 +7,6 @@ import os
 
 import pytest
 
-from core.model.canine_movement import Choice
 from core.settings import SETTINGS, SettingsError, read_settings
 
 ALL = """# my settings
@@ -35,7 +34,8 @@ def test_every_setting(tmp_path):
         "render_folder": "//../renders", "measurements_folder": "/data/reports/",
         "measurements_file": "case.yaml", "full_path_in_reports": True,
         "extra_report": os.path.join(str(tmp_path), "my_report.py"),
-        "canine_movement": Choice(("along_raphe", "rotation"), canine_point="both")}
+        "canine_movement": {"methods": ("along_raphe", "rotation"), "canine_point": "both",
+                            "rugae_line": "same_side", "rotation_points": "contact_points"}}
     assert list(settings) == list(SETTINGS)
 
 
@@ -64,7 +64,7 @@ def test_windows_folders_and_notepad(tmp_path):
     ("render_folder: \"D:\\cases\"", 1, "use 'single quotes'"),       # \c: not YAML
     ("measurements_file: case", 1, "ends in .yaml"),
     ("canine_movement: along_raphe", 1, "canine_movement must have lines below it"),
-    ("canine_movement:\n  methods: [best]", 1, "canine_movement has an unknown method 'best'"),
+    ("canine_movement:\n  methods: [best]", 1, "canine_movement has an unknown value 'best' in methods"),
     ("measurements_file: //x/case.yaml", 1, "without a folder"),
     ("# a\n# b\nfull_path_in_reports: maybe", 3, "must be true or false"),
     ("full_path_in_reports: 1", 1, "must be true or false"),

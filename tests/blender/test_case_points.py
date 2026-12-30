@@ -19,8 +19,8 @@ import bpy  # noqa: E402
 import yaml  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
-from blender_harness import load_new, run_tests  # noqa: E402
-from canine_scenes import STAGES, make_stages, new_case, superimpose_all  # noqa: E402
+from blender_harness import Layout, load_new, run_tests  # noqa: E402
+from canine_scenes import STAGES, by_method, choose, make_stages, new_case, superimpose_all  # noqa: E402
 
 TMP = tempfile.mkdtemp()
 SAVED = make_stages(TMP)                    # stage files as the older version leaves them
@@ -89,24 +89,42 @@ def pair(scene, moving, area, fixed="T0"):
     return s
 
 
+CHOICES = {"canine_point": "cusp_tip", "rugae_line": "same_side", "rotation_points": "contact_points"}
+
+
 def tick(*methods):
-    for name in METHODS:
-        setattr(bpy.context.scene.ortho_canine_movement, name, name in methods)
+    choose(bpy.context.scene, "canine_retraction", methods=methods, **CHOICES)
 
 
 def exported():
-    assert ops("export_movement") == {'FINISHED'}, messages()
-    with open(bpy.path.abspath(f"//{bpy.path.display_name_from_filepath(bpy.data.filepath)}_movement.yaml")) as f:
+    """The report of everything that is ticked, and of the movement of every tooth."""
+    bpy.context.scene.ortho_comparisons.every_tooth = True
+    assert ops("export_comparison") == {'FINISHED'}, messages()
+    with open(bpy.path.abspath(f"//{bpy.path.display_name_from_filepath(bpy.data.filepath)}_comparison.yaml")) as f:
         return yaml.safe_load(f)
+
+
+def canine(data, method, tooth="UR3", at="T0->T1"):
+    """One canine number of a report."""
+    values = by_method(data, dict(CHOICES, methods=(method,)), at)[method][tooth]
+    return values["cusp_tip"]["distance"] if method == "straight_line" else values["change"]
 
 
 def far(a, b):
     return max(abs(a[i][j] - b[i][j]) for i in range(4) for j in range(4))
 
 
+def case_of_all_teeth(paths, name="points"):
+    """A case file where the movement of every tooth is ticked, so that the
+    panel asks for the superimposition."""
+    scene = new_case(TMP, paths, name)
+    scene.ortho_comparisons.every_tooth = True
+    return scene
+
+
 def superimposed_case(area="B", labels=("T0", "T1"), paths=None):
     """A saved case with points placed in it and every later stage superimposed."""
-    scene = new_case(TMP, {label: (paths or BARE)[label] for label in labels}, "points")
+    scene = case_of_all_teeth({label: (paths or BARE)[label] for label in labels})
     for label in labels[1:]:
         pair(scene, label, area)
         assert ops("add_case_points", label=label) == {'FINISHED'}
@@ -136,8 +154,8 @@ def test_same_result_as_with_the_areas_saved_in_the_stage_files():
             assert ops("add_case_points", label=label, reference=True) == {'FINISHED'}
             place(label)
         new = exported()
-        assert new["canine_movement"]["not_measured"] == []
-        assert new["canine_movement"] == old["canine_movement"], area
+        assert new["comparisons"]["canine_retraction"]["not_measured"] == []
+        assert new["comparisons"]["canine_retraction"] == old["comparisons"]["canine_retraction"], area
         for label in STAGES[1:]:
             assert new["meta"]["stages"][label]["superimposition_rms_mm"] == \
                 old["meta"]["stages"][label]["superimposition_rms_mm"]
@@ -171,7 +189,7 @@ def test_points_that_are_still_in_the_stage_files_are_used():
         bpy.ops.wm.save_as_mainfile(filepath=paths[label])
     places = []
     for files in (paths, SAVED):
-        scene = new_case(TMP, {label: files[label] for label in ("T0", "T1")}, "older")
+        scene = case_of_all_teeth({label: files[label] for label in ("T0", "T1")}, "older")
         pair(scene, "T1", "B")
         assert [kind for kind, _, _ in case_tool.steps_left(scene)] == ["SUPERIMPOSE", "CHECK"]
         assert ops("superimpose_stages") == {'FINISHED'}, messages()
@@ -241,10 +259,11 @@ def test_a_point_not_placed_in_a_stage_file_is_missing_here_too():
     tick("straight_line")
     messages()
     data = exported()
-    assert "T0->T1 straight_line UR3: UR3_cusp_tip is missing in T1" in data["canine_movement"]["not_measured"]
-    assert "UL3" in data["canine_movement"]["T0->T1"]["straight_line"]
+    assert "T0->T1 straight_line UR3: UR3_cusp_tip is missing in T1" \
+        in data["comparisons"]["canine_retraction"]["not_measured"]
+    assert canine(data, "straight_line", "UL3") > 0
     text = messages()
-    assert "T1: 2 point(s) not placed yet, so not measured: " in text and "UR3_cusp_tip" in text
+    assert "T1: 1 point(s) not placed yet, so not measured: UR3_cusp_tip" in text
 
 
 # ----------------------------------------------------------------- a stage file changed later
@@ -283,7 +302,7 @@ def trim(base):
 
 def check_refused(words):
     messages()
-    assert ops("export_movement") == {'CANCELLED'}
+    assert ops("export_comparison") == {'CANCELLED'}
     text = messages()
     assert "Nothing exported." in text and words in text, text
 
@@ -293,8 +312,8 @@ def test_a_stage_aligned_again_gives_no_numbers_until_superimposed_again():
         paths, later = changed_copy(label, align_again)
         superimposed_case("B", paths=paths)
         tick("straight_line")
-        before = exported()["canine_movement"]["T0->T1"]
-        report = bpy.path.abspath("//points_movement.yaml")
+        before = exported()
+        report = bpy.path.abspath("//points_comparison.yaml")
         os.remove(report)
         later()
         words = f"T1: {label} was aligned again or moved in its own file. Superimpose it again."
@@ -310,9 +329,10 @@ def test_a_stage_aligned_again_gives_no_numbers_until_superimposed_again():
         steps = case_tool.steps_left(bpy.context.scene)
         assert [kind for kind, _, _ in steps] == ["SUPERIMPOSE", "CHECK"]
         assert ops("superimpose_stages") == {'FINISHED'}, messages()
-        after = exported()["canine_movement"]["T0->T1"]
+        tick("straight_line")                   # Update Stages read the files again
+        after = exported()
         for tooth in ("UR3", "UL3"):
-            a, b = (v["straight_line"][tooth]["cusp_tip"]["distance"] for v in (before, after))
+            a, b = (canine(v, "straight_line", tooth) for v in (before, after))
             assert abs(a - b) <= 0.05, (label, tooth, a, b)
 
 
@@ -399,12 +419,13 @@ def test_reference_points_of_a_stage_aligned_again():
         assert ops("add_case_points", label=label, reference=True) == {'FINISHED'}
         assert set(case_points.points_of(bpy.data.objects[label])) == set(RAPHE)
         place(label)
-    before = exported()["canine_movement"]["T0->T1"]
+    before = exported()
     later()
     check_refused("T0: it was aligned again after its points were placed in this file")
     assert ops("update_stages") == {'FINISHED'}
-    after = exported()["canine_movement"]["T0->T1"]
-    a, b = (v["rotation_own_raphe"]["UR3"]["change"] for v in (before, after))
+    tick("rotation_own_raphe")                  # Update Stages read the files again
+    after = exported()
+    a, b = (canine(v, "rotation_own_raphe") for v in (before, after))
     assert abs(a - b) <= 0.02
 
 
@@ -447,30 +468,6 @@ def test_a_case_from_before_still_exports():
 
 
 # ----------------------------------------------------------------- the steps and the panel
-class Layout:
-    """Checks that every property, button and icon the panel names exists."""
-    ICONS = bpy.types.UILayout.bl_rna.functions["prop"].parameters["icon"].enum_items.keys()
-
-    def __init__(self, shown):
-        self.shown = shown
-
-    def __getattr__(self, name):
-        return lambda *a, **k: Layout(self.shown)
-
-    def prop(self, data, name, icon='NONE', **kwargs):
-        assert name in data.bl_rna.properties and icon in self.ICONS, (name, icon)
-
-    def operator(self, name, text="", icon='NONE', **kwargs):
-        group, op = name.split(".")
-        assert op in dir(getattr(bpy.ops, group)) and icon in self.ICONS, (name, icon)
-        self.shown.append("[" + (text or name) + "]")
-        return SimpleNamespace()
-
-    def label(self, text="", icon='NONE', **kwargs):
-        assert icon in self.ICONS, icon
-        self.shown.append(text)
-
-
 def panel():
     """What the panel shows. Drawing must not change anything: Blender forbids
     it, but only in the window, so here every way to do it is closed."""
@@ -488,7 +485,7 @@ def panel():
 def test_the_panel_shows_the_steps_that_are_left():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     assert "1. Link the stages, one by one" in panel()
-    scene = new_case(TMP, {label: BARE[label] for label in ("T0", "T1")}, "points")
+    scene = case_of_all_teeth({label: BARE[label] for label in ("T0", "T1")})
     s = scene.ortho_case
     assert (s.fixed_stage, s.moving_stage) == ("T0", "T1")           # chosen when T1 was linked
     tick("along_raphe")
@@ -499,7 +496,7 @@ def test_the_panel_shows_the_steps_that_are_left():
     assert "[ortho.add_case_points]" in shown and "[ortho.superimpose_stages]" not in shown
     ops("add_case_points", label="T1")
     assert bpy.data.objects["T0"].hide_viewport                      # only T1 is in the way of T1
-    assert "4 not placed yet" in panel()
+    assert "Not placed yet: 4 (red rings)" in panel()
     place("T1")
     shown = panel()
     assert "1. Superimpose T1" in shown and "[ortho.superimpose_stages]" in shown

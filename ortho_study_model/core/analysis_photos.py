@@ -43,6 +43,8 @@ VIEWS = {
     **{view: CAMERAS[filename] for view, filename in MAIN_VIEW.items()},
     "lower_right": _view("Right", "LowerBase"),
     "lower_left": _view("Left", "LowerBase"),
+    "upper_right": _view("Right", "UpperBase"),
+    "upper_left": _view("Left", "UpperBase"),
     "upper_front": _view("Frontal", "UpperBase"),
     "upper_back": _view("Back", "UpperBase"),
 }
@@ -182,12 +184,12 @@ def drawing(source, photo):
     return result
 
 
-def key_kinds(result):
+def key_kinds(result, known=KINDS):
     """The kinds of line on a photo, each once, in the order of the colour key:
     measured lines first, then the guides."""
     kinds = []
     for kind in [label.kind for label in result.labels] + [kind for kind, _ in result.strokes]:
-        if KINDS[kind][0] and kind not in kinds:
+        if known[kind][0] and kind not in kinds:
             kinds.append(kind)
     return kinds
 

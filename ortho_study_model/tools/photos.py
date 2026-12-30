@@ -106,9 +106,10 @@ def _write_texts(path, texts, size):
     imbuf.write(buffer, filepath=path)
 
 
-def save_photo(scene, camera, picture_path, photo_path, drawing, colors):
+def save_photo(scene, camera, picture_path, photo_path, drawing, colors, looks=KINDS):
     """Draw `drawing` (core/analysis_photos.Drawing) on the picture rendered
-    from `camera` and save it as `photo_path`."""
+    from `camera` and save it as `photo_path`. looks: {kind of line: (name in the
+    colour key, colour, thickness)}."""
     pixels, width, height = _read(picture_path)
     size = overlay_image.sizes_for_height(height)
     line, pad, text_size = size["measured"], size["padding"], round(size["text"] * TEXT_SCALE)
@@ -127,12 +128,12 @@ def save_photo(scene, camera, picture_path, photo_path, drawing, colors):
         if kind in GRID_KINDS:
             continue
         for a, b in segments:
-            overlay_image.draw_segment(pixels, a, b, OUTLINE, line * KINDS[kind][2] + 2)
+            overlay_image.draw_segment(pixels, a, b, OUTLINE, line * looks[kind][2] + 2)
             if kind != "section":       # goes all around the model: text may cover it
-                overlay_image.draw_segment(covered, a, b, (1, 1, 1, 1), line * KINDS[kind][2] + 2)
+                overlay_image.draw_segment(covered, a, b, (1, 1, 1, 1), line * looks[kind][2] + 2)
     for kind, segments in strokes:
         for a, b in segments:
-            overlay_image.draw_segment(pixels, a, b, colors[kind], line * KINDS[kind][2])
+            overlay_image.draw_segment(pixels, a, b, colors[kind], line * looks[kind][2])
     for kind, xy in dots:
         overlay_image.draw_dot(pixels, xy, size["dot"] + 1, OUTLINE)
         overlay_image.draw_dot(pixels, xy, size["dot"], colors[kind])
@@ -143,9 +144,9 @@ def save_photo(scene, camera, picture_path, photo_path, drawing, colors):
     texts = []
 
     # Colour key: a short line in the colour, then what it is
-    kinds = key_kinds(drawing)
+    kinds = key_kinds(drawing, looks)
     row, swatch = text_height + 3 * pad, 6 * pad
-    key_width = max(blf.dimensions(FONT, KINDS[kind][0])[0] for kind in kinds) + swatch + 6 * pad
+    key_width = max(blf.dimensions(FONT, looks[kind][0])[0] for kind in kinds) + swatch + 6 * pad
     key = corner_box((key_width, row * len(kinds) + 2 * pad), covered, 3 * pad)
     overlay_image.draw_rectangle(pixels, *key, LABEL_BACKGROUND)
     for i, kind in enumerate(kinds):
@@ -153,9 +154,9 @@ def save_photo(scene, camera, picture_path, photo_path, drawing, colors):
         middle = y + text_height * 0.4
         ends = (x, middle), (x + swatch, middle)
         if max(colors[kind][:2]) < 0.5:         # a blue grid is hard to see on the dark key
-            overlay_image.draw_segment(pixels, *ends, WHITE, line * KINDS[kind][2] + 4)
-        overlay_image.draw_segment(pixels, *ends, colors[kind], line * KINDS[kind][2])
-        texts.append((x + swatch + 2 * pad, y, KINDS[kind][0], WHITE))
+            overlay_image.draw_segment(pixels, *ends, WHITE, line * looks[kind][2] + 4)
+        overlay_image.draw_segment(pixels, *ends, colors[kind], line * looks[kind][2])
+        texts.append((x + swatch + 2 * pad, y, looks[kind][0], WHITE))
 
     # Values: outside or inside the arch, seen from its middle (the origin of
     # the aligned scene), in the colour of their line

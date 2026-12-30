@@ -3,23 +3,24 @@
 """The points placed in the case file: which ones a superimposition needs on
 which timepoint, what each one marks and where a new one is suggested. No bpy.
 
-The palatal points and their starting places are the ones of
-core/canine_points.py; the lingual grooves (area B) are added here.
+The points of the palate are in core/analyses/shared.py. An analysis file can add
+others (CASE_POINTS), for a reference that does not move.
 """
-from .canine_points import PALATAL_POINTS, starting_places
-from .landmark_setup import default_landmarks
-from .model.canine_movement import RAPHE
+from .analyses import collect
+from .analyses.shared import PALATE_POINTS
+from .arch_form import ArchForm
 from .model.rugae_area import MOLAR_GROOVES, RUGAE_LANDMARKS
 
-# name -> what it marks, in the order to place them. The raphe points are the
-# reference plane, placed once on the first timepoint; the occlusal plane it
-# also needs comes from the Align of that timepoint.
-DESCRIPTIONS = {
-    **PALATAL_POINTS,
-    "UR6_lingual_groove": "Lingual groove, upper right first molar",
-    "UL6_lingual_groove": "Lingual groove, upper left first molar",
-    **dict(zip(RAPHE, ("Mid-palatal raphe, front point", "Mid-palatal raphe, back point"))),
-}
+POINTS = {**PALATE_POINTS, **{p.name: p for p in collect("CASE_POINTS", lambda point: point.name)}}
+
+# name -> what it marks, in the order to place them.
+DESCRIPTIONS = {name: point.text for name, point in POINTS.items()}
+
+# The points the user can tick for a superimposition on points.
+PALATAL_POINTS = {name: DESCRIPTIONS[name] for name in (
+    "rugae.third.right.medial", "rugae.third.left.medial", "rugae.third.right.lateral",
+    "rugae.third.left.lateral", "rugae.first.right.medial", "rugae.first.left.medial",
+    "incisive_papilla")}
 
 
 def area_points(area):
@@ -45,11 +46,5 @@ def points_needed(area, ticked=(), start_from_points=False, moving=True):
 def suggested_places(anterior=None, right_posterior=None, left_posterior=None):
     """{name: (x, y, z)} of every point of DESCRIPTIONS, in the coordinates of
     an aligned file, from its three occlusal plane points (or defaults)."""
-    corners = (anterior, right_posterior, left_posterior)
-    places = starting_places(*corners)
-    known = {name: pos for name, _, _, pos in default_landmarks(*corners)}
-    for name, side in zip(MOLAR_GROOVES, (1, -1)):
-        tooth = name[:3]
-        x, y, z = ((a + b) / 2 for a, b in zip(known[f"{tooth}_mesial"], known[f"{tooth}_distal"]))
-        places[name] = (x - side * 5, y, z + 3)
-    return {name: places[name] for name in DESCRIPTIONS}
+    arch = ArchForm(anterior, right_posterior, left_posterior)
+    return {name: point.place(arch) for name, point in POINTS.items()}

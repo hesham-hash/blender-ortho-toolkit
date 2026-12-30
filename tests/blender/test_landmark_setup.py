@@ -61,7 +61,8 @@ def test_adds_everything_the_measurements_need():
     place_all()
     _, errors = gather_scene_measurements()
     assert errors == [], errors
-    for name, _ in walk_order():
+    from ortho_study_model.core.analysis_points import names_at_first
+    for name, _ in walk_order("MEASURE", names_at_first()):
         assert bpy.data.objects.get(name) is not None, name
 
 
@@ -273,14 +274,16 @@ def point_names():
 
 
 def test_all_analyses_are_ticked_by_default():
-    from ortho_study_model.core.analysis_points import choice_names
+    # those that compare positions ask for a choice, so they are not
+    from ortho_study_model.core.analysis_points import choice_names, names_at_first
     from ortho_study_model.tools.landmark_setup import chosen_analyses
     scene_with_casts()
-    assert chosen_analyses(bpy.context.scene) == choice_names()
+    assert choice_names() == names_at_first() + ["tooth_position", "canine_retraction"]
+    assert chosen_analyses(bpy.context.scene) == names_at_first()
     choose()
     assert chosen_analyses(bpy.context.scene) == []
     bpy.ops.ortho.choose_analyses(tick=True)
-    assert chosen_analyses(bpy.context.scene) == choice_names()
+    assert chosen_analyses(bpy.context.scene) == names_at_first()
 
 
 def test_only_the_chosen_analyses_points_are_added():

@@ -20,7 +20,7 @@ from .tools import (
     landmark_setup,
     overlay,
     case,
-    canine_movement,
+    comparison_views,
     plane,
     render,
     board,
@@ -47,8 +47,8 @@ TOOL_MODULES = (
     measurements,
     landmark_setup,  # Set Up Measurement Points (v0.12.1); sub-panel of measurements
     overlay,    # measurements drawn in the viewport (B4, v0.7.0); sub-panel of measurements
-    case,       # stages linked into a case file, rugae superimposition (v0.10.0)
-    canine_movement,  # canine movement methods; sub-panel of case
+    case,       # stages linked into a case file, superimposed and compared (v0.10.0)
+    comparison_views,  # pictures of the compared stages; button in the case panel
 )
 
 

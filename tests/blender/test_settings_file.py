@@ -111,8 +111,9 @@ def test_export_uses_the_settings_file():
         assert preferences.render_output_dir(bpy.context.scene) == "//../renders"
         assert measurements.last_export(bpy.context) == [
             os.path.join(folder, *parts) for parts in (
-                ("scans", "T0_report.pdf"), ("reports", "case.yaml"), ("reports", "case.yaml.txt"))]
-    assert tree(folder) == ["my/my_report.py", "my/settings.yaml", "reports/case.yaml",
+                ("scans", "T0_report.pdf"), ("reports", "case.yaml"), ("reports", "case.csv"),
+                ("reports", "case.yaml.txt"))]
+    assert tree(folder) == ["my/my_report.py", "my/settings.yaml", "reports/case.csv", "reports/case.yaml",
                             "reports/case.yaml.txt", "scans/T0_report.pdf"]
     with open(os.path.join(folder, "reports", "case.yaml")) as f:
         assert yaml.safe_load(f)["meta"]["blend_path"] == os.path.join(folder, "scans", "T0.blend")

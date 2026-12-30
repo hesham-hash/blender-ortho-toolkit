@@ -5,8 +5,9 @@
 Reads the landmark empties, computes tooth widths, arch widths, arch
 length, overjet/overbite, curve of Spee etc. and writes them to a YAML
 file; calculates the analyses and writes them to a PDF report next to the
-.blend file (v0.13.0). The formulas and the list of measurements live in
-core/measurements.py, the analyses in core/analyses/.
+.blend file (v0.13.0), and the numbers of the ticked analyses to a CSV table
+next to the YAML file (core/study.py). The formulas and the list of
+measurements live in core/measurements.py, the analyses in core/analyses/.
 
 Class names, bl_idname and property names are the same as the old
 measurements.py, so existing .blend files keep their settings.
@@ -15,23 +16,25 @@ import os
 
 import bpy
 
-from ..core.analysis_points import label, missing_points
+from ..core.analysis_points import MODULES, label, missing_points, without_choice
 from ..core.extra_report import ExtraReportError, run_extra_report
 from ..core.landmark_names import old_name
+from ..core.analyses import compares_positions
 from ..core.analyses.pdf import report_pdf_path
+from ..core import study
 from ..core.measurements import gather_measurements, rounded
 from ..core.paths import by_folder, written_files
 from ..core.version import toolkit_version
 from ..blender.preferences import (SAVE_FIRST, blend_file_meta, draw_folder_used, file_settings,
                                    measurements_yaml_path, unsaved_relative)
 from ..blender.alignment import ALIGNED, NOT_ALIGNED, alignment_status
+from ..blender.chosen_analyses import all_choices, chosen_analyses
 from ..blender.placed_points import is_placed
 from ..blender.scene import get_curve_edges, get_world_location
 from ..blender.units import units_warnings
 from ..core.units import unit_settings_problem
 from ..blender.ui import ORDER, TAB
 from ..blender.log import logged, report
-from .landmark_setup import chosen_analyses
 
 # These measurements read X/Y/Z directly, so they are only right in an
 # aligned scene (occlusal plane = XY, +Y anterior, +Z up).
@@ -87,6 +90,11 @@ def scene_provenance(scene):
         # the report shows only these (core.analyses.run_all reads it)
         "analyses": chosen_analyses(scene),
     }
+    choices = all_choices(scene)
+    if choices:                 # only then, for the same reason as below
+        fields["choices"] = {name: {key: list(value) if isinstance(value, tuple) else value
+                                    for key, value in chosen.items()}
+                             for name, chosen in choices.items()}
     waiting = points_to_do(scene)[1]
     if waiting:                 # only then, so a finished case has the same keys as before
         fields["not_placed"] = waiting
@@ -102,21 +110,64 @@ def point_object(name):
 def points_to_do(scene):
     """(missing, not placed yet): names of the points the chosen analyses still
     need. A point not placed yet (blender/placed_points.py) is not measured."""
-    chosen = chosen_analyses(scene)
-    missing = missing_points(chosen, lambda name: point_object(name) is not None)
-    waiting = missing_points(chosen, lambda name: name in missing or is_placed(point_object(name)))
+    chosen, choices = chosen_analyses(scene), all_choices(scene)
+    missing = missing_points(chosen, lambda name: point_object(name) is not None, choices)
+    waiting = missing_points(chosen, lambda name: name in missing or is_placed(point_object(name)),
+                             choices)
     return missing, waiting
+
+
+def for_the_case_file(scene):
+    """The ticked analyses that are not in the report of one model: they compare
+    positions, in the case file."""
+    return [name for name in chosen_analyses(scene) if compares_positions(MODULES[name])]
+
+
+def only_for_the_case_file(scene):
+    """True if every ticked analysis is one of those: no PDF of this model."""
+    return bool(chosen_analyses(scene)) and for_the_case_file(scene) == chosen_analyses(scene)
+
+
+def position_problem(scene, name):
+    """Why an analysis for the case file is not ready, or ""."""
+    choices = all_choices(scene)
+    if without_choice([name], choices):
+        return "nothing chosen in it"
+    lacking = missing_points([name], lambda p: point_object(p) is not None and is_placed(point_object(p)),
+                             choices)
+    return f"missing or not placed yet: {', '.join(lacking[:3])}{' ...' if len(lacking) > 3 else ''}" \
+        if lacking else ""
 
 
 def missing_points_message(scene, limit=8):
     """'3 point(s) missing for the chosen analyses: a, b, c', the same for the
     points not placed yet, or '' (v0.13.0)."""
     missing, waiting = points_to_do(scene)
-    return "; ".join(
+    unchosen = without_choice(chosen_analyses(scene), all_choices(scene))
+    return "; ".join(unchosen + [
         f"{len(names)} point(s) {what}: " + ", ".join(names[:limit])
         + (" ..." if len(names) > limit else "")
         for names, what in ((missing, "missing for the chosen analyses"),
-                            (waiting, "not placed yet (move or confirm them)")) if names)
+                            (waiting, "not placed yet (move or confirm them)")) if names])
+
+
+def table_path(yaml_path):
+    """The CSV table is next to the YAML file, with the same name."""
+    return os.path.splitext(yaml_path)[0] + ".csv"
+
+
+def write_table_of(data, filepath):
+    """Write the table of this file: the measurements the ticked analyses need
+    and the values they give, not rounded. Returns the path, or None when no
+    ticked analysis gives a number."""
+    chosen = [name for name in data["meta"]["analyses"] if name in study.analysis_names()]
+    if not chosen:
+        return None
+    rows = study.study_rows(chosen)
+    values = [("", row, value) for row, value in zip(rows, study.row_values(rows, data))]
+    study.write_table(filepath, study.DATA_COLUMNS, study.patient_rows(
+        bpy.data.filepath, values, [toolkit_version(), bpy.app.version_string]))
+    return filepath
 
 
 def gather_scene_measurements():
@@ -132,9 +183,11 @@ def export_measurements(filepath, pdf_path=None, extra_report=None):
     the values as written in the YAML (rounded). With `extra_report` (a Python
     file of the user, core/extra_report.py), that one is then run on the same
     results.
+    Without an analysis for the report of one model (only analyses that are
+    compared in the case file are ticked), no PDF is written.
     Returns (missing measurement errors, analyses Results or None,
-    {"PDF report" or "extra report": error message}, [files of the extra
-    report]). The YAML is written even if the others fail."""
+    {"PDF report", "table" or "extra report": error message}, [the table and the
+    files of the extra report]). The YAML is written even if the others fail."""
     # Imported here, not at the top, so that if PyYAML is missing only the
     # export fails, not the whole extension (align etc. still load).
     from ..core.report import write_yaml
@@ -147,14 +200,19 @@ def export_measurements(filepath, pdf_path=None, extra_report=None):
     results, failed, extra_files = None, {}, []
     try:
         results = run_all(report)
-        if pdf_path:
+        if pdf_path and not only_for_the_case_file(bpy.context.scene):
             write_pdf(results, pdf_path, case_name=os.path.basename(bpy.data.filepath),
                       version=toolkit_version())
     except Exception as e:                   # noqa: BLE001 (the YAML is still good)
         failed["PDF report"] = str(e)
+    try:
+        table = write_table_of(data, table_path(filepath))
+        extra_files += [os.path.abspath(table)] if table else []
+    except Exception as e:                   # noqa: BLE001 (a table open in Excel is locked)
+        failed["table"] = str(e)
     if extra_report and results is not None:
         try:
-            extra_files = run_extra_report(extra_report, results, filepath, toolkit_version())
+            extra_files += run_extra_report(extra_report, results, filepath, toolkit_version())
         except ExtraReportError as e:
             failed["extra report"] = str(e)
     return errors, results, failed, extra_files
@@ -172,7 +230,7 @@ class OBJECT_OT_ExportDentalMeasurements(bpy.types.Operator):
     bl_idname = "object.export_dental_measurements"
     bl_label = "📏 Export Dental Measurements"
     bl_description = ("Writes the measurements to a YAML file in the Output Folder, and the "
-                      "analyses to a PDF report next to the .blend file")
+                      "analyses to a PDF report next to the .blend file and a CSV table next to the YAML file")
     bl_options = {'REGISTER', 'UNDO'}
 
     @logged
@@ -207,7 +265,12 @@ class OBJECT_OT_ExportDentalMeasurements(bpy.types.Operator):
 
         # v0.12.1: the full path of every file written, in the message and
         # in the panel (with Open Folder). Where the files go is unchanged.
-        written = written_files(pdf_path, filepath, "PDF report" in failed, extra_files)
+        later = for_the_case_file(context.scene)
+        if later:
+            report(self, {'INFO'}, ", ".join(label(name) for name in later)
+                   + ": compared in the case file, so not in this report.")
+        no_pdf = "PDF report" in failed or only_for_the_case_file(context.scene)
+        written = written_files(pdf_path, filepath, no_pdf, extra_files)
         remember_export(context, written)
         where = ", ".join(written)
         # v0.13.0: only the points the CHOSEN analyses need are reported
@@ -280,11 +343,14 @@ class OBJECT_OT_CheckDentalSetup(bpy.types.Operator):
             return {'FINISHED'}
         if missing:
             report(self, {'WARNING'}, missing)
-        ready = len(chosen) - len(results.skipped)
-        if results.skipped:
+        skipped = [results.skipped_text()] if results.skipped else []
+        not_ready = [name for name in for_the_case_file(context.scene) if position_problem(context.scene, name)]
+        skipped += [f"{name} ({position_problem(context.scene, name)})" for name in not_ready]
+        if skipped:
+            ready = len(chosen) - len(results.skipped) - len(not_ready)
             report(self, {'WARNING'},
                    f"Analyses ready: {ready} of {len(chosen)} chosen; "
-                   f"skipped: {results.skipped_text()}")
+                   f"skipped: {', '.join(skipped)}")
         else:
             report(self, {'INFO'}, f"All {len(chosen)} chosen analyses ready: "
                                    + ", ".join(label(n) for n in chosen) + ".")

@@ -7,57 +7,48 @@ Run from the repo root:  python -m pytest tests/test_new_analysis.py
 """
 import json
 import os
-import shutil
 import subprocess
 import sys
 
 import pytest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from made_up_analyses import MADE_UP, MADE_UP_POSITION, copy_with  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-MADE_UP = '''
-from ..measuring import angle_at_point, distance_3d
-from .parts import CYAN, YELLOW, Line, Measurement, Photo, Point, Value
+POSITION_CHECK = '''
+import json, sys
+from mathutils import Vector
+from core import analysis_points, compare, comparison_photos, superimposition_points
+from core.analysis_choices import first_choices, from_settings, nothing_chosen, words
+from core.model import Frame, StudyModel
+from core.model.canine_movement import Stage
 
-NAME = "made_up"
-LABEL = "Made up"
-TITLE = "Made-up analysis"
-SOURCE = "nobody, only a test"
+module = analysis_points.MODULES["made_up_position"]
+first_ones = first_choices(module)
+choices = from_settings(module, {"sides": ["left"], "axis": "y"})
+places = superimposition_points.suggested_places()
 
-POINTS = (
-    Point("madeup.right", "upper", "Right point", lambda arch: arch.centre("UR3")),
-    Point("madeup.left", "upper", "Left point", lambda arch: arch.centre("UL3", inward=2.0)),
-    Point("madeup.back", "upper", "Back point", lambda arch: (0.0, arch.centre_y, arch.z0)),
-)
-MEASUREMENTS = (
-    Measurement("upper", "Made-up width", distance_3d, ("madeup.right", "madeup.left")),
-    Measurement("upper", "Made-up angle", angle_at_point,
-                ("madeup.right", "madeup.back", "madeup.left")),
-)
+def stage(label, y):
+    model = StudyModel(label)
+    model.points = {"moving.left": Vector((-15, y, 0)), "fixed.back": Vector(places["fixed.back"])}
+    return Stage(label, model, Frame.world(), "" if label == "T0" else "T0")
 
-
-def calculate(v):
-    width, angle = v.value("upper", "Made-up width"), v.value("upper", "Made-up angle")
-    return {"width": width, "angle": angle, "half": width / 2,
-            "inference": "Wide" if width > 30 else "Narrow"}
-
-
-VALUES = (Value("Made_up_half", "upper", "mm", ("half",)),)
-
-
-def section(r, values):
-    return [("lines", [f"Half of {r['width']} mm = {r['half']} mm => {r['inference']}"])]
-
-
-def summary(r):
-    return [(f"{r['half']} mm", r["inference"])]
-
-
-LINE_KINDS = {"made_up_width": ("Made-up width", YELLOW, 1),
-              "made_up_angle": ("Made-up angle", CYAN, 1)}
-PHOTOS = (Photo("made_up_upper.png", NAME, "upper",
-                (Line("upper Made-up width", "made_up_width"),
-                 Line("upper Made-up angle", "made_up_angle"))),)
+stages = [stage("T0", 20), stage("T4", 17)]
+result = compare.compare(module, {}, stages, choices)
+drawing = comparison_photos.position_drawing(stages, module.needed(choices), (), "upper")
+print(json.dumps({
+    "ticked at first": "made_up_position" in analysis_points.names_at_first(),
+    "first": [first_ones, nothing_chosen(module, first_ones), nothing_chosen(module, choices)],
+    "points": analysis_points.points_for(["made_up_position"], {"made_up_position": choices}),
+    "case points": [module.case_points(choices, True), module.case_points(choices, False)],
+    "words": words(module, choices),
+    "table": [[at, row.name(), value] for at, row, value in compare.table_values([result], ["T0", "T4"])],
+    "pictures": [p.filename for p in comparison_photos.pictures_for(["made_up_position"], ["T0", "T4"])],
+    "drawn": len(drawing.dots),
+}))
 '''
 
 # Runs in its own Python, with the copy of the package.
@@ -103,15 +94,6 @@ print(json.dumps({
 '''
 
 
-def copy_with(tmp_path, name, text):
-    """A copy of the package with one more analysis file."""
-    package = tmp_path / "ortho_study_model"
-    shutil.copytree(os.path.join(REPO, "ortho_study_model"), package,
-                    ignore=shutil.ignore_patterns("__pycache__"))
-    (package / "core" / "analyses" / name).write_text(text, encoding="utf-8")
-    return package
-
-
 def run(package, code, *args):
     return subprocess.run([sys.executable, "-c", code, *args], cwd=package, capture_output=True,
                           text=True, encoding="utf-8")
@@ -120,7 +102,7 @@ def run(package, code, *args):
 def test_one_new_file_is_all_it_takes(tmp_path):
     from core import analysis_photos, analysis_points, batch, landmark_setup
     pdf = tmp_path / "report.pdf"
-    done = run(copy_with(tmp_path, "made_up.py", MADE_UP), CHECK, str(pdf))
+    done = run(copy_with(tmp_path, {"made_up.py": MADE_UP}), CHECK, str(pdf))
     assert done.returncode == 0, done.stderr
     got = json.loads(done.stdout)
 
@@ -150,6 +132,42 @@ def test_one_new_file_is_all_it_takes(tmp_path):
     assert got["colour key"] == ["Made-up width", "Made-up angle"]
 
 
+def test_a_made_up_analysis_is_compared_too(tmp_path):
+    code = """
+import json
+from core import analysis_points, compare, comparison_photos
+module = analysis_points.MODULES["made_up"]
+reports = {label: {"upper": {"Made-up width": width, "Made-up angle": angle}, "meta": {}}
+           for label, width, angle in (("T0", 30.0, 60.0), ("T1", 31.0, 61.0), ("T4", 33.0, 58.0))}
+result = compare.compare(module, reports, [], {})
+print(json.dumps([[row.name(), row.unit, values] for row, values in result.rows]
+                 + [[p.filename for p in comparison_photos.pictures_for(["made_up"], list(reports))]]))
+"""
+    done = run(copy_with(tmp_path, {"made_up.py": MADE_UP}), code)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [
+        ["upper Made-up_width", "mm", {"T0": 30, "T1": 31, "T4": 33, "T0->T1": 1, "T0->T4": 3}],
+        ["upper Made-up_angle", "deg", {"T0": 60, "T1": 61, "T4": 58, "T0->T1": 1, "T0->T4": -2}],
+        ["upper Made_up_half", "mm", {"T0": 15, "T1": 15.5, "T4": 16.5, "T0->T1": 0.5, "T0->T4": 1.5}],
+        ["T0_made_up_upper.png", "T1_made_up_upper.png", "T4_made_up_upper.png"]]
+
+
+def test_an_analysis_of_positions_with_choices_is_one_file_too(tmp_path):
+    done = run(copy_with(tmp_path, {"made_up_position.py": MADE_UP_POSITION}), POSITION_CHECK)
+    assert done.returncode == 0, done.stderr
+    got = json.loads(done.stdout)
+    assert got["ticked at first"] is False
+    assert got["first"] == [{"sides": [], "axis": "x"}, "Sides", ""]
+    assert got["points"] == ["moving.left"]
+    assert got["case points"] == [["fixed.back"], []]
+    assert got["words"] == [["Sides", "Left"], ["Direction", "Forward"]]
+    assert [row[:2] for row in got["table"]] == [
+        ["T0", "upper left made_up_distance"], ["T4", "upper left made_up_distance"],
+        ["T0->T4", "upper left made_up_movement"]]
+    assert got["table"][2][2] == pytest.approx(-3)
+    assert got["pictures"] == ["made_up_position_upper.png"] and got["drawn"] == 2
+
+
 @pytest.mark.parametrize("change, message", [
     (('NAME = "made_up"', 'NAME = "little"'), "NAME must be the name of the file, 'made_up'"),
     (('SOURCE = "nobody, only a test"', ""), "core/analyses/made_up.py has no SOURCE"),
@@ -158,12 +176,19 @@ def test_one_new_file_is_all_it_takes(tmp_path):
     (('"made_up_width"', '"pmd"'), "LINE_KINDS has another 'pmd'"),
 ])
 def test_a_mistake_in_the_file_is_named(tmp_path, change, message):
-    package = copy_with(tmp_path, "made_up.py", MADE_UP.replace(*change))
+    package = copy_with(tmp_path, {"made_up.py": MADE_UP.replace(*change)})
     done = run(package, "from core import analysis_photos, measurements")
     assert done.returncode != 0 and message in done.stderr
 
 
 # ---------------------------------------------------------------- the files that are there
+def test_an_angle_on_screen_has_a_degree_sign(monkeypatch):
+    from core import overlay
+    assert overlay.label_text("UR1 md", 8.519) == "UR1 md: 8.52"
+    monkeypatch.setitem(overlay.UNITS, "upper an angle", "deg")
+    assert overlay.label_text("upper an angle", 60) == "upper an angle: 60.00\N{DEGREE SIGN}"
+
+
 def test_every_photo_line_is_measured_and_drawn():
     from core.analyses import REPORT_ORDER
     from core.overlay import GROUPS, _entries, _segments

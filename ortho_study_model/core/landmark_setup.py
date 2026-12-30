@@ -16,9 +16,9 @@ they go and in which order they are visited.
 Nothing here changes a measurement, and an existing landmark is never moved.
 No bpy; coordinates are plain (x, y, z) tuples in the ALIGNED frame.
 """
-from .analyses import REPORT_ORDER, collect
+from .analyses import WITH_BOX, collect
 from .analyses.lundstrom import contact_names
-from .analyses.shared import OCCLUSAL_PLANE_POINTS, TOOTH_POINTS
+from .analyses.shared import CROWN_POINTS, OCCLUSAL_PLANE_POINTS, TOOTH_POINTS
 from .arch_form import ArchForm
 
 
@@ -122,7 +122,7 @@ def _groups():
 
 def _label_of(item):
     """The label of the first analysis that uses the point or curve."""
-    return next(module.LABEL for module in REPORT_ORDER
+    return next(module.LABEL for module in WITH_BOX
                 if item in (*module.POINTS, *module.CURVES))
 
 
@@ -155,6 +155,22 @@ _UPPER_FIRST_PREMOLAR = {
 }
 
 
+def _with_crown_points(names):
+    """The points of CROWN_POINTS added at their tooth, after its first contact
+    point: from there to the other one."""
+    out = []
+    for name in names:
+        out.append(name)
+        tooth, _, end = name.partition("_")
+        first = "distal" if tooth[1:2] == "R" else "mesial"
+        if end == first:
+            crown = [point for point in CROWN_POINTS if point.startswith(tooth + "_")]
+            # the marginal ridges on either side of the others
+            crown.sort(key=lambda point: 1 if "ridge" not in point else 0 if first in point else 2)
+            out += crown
+    return out
+
+
 def _arch_walk(jaw):
     u = "U" if jaw == "upper" else "L"
     names = []
@@ -178,7 +194,7 @@ def _arch_walk(jaw):
     if jaw == "upper":
         names.append("palatalvault")
     names.append(f"{jaw}archperimeter")
-    return names
+    return _with_crown_points(names)
 
 
 MEASUREMENT_WALK = (

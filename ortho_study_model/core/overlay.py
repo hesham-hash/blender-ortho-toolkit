@@ -242,6 +242,14 @@ def guide_lines(source, groups=None):
     return result
 
 
+UNITS = {m.label: m.unit for m in _entries()}
+
+
+def label_text(label, value):
+    """UR1 md: 8.52; an angle with its degree sign. A length is in mm."""
+    return f"{label}: {value:.2f}" + ("\N{DEGREE SIGN}" if UNITS.get(label) == "deg" else "")
+
+
 # Values written BELOW the start of their line instead of at its middle
 # (v0.12.1): the curve of Spee label would otherwise cover the curve. The
 # depth line starts at the deepest Spee point.
