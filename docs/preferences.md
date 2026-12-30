@@ -27,6 +27,8 @@ measurements_folder: "//../reports"
 measurements_file: "case.yaml"
 full_path_in_reports: false
 extra_report: "my_report.py"
+canine_movement:
+  methods: [straight_line, rotation]
 ```
 
 | Line | What it sets |
@@ -36,6 +38,7 @@ extra_report: "my_report.py"
 | `measurements_file` | one fixed name for the YAML, instead of `T0_measurements.yaml`. Cases that share a folder then replace each other's file |
 | `full_path_in_reports` | `true` or `false`: Write the Full .blend Path in Reports |
 | `extra_report` | a Python file next to the settings file that writes [your own report](report.md#your-own-report) after every export |
+| `canine_movement` | your methods for [Canine Movement](case.md#canine-movement), see [below](#canine-movement) |
 
 - Every line is optional. A line in the file is used instead of the field in the Preferences,
   which then turns grey. The Output Folder of a .blend file is still used before both.
@@ -47,6 +50,22 @@ extra_report: "my_report.py"
   everyone the same numbers.
 - `extra_report` runs as a program on your computer. Choose only a settings file you wrote or
   trust.
+
+### Canine movement
+
+Used in every .blend file in which no canine movement method is ticked. As soon as you tick one there,
+the ticks of that file are used instead. The report always names the methods.
+
+```yaml
+canine_movement:
+  methods: [straight_line, rotation]     # one or more
+  canine_point: cusp_tip                 # or cervical_midpoint, both
+  rugae_line: same_side                  # or midpoint
+  rotation_points: contact_points        # or marginal_ridges
+```
+
+The methods: `along_raphe`, `rugae_line`, `straight_line`, `canine_to_molar`, `rotation`,
+`rotation_own_raphe`, `tipping`. Only `methods` is needed; the others start as shown here.
 
 ## No folder names in the outputs
 

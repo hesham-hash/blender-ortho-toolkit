@@ -6,6 +6,8 @@ panel. Run from the repo root:  python -m pytest tests
 import os
 import re
 
+from core.model.canine_movement import METHODS
+
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 LINK = re.compile(r"\]\(([^)#\s]+)(#[^)]*)?\)")
 
@@ -35,3 +37,12 @@ def test_every_tool_in_the_sidebar_order_has_a_page():
     assert tools
     missing = [t for t in tools if not os.path.exists(os.path.join(DOCS, t + ".md"))]
     assert not missing, missing
+
+
+def test_every_canine_movement_method_is_in_the_manual():
+    text = {name: open(os.path.join(DOCS, name + ".md"), encoding="utf-8").read()
+            for name in ("case", "validation", "preferences")}
+    for name, method in METHODS.items():
+        assert method.label in text["case"], method.label
+        assert method.label in text["validation"], method.label
+        assert f"`{name}`" in text["preferences"], name

@@ -36,7 +36,7 @@ never a coordinate or a value.
 | Render | Color | [color.md](color.md) | Shows the scan's colours with one material |
 | Render | Render | [render.md](render.md) | Renders the 5 standard views, photos of each analysis with its lines and values, and the board image |
 | Analysis | Measurements | [measurements.md](measurements.md) | Tooth and arch measurements to a YAML file, analyses to a PDF report; viewport overlay |
-| Stages | Case (Stages) | [case.md](case.md) | Stages linked together, rugae superimposition, tooth movement |
+| Stages | Case (Stages) | [case.md](case.md) | Stages linked together, superimposition on the palate, tooth movement, canine movement by the methods you choose |
 
 Sub-panels with settings you rarely change start closed; click their title to open them.
 
@@ -45,6 +45,8 @@ Other pages:
 - [The reports](report.md): the measurements as a YAML file and the analyses (Bolton, Pont, ...)
   as a PDF report.
 - [Methods](methods.md): every definition, formula and limit, with its published source.
+- [Validation](validation.md): what the superimposition and the canine movement methods give on a
+  made-up case with known movements.
 - [Landmarks](landmarks.md): names of all landmarks and which tool uses which.
 - [Batch work](batch.md): measure or render a whole folder of cases without opening them.
 - [Preferences and the log file](preferences.md): default folders, where errors are written.

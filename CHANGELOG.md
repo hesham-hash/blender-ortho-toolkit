@@ -3,9 +3,19 @@
 This file starts with the first public version. Notes such as "(v0.12.1)" in the code refer to
 earlier versions that were not published.
 
-## v0.13.1 (in progress)
+## v0.14.0 (in progress)
 
-- README and citation file: the DOIs of the Zenodo archive. No change to the program.
+- **Canine movement** (Stages tab): seven methods to measure how far the upper canines moved,
+  rotated and tipped between two models. You choose the methods; none is ticked at first, and the
+  report names each one with its source ([manual](docs/case.md#canine-movement)).
+- **Superimpose**: new choices Points only, Start from Points and None. Area A is still the first
+  choice, and the results of areas A, B and Manual are the same as before.
+- [Validation](docs/validation.md): what the superimposition and the methods give on a made-up case
+  with known movements. `scripts/validate_methods.py` repeats it.
+- The settings file can choose your canine movement methods.
+- No existing value is calculated differently. The tooth movement of whole teeth does not use the new
+  points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge`.
+- README and citation file: the DOIs of the Zenodo archive.
 - **Cite this repository** on GitHub now shows the DOI.
 
 ## v0.13.0 (2026-12-27)

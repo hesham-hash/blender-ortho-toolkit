@@ -13,6 +13,7 @@ them.
       case.py          Case: StudyModels per stage, tooth movement between stages
       registration.py  point-to-plane ICP (rugae superimposition)
       rugae_area.py    standard areas A and B (Vasilakos 2017) from landmarks
+      canine_movement.py  the canine movement methods the user can choose from (METHODS)
       measures/        tooth_angles (rotation, tipping)
     blender/model_io.py     read_study_model(): snapshot of the scene (never creates/moves anything)
     blender/case_stages.py  link stage files into a case file, superimpose on the rugae
@@ -39,6 +40,18 @@ them.
 | Movement between stages | Rigid fit to the tooth's common landmarks; centre movement | transverse + = buccal (away from the midline), anteroposterior + = anterior, vertical + = extrusion; rotation / tipping change as above |
 
 All signs are mirrored so a value means the same on right and left, upper and lower.
+
+`Case.tooth_motion()` fits every landmark a tooth has in both stages, except `NOT_IN_TOOTH_MOTION`
+(anatomy.py). A new tooth landmark must be added there, or placing it changes that report.
+
+## Add a canine movement method
+
+1. In `core/model/canine_movement.py`: a function, and an entry in `METHODS` with its definition,
+   source, and whether it needs a superimposition. If it needs new points: `points_needed()`, and a
+   starting place in `core/canine_points.py`. The panel and the report follow by themselves.
+2. In `tests/known_movement.py`: its expected value, calculated by hand, in `expected()`.
+3. In `docs/`: `case.md`, `methods.md` (source), `preferences.md` (name); then run
+   `scripts/validate_methods.py`. The tests fail while any of these is missing.
 
 ## Stages and superimposition
 
