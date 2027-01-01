@@ -36,7 +36,7 @@ MM, DEGREES = 0.055, 0.105
 AT_THE_CANINE = 0.05
 
 
-CHOICES = {"canine_point": "both", "rugae_line": "same_side", "rotation_points": "contact_points"}
+CHOICES = {"canine_point": "both", "rugae_line": "same_side", "tipping_view": "to_canine"}
 
 
 def tick(*methods, **options):
@@ -55,7 +55,7 @@ def export():
 def check_all(data, chosen):
     for label in STAGES[1:]:
         found = by_method(data, chosen, f"T0->{label}")
-        for (method, point), value in known.expected(label, chosen["rotation_points"]).items():
+        for (method, point), value in known.expected(label, chosen["tipping_view"]).items():
             for tooth in ("UR3", "UL3"):
                 got = known.result(found, method, tooth, point)
                 limit = MM if METHODS[method].unit == "mm" else DEGREES
@@ -112,13 +112,13 @@ def test_none_puts_the_stage_back_and_the_other_methods_still_work():
         stage = bpy.data.objects[label]
         assert all(abs(stage.matrix_world[i][j] - (i == j)) < 1e-9 for i in range(4) for j in range(4))
         assert not [key for key in stage.keys() if key.startswith("ortho_superimpos")]
-    chosen = tick(*METHODS, rugae_line="midpoint", rotation_points="marginal_ridges")
+    chosen = tick(*METHODS, rugae_line="midpoint")
     data = export()
     assert set(by_method(data, chosen)) == {"rugae_line", "canine_to_molar", "rotation_own_raphe"}
     assert "T0->T1 along_raphe: T1 is not superimposed on T0" \
         in data["comparisons"]["canine_retraction"]["not_measured"]
     for label in STAGES[1:]:
-        answers = known.expected(label, "marginal_ridges")
+        answers = known.expected(label)
         for method, point in (("rugae_line", "cusp_tip"), ("canine_to_molar", None),
                               ("rotation_own_raphe", None)):
             got = known.result(by_method(data, chosen, f"T0->{label}"), method, "UR3", point)

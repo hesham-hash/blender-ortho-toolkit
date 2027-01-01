@@ -105,7 +105,7 @@ Views: `upper`, `lower`, `right` (both models), `upper_front`, `upper_back`, `lo
 report, the table and the pictures (its `PHOTOS`, once for each timepoint) follow by themselves.
 
 **`Compare("position")`** is for the movement of points against something that does not move. The file calculates it
-itself. `tooth_position.py` is the example to copy:
+itself. `canine_retraction.py` is the example; a very small one is in `tests/test_new_analysis.py`:
 
 | Name | What it is | Needed |
 |---|---|---|
@@ -115,6 +115,7 @@ itself. `tooth_position.py` is the example to copy:
 | `needed(choices)` | the names of the `POINTS` these choices need | no: all |
 | `case_points(choices, first)` | the names of the `CASE_POINTS` a model needs; `first` = it is the first timepoint | no: all, on the first |
 | `superimposed(choices)` | False if these choices need no superimposition | no: True |
+| `compare_photos(labels, choices)` | the pictures with their lines and numbers, a list of `ComparePhoto` (`parts.py`) | no: one picture for each view, without numbers |
 | `about(choices)` | `{name: {"definition": ..., "source": ...}}` for the report | no |
 
 `first` and `later` are two timepoints (`Stage` in `core/model/canine_movement.py`), superimposed:
@@ -123,7 +124,7 @@ occlusal plane. `later.superimposed_on` is the name of the timepoint it lies on,
 or not placed raises an error that names it: put its text in the second list and give `None` as the value.
 
 `Compare("position", views=("upper", "upper_right"), reference=(("raphe.anterior", "raphe.posterior"),))` also says
-which views its pictures have and which lines are drawn as the reference.
+which views its pictures have and which lines are drawn as the reference, if the file has no `compare_photos`.
 
 ### Choices inside an analysis
 

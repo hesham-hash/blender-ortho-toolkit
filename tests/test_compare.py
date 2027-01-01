@@ -5,6 +5,7 @@ the pictures of a comparison. No Blender.
 Run from the repo root:  python -m pytest tests/test_compare.py
 """
 import copy
+import math
 import os
 import sys
 
@@ -15,7 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import known_movement as known  # noqa: E402
 from core import compare, compare_pdf, comparison_photos, study  # noqa: E402
-from core.analyses import canine_retraction, little, overjet_overbite, pont, tooth_position  # noqa: E402
+from core.analyses import canine_retraction, little, overjet_overbite, pont  # noqa: E402
+from core.analyses.parts import on_model  # noqa: E402
 from core.analysis_choices import first_choices  # noqa: E402
 from core.model import Case  # noqa: E402
 from core.model.analysis import movement_report  # noqa: E402
@@ -66,21 +68,21 @@ def canine_choices(**chosen):
     return {**first_choices(canine_retraction), "methods": tuple(METHODS), "canine_point": "both", **chosen}
 
 
-@pytest.mark.parametrize("ridges", ["contact_points", "marginal_ridges"])
-def test_the_known_movement_by_every_method(ridges):
+@pytest.mark.parametrize("view", ["to_canine", "to_raphe"])
+def test_the_known_movement_by_every_method(view):
     stages = [stage(label) for label in ("T0", *known.STAGES)]
-    result = compare.compare(canine_retraction, {}, stages, canine_choices(rotation_points=ridges))
+    result = compare.compare(canine_retraction, {}, stages, canine_choices(tipping_view=view))
     assert result.problems == [] and list(result.about) == list(METHODS)
     names = {
         "along_raphe": "canine_along_raphe_{point}_distal_movement",
         "rugae_line": "canine_rugae_line_same_side_{point}_distal_movement",
         "straight_line": "canine_straight_line_{point}_distance",
         "canine_to_molar": "canine_to_molar_shortening",
-        "rotation": f"canine_rotation_{ridges}_change",
-        "rotation_own_raphe": f"canine_rotation_own_raphe_{ridges}_change",
-        "tipping": "canine_tipping_change"}
+        "rotation": "canine_rotation_change",
+        "rotation_own_raphe": "canine_rotation_own_raphe_change",
+        "tipping": f"canine_tipping_{view}_change"}
     for label in known.STAGES:
-        for (method, point), value in known.expected(label, ridges).items():
+        for (method, point), value in known.expected(label, view).items():
             for tooth in ("UR3", "UL3"):
                 got = result.value(names[method].format(point=point), tooth, f"T0->{label}")
                 assert got == pytest.approx(value, abs=2e-3), (method, point, tooth, label)
@@ -93,12 +95,9 @@ def test_a_later_model_that_is_not_superimposed_is_named_and_not_measured():
     assert "T0->T1 along_raphe: T1 is not superimposed on T0" in result.problems
     # methods that measure each model on its own don't need it
     assert result.value("canine_to_molar_shortening", "UR3", "T0->T1") == pytest.approx(3.42, abs=0.01)
-    result = compare.compare(tooth_position, {}, stages, {"teeth": ("UR3",)})
-    assert result.problems == ["T0->T1: T1 is not superimposed on T0"]
-    assert all(value is None for _, values in result.rows for value in values.values())
 
 
-def test_tooth_position_is_the_movement_of_only_the_chosen_teeth():
+def test_the_movement_of_every_tooth():
     stages = [stage(label) for label in ("T0", "T1")]
     for s in stages:                                # the points a whole-tooth movement needs
         for tooth in s.model.upper:
@@ -106,19 +105,15 @@ def test_tooth_position_is_the_movement_of_only_the_chosen_teeth():
             for i, name in enumerate(("mesial", "distal", "facial")):
                 if name not in tooth.landmarks:
                     tooth.set_landmark(name, tip + known.Vector((i, i * i, 3)))
-    result = compare.compare(tooth_position, {}, stages, {"teeth": ("UR3",)})
-    assert {row.tooth for row, _ in result.rows} == {"UR3"}
     case = Case()
     for s in stages:
         case.add_stage(s.label, s.model)
     expected = movement_report(case)[0]["T0->T1"]["UR3"]
-    for key, (name, _) in compare.MOVEMENT.items():
-        assert result.value(name, "UR3", "T0->T1") == expected[key], key
-    # the general movement has the same numbers, for all teeth
     data, general = compare.every_tooth(case)
+    for key, (name, _) in compare.MOVEMENT.items():
+        assert general.value(name, "UR3", "T0->T1") == expected[key], key
     assert data == movement_report(case)[0]
     assert {row.tooth for row, _ in general.rows} == {"UR3", "UL3", "UR6", "UL6"}
-    assert general.value("tooth_vertical_movement", "UR3", "T0->T1") == expected["vertical"]
 
 
 # ---------------------------------------------------------------- the files
@@ -147,7 +142,7 @@ def test_the_table_has_the_columns_of_a_study_and_every_number_once():
 def test_an_angle_has_its_own_unit():
     result = compare.compare(canine_retraction, {}, [stage("T0"), stage("T2")], canine_choices())
     units = {row.measurement: row.unit for row, _ in result.rows}
-    assert units["canine_tipping_change"] == "deg" and units["canine_to_molar_distance"] == "mm"
+    assert units["canine_tipping_to_canine_change"] == "deg" and units["canine_to_molar_distance"] == "mm"
     assert study.direct_row("upper.MPV").unit == "mm"
 
 
@@ -177,16 +172,79 @@ def test_numbers_in_the_pdf():
 
 
 # ---------------------------------------------------------------- the pictures
+DEGREE = "\N{DEGREE SIGN}"
+
+
+def canine_pictures(labels=("T0", "T4"), **chosen):
+    return comparison_photos.pictures_for(["canine_retraction"], list(labels),
+                                          choices={"canine_retraction": canine_choices(**chosen)})
+
+
 def test_pictures_of_values_and_of_positions():
-    pictures = comparison_photos.pictures_for(["little", "canine_retraction"], ["T0", "T4"])
+    pictures = comparison_photos.pictures_for(["little", compare.EVERY_TOOTH], ["T0", "T4"])
     assert [p.filename for p in pictures] == [
-        "T0_little_lower.png", "T4_little_lower.png", "canine_retraction_upper.png",
-        "canine_retraction_upper_right.png", "canine_retraction_upper_left.png"]
-    assert [p.superimposed for p in pictures] == [False, False, True, True, True]
+        "T0_little_lower.png", "T4_little_lower.png", "every_tooth_upper.png", "every_tooth_lower.png"]
+    assert [p.superimposed for p in pictures] == [False, False, True, True]
     assert pictures[0].labels == ("T0",) and pictures[2].labels == ("T0", "T4")
     assert len(comparison_photos.pictures_for([], ["T0", "T4"], plain=True)) == 5
-    for picture in pictures:
+    for picture in pictures + canine_pictures():
         assert comparison_photos.view_config(picture.view)["camera"]
+
+
+def test_the_canine_pictures_follow_the_chosen_methods():
+    def names(*methods, labels=("T0", "T4")):
+        return [p.filename[len("canine_retraction_"):-len(".png")]
+                for p in canine_pictures(labels, methods=methods)]
+    assert names(*METHODS) == [
+        "T0_occlusal", "T0_right", "T0_left", "T4_occlusal", "T4_right", "T4_left",
+        "T0_T4_movement", "T0_T4_rotation", "T0_T4_right", "T0_T4_left"]
+    assert names("rugae_line") == ["T0_occlusal", "T4_occlusal"]         # nothing superimposed is needed
+    assert not any(p.superimposed for p in canine_pictures(methods=("rugae_line", "canine_to_molar")))
+    assert names("straight_line", labels=("T0", "T1", "T4")) == ["T0_T1_movement", "T0_T4_movement"]
+    assert names() == []
+
+
+@pytest.mark.parametrize("view", ["to_canine", "to_raphe"])
+def test_the_numbers_on_the_canine_pictures_are_those_of_the_table(view):
+    stages = {label: stage(label) for label in ("T0", "T3")}
+    chosen = canine_choices(tipping_view=view)
+    result = compare.compare(canine_retraction, {}, list(stages.values()), chosen)
+    in_table = {f"{value:.2f}".replace("-0.00", "0.00") for _, values in result.rows for value in values.values()}
+    written = {}
+    for picture in canine_pictures(stages, tipping_view=view):
+        labels = picture.own.draw(stages).labels
+        written[picture.filename[len("canine_retraction_"):-len(".png")]] = [x.text for x in labels]
+        assert labels and {x.text.split()[0 if x.text[-1] == DEGREE else -2].strip(DEGREE) for x in labels} <= in_table
+    change = result.value(f"canine_tipping_{view}_change", "UR3", "T0->T3")
+    assert written["T0_T3_right"] == written["T0_T3_left"] == [f"{change:.2f}{DEGREE}"]
+    assert written["T0_T3_movement"].count("cusp tip 3.00 mm") == 2
+    assert len(written["T0_occlusal"]) == 8                  # per side: 2 to the ruga, molar, rotation once
+    assert len(written["T3_occlusal"]) == 10                 # against the raphe of T3 and of T0
+
+
+@pytest.mark.parametrize("view", ["to_canine", "to_raphe"])
+def test_the_side_picture_shows_the_angle_that_is_measured(view):
+    """Turned for the picture, the crown axis makes the angle of the table, seen from the side."""
+    stages = {label: stage(label) for label in ("T0", "T2")}
+    result = compare.compare(canine_retraction, {}, list(stages.values()), canine_choices(tipping_view=view))
+    for picture in canine_pictures(stages, tipping_view=view):
+        if picture.labels != ("T2",) or picture.own.turn is None:
+            continue
+        tooth = "UR3" if picture.view == "upper_right" else "UL3"
+        turn = comparison_photos.turned(*picture.own.turn(stages))
+        tip, cervical = (turn @ stages["T2"].tooth_point(tooth, name) for name in ("cusp_tip", "cervical_midpoint"))
+        seen = math.degrees(math.atan2(tip.y - cervical.y, cervical.z - tip.z))      # the picture shows Y and Z
+        assert seen == pytest.approx(result.value(f"canine_tipping_{view}_angle", tooth, "T2"), abs=1e-3)
+        drawing = picture.own.draw(stages).moved(turn)
+        assert any((p - tip).length < 1e-4 for _, p in drawing.dots)
+
+
+def test_a_missing_point_is_named():
+    stages = {label: stage(label) for label in ("T0", "T1")}
+    del stages["T0"].model.tooth("UR3").landmarks["cusp_tip"]
+    picture = canine_pictures(stages)[0]
+    with pytest.raises(LookupError, match="UR3_cusp_tip is missing in T0"):
+        picture.own.draw(stages)
 
 
 def test_what_is_drawn_for_a_position():
@@ -194,9 +252,9 @@ def test_what_is_drawn_for_a_position():
     names = ["UR3_cusp_tip", "UL3_cusp_tip"]
     drawing = comparison_photos.position_drawing(
         stages, names, (("raphe.anterior", "raphe.posterior"),), "upper")
-    assert [kind for kind, _ in drawing.dots] == ["T0", "T0", "T1", "T1"]
-    (reference, _), (first, none), (later, moved) = drawing.strokes
-    assert (reference, first, none, later) == (comparison_photos.REFERENCE, "T0", [], "T1")
+    assert [kind for kind, _ in drawing.dots] == [on_model(label) for label in ("T0", "T0", "T1", "T1")]
+    (reference, _), (later, moved) = drawing.strokes
+    assert (reference, later) == (comparison_photos.REFERENCE, on_model("T1"))
     assert [round((b - a).length, 2) for a, b in moved] == [3.04, 3.04]
     # from the side: only that side, without the reference
     drawing = comparison_photos.position_drawing(stages, names, (), "upper_right")
@@ -206,6 +264,17 @@ def test_what_is_drawn_for_a_position():
 
 
 def test_every_timepoint_has_a_colour_and_a_line_in_the_colour_key():
-    looks = comparison_photos.looks(["T0", "T4"])
-    assert looks["T0"][0] == "T0" and looks["T0"][1] != looks["T4"][1]
+    labels = ["T0", "T1", "T2", "T3", "T4"]
+    looks = comparison_photos.looks(labels)
+    colors = [looks[label][1] for label in labels]
+    assert [looks[label][0] for label in labels] == labels and len(set(colors)) == 5
+    green, yellow = colors[:2]
+    assert green[1] > 2 * max(green[0], green[2]) and min(yellow[:2]) > 0.5 and yellow[2] == 0
+    for label in labels:                            # the points are lighter than the model, and not in the key
+        name, color, _ = looks[on_model(label)]
+        assert name == "" and sum(color) > sum(looks[label][1])
     assert looks[comparison_photos.REFERENCE][0] == "Reference, on T0"
+
+
+def test_blender_shows_a_colour_as_it_was_chosen():
+    assert comparison_photos.scene_color((0.0, 0.5, 1.0, 1.0)) == pytest.approx((0, 0.21404, 1, 1), abs=1e-4)

@@ -29,6 +29,7 @@ def test_every_analysis_has_a_photo():
 def test_file_names_are_unique_and_camera_views_known():
     assert len(set(filenames(ap.PHOTOS))) == len(ap.PHOTOS) == 21
     compared = {view for module in WITH_BOX for view in module.COMPARE.views}
+    compared |= {"upper_right", "upper_left"}           # compare_photos() of canine retraction
     assert {photo.view for photo in ap.PHOTOS} | compared == set(ap.VIEWS)
 
 

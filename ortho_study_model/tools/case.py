@@ -22,7 +22,7 @@ import bpy
 from ..core import compare, study
 from ..core.analysis_choices import words as choice_words
 from ..core.analysis_points import MODULES
-from ..core.comparison_photos import TIMEPOINT_COLORS
+from ..core.comparison_photos import TIMEPOINT_COLORS, scene_color
 from ..core.settings import SettingsError
 from ..core.superimposition_points import DESCRIPTIONS, PALATAL_POINTS, points_needed
 from ..core.measurements import rounded
@@ -456,14 +456,14 @@ class ORTHO_OT_SuperimposeStages(bpy.types.Operator):
                    "it will not be noticed. Name it UpperBase in the stage files.")
 
 
-# Two colours that stay apart for colour-blind users too. Blender shows a linked
-# stage in the colour of its empty, so the stage files are not touched.
-FIT_COLORS = {"fixed": TIMEPOINT_COLORS[0], "moving": TIMEPOINT_COLORS[1]}
+# The colours of two timepoints on the pictures. Blender shows a linked stage in the
+# colour of its empty, so the stage files are not touched.
+FIT_COLORS = {"fixed": scene_color(TIMEPOINT_COLORS[0]), "moving": scene_color(TIMEPOINT_COLORS[1])}
 
 
 class ORTHO_OT_ShowFit(bpy.types.Operator):
-    """Show the two stages in two colours, blue = fixed and orange = moving. Where they fit well \
-both colours are mixed in small spots; one plain colour means that model lies in front. Press \
+    """Show the two stages in two colours, dark green = fixed and dark yellow = moving. Where they \
+fit well both colours are mixed in small spots; one plain colour means that model lies in front. Press \
 again to go back"""
     bl_idname = "ortho.show_fit"
     bl_label = "Show in Two Colours"

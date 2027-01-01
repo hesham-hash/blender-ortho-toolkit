@@ -164,10 +164,7 @@ def _with_crown_points(names):
         tooth, _, end = name.partition("_")
         first = "distal" if tooth[1:2] == "R" else "mesial"
         if end == first:
-            crown = [point for point in CROWN_POINTS if point.startswith(tooth + "_")]
-            # the marginal ridges on either side of the others
-            crown.sort(key=lambda point: 1 if "ridge" not in point else 0 if first in point else 2)
-            out += crown
+            out += [point for point in CROWN_POINTS if point.startswith(tooth + "_")]
     return out
 
 

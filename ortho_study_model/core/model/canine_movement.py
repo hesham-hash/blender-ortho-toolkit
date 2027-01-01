@@ -40,14 +40,10 @@ OPTIONS = {
         "same_side": "Ruga of the same side",
         "midpoint": "Midpoint of both rugae",
     },
-    "rotation_points": {
-        "contact_points": "Contact points",
-        "marginal_ridges": "Marginal ridges",
+    "tipping_view": {
+        "to_canine": "At right angles to the canine",
+        "to_raphe": "At right angles to the raphe",
     },
-}
-ROTATION_LANDMARKS = {
-    "contact_points": ("mesial", "distal"),
-    "marginal_ridges": ("mesial_marginal_ridge", "distal_marginal_ridge"),
 }
 
 
@@ -57,7 +53,7 @@ class Choice:
     methods: tuple = ()
     canine_point: str = "cusp_tip"
     rugae_line: str = "same_side"
-    rotation_points: str = "contact_points"
+    tipping_view: str = "to_canine"
 
     def canine_points(self):
         both = ("cusp_tip", "cervical_midpoint")
@@ -137,36 +133,51 @@ def canine_to_molar(first, later, tooth, choice, point):
     return {"first": a, "later": b, "shortening": a - b}
 
 
-def _rotation(stage, axes, tooth, choice):
+def mesiodistal_line(stage, tooth, up):
+    """The direction from the distal to the mesial point, seen along `up`."""
+    line = stage.tooth_point(tooth, "mesial") - stage.tooth_point(tooth, "distal")
+    line = line - line.dot(up) * up
+    if line.length < 1e-6:
+        raise ValueError(f"the mesial and distal points of {tooth} are the same in {stage.label}")
+    return line.normalized()
+
+
+def _rotation(stage, axes, tooth):
     """Angle between the raphe and the distal -> mesial line, seen from
     occlusal. + = the mesial end turned toward the midline."""
-    mesial, distal = (stage.tooth_point(tooth, name)
-                      for name in ROTATION_LANDMARKS[choice.rotation_points])
-    line = mesial - distal
+    line = mesiodistal_line(stage, tooth, axes.z)
     toward_midline = -line.dot(axes.x) if tooth[1] == "R" else line.dot(axes.x)
     forward = line.dot(axes.y)
-    if math.hypot(toward_midline, forward) < 1e-6:
-        raise ValueError(f"the mesial and distal points of {tooth} are the same in {stage.label}")
     return math.degrees(math.atan2(toward_midline, forward))
 
 
 def rotation(first, later, tooth, choice, point):
     axes = raphe_frame(first)
-    a, b = (_rotation(stage, axes, tooth, choice) for stage in (first, later))
+    a, b = (_rotation(stage, axes, tooth) for stage in (first, later))
     return {"first": a, "later": b, "change": change(a, b)}
 
 
 def rotation_own_raphe(first, later, tooth, choice, point):
-    a, b = (_rotation(stage, raphe_frame(stage), tooth, choice) for stage in (first, later))
+    a, b = (_rotation(stage, raphe_frame(stage), tooth) for stage in (first, later))
     return {"first": a, "later": b, "change": change(a, b)}
 
 
-def tipping(first, later, tooth, choice, point):
-    axes = raphe_frame(first)
+def tipping_directions(first, stage, tooth, choice):
+    """(mesial, up): the two directions in which the tipping of `stage` is seen.
+    up = at right angles to the occlusal plane of the first model. mesial = along
+    the raphe of the first model, or along the mesiodistal line of this canine on
+    this model: then a canine that is only rotated does not look tipped."""
+    up = first.occlusal.z
+    if choice.tipping_view == "to_raphe":
+        return raphe_frame(first).y, up
+    return mesiodistal_line(stage, tooth, up), up
 
+
+def tipping(first, later, tooth, choice, point):
     def angle(stage):
+        mesial, up = tipping_directions(first, stage, tooth, choice)
         crown = stage.tooth_point(tooth, "cusp_tip") - stage.tooth_point(tooth, "cervical_midpoint")
-        forward, down = crown.dot(axes.y), -crown.dot(axes.z)
+        forward, down = crown.dot(mesial), -crown.dot(up)
         if math.hypot(forward, down) < 1e-6:
             raise ValueError(f"the crown axis of {tooth} can't be seen from the side in {stage.label}")
         return math.degrees(math.atan2(forward, down))
@@ -218,19 +229,28 @@ METHODS = {
         "Rotation, superimposed", "degrees",
         "Angle between the mesiodistal line of the canine and the raphe of the first model, seen "
         "from occlusal. Change = later - first, + = mesial-in",
-        f"{ZIEGLER}; {YOUNES}", rotation, True, ("rotation_points",), "first"),
+        f"{ZIEGLER}; {YOUNES}", rotation, True, (), "first"),
     "rotation_own_raphe": Method(
         "Rotation, own raphe on each model", "degrees",
         "Angle between the mesiodistal line of the canine and the raphe of the same model, seen "
         "from occlusal. Change = later - first, + = mesial-in",
-        f"{ZIEGLER}; {YOUNES}", rotation_own_raphe, False, ("rotation_points",), "every"),
+        f"{ZIEGLER}; {YOUNES}", rotation_own_raphe, False, (), "every"),
     "tipping": Method(
         "Crown tipping, superimposed", "degrees",
         "Angle of the crown axis (cervical midpoint to cusp tip) against the perpendicular to the "
-        "occlusal plane of the first model, seen from the side along its raphe. It is the crown "
-        "only, not the root. Change = later - first, + = crown tipped mesially",
-        "Defined for this toolkit", tipping, True, (), "first"),
+        "occlusal plane of the first model. It is seen from the side, at right angles to the "
+        "mesiodistal line of the canine on the same model, or at right angles to the raphe of the "
+        "first model (tipping_view says which). It is the crown only, not the root. "
+        "Change = later - first, + = crown tipped mesially",
+        "Defined for this toolkit", tipping, True, ("tipping_view",), "first"),
 }
+
+
+def raphe_on(name, choice):
+    """On which models a method needs the raphe: "first", "every" or ""."""
+    if name == "tipping" and choice.tipping_view == "to_canine":
+        return ""
+    return METHODS[name].raphe
 
 
 # ----------------------------------------------------------------- points
@@ -238,20 +258,22 @@ def points_needed(choice, first_model=True):
     """Names of the landmarks the chosen methods need on the first model, or
     on a later one, in the order to place them."""
     names = []
-    methods = [METHODS[name] for name in METHODS if name in choice.methods]
-    if any(m.raphe == "every" or (m.raphe and first_model) for m in methods):
+    methods = [name for name in METHODS if name in choice.methods]
+    raphe = {raphe_on(name, choice) for name in methods}
+    if "every" in raphe or ("first" in raphe and first_model):
         names += RAPHE
     if "rugae_line" in choice.methods:
         names += [RUGA.format(side="right"), RUGA.format(side="left")]
     landmarks = []
-    if any("canine_point" in m.options for m in methods):
+    if any("canine_point" in METHODS[name].options for name in methods):
         landmarks += choice.canine_points()
     if "canine_to_molar" in choice.methods:
         landmarks.append("cusp_tip")
     if "tipping" in choice.methods:
         landmarks += ["cusp_tip", "cervical_midpoint"]
-    if any("rotation_points" in m.options for m in methods):
-        landmarks += ROTATION_LANDMARKS[choice.rotation_points]
+    if {"rotation", "rotation_own_raphe"} & set(methods) or (
+            "tipping" in methods and choice.tipping_view == "to_canine"):
+        landmarks += ["mesial", "distal"]
     for tooth in CANINES:
         names += [f"{tooth}_{landmark}" for landmark in dict.fromkeys(landmarks)]
         if "canine_to_molar" in choice.methods:

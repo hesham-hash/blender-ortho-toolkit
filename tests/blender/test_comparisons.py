@@ -64,7 +64,7 @@ def untick():
 
 
 def timepoint_files():
-    """{label: path}: canine retraction, tooth position and overjet ticked and
+    """{label: path}: canine retraction and overjet ticked and
     their points placed, as the user leaves them. The raphe is not in the files:
     it belongs in the case file."""
     paths = {}
@@ -78,10 +78,9 @@ def timepoint_files():
         for tooth, side in (("UR3", 1), ("UL3", -1)):
             add_empty(f"{tooth}_facial", (side * 19, 24, 2), base)
         ticks = untick()
-        ticks.overjet_overbite = ticks.canine_retraction = ticks.tooth_position = True
+        ticks.overjet_overbite = ticks.canine_retraction = True
         ticks.canine_retraction__methods = {"along_raphe", "canine_to_molar"}
         ticks.canine_retraction__canine_point = "cusp_tip"
-        ticks.tooth_position__teeth = {"UR3"}
         paths[label] = os.path.join(TMP, "files", label + ".blend")
         os.makedirs(os.path.dirname(paths[label]), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=paths[label])
@@ -208,9 +207,9 @@ def test_the_table_of_one_patient():
 def test_the_panel_lists_what_is_ticked_in_the_files():
     scene = case()
     ticks = scene.ortho_comparisons
-    assert not any((ticks.overjet_overbite, ticks.canine_retraction, ticks.tooth_position, ticks.every_tooth))
+    assert not any((ticks.overjet_overbite, ticks.canine_retraction, ticks.every_tooth))
     from ortho_study_model.blender import case_comparisons
-    assert case_comparisons.listed() == ["overjet_overbite", "tooth_position", "canine_retraction", "every_tooth"]
+    assert case_comparisons.listed() == ["overjet_overbite", "canine_retraction", "every_tooth"]
     ticks.canine_retraction = True
     shown = panel()
     first = shown.index("Methods: Along the raphe,")
@@ -287,9 +286,9 @@ def test_a_choice_changed_later_comes_with_update_stages():
 def test_nothing_chosen_inside_an_analysis():
     files = copy_of_files()
     for file in files.values():
-        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "tooth_position__teeth", set()))
-    case("tooth_position", files=files)
-    assert {"Nothing chosen in Teeth:", "choose it in a timepoint file"} <= set(panel())
+        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "canine_retraction__methods", set()))
+    case("canine_retraction", files=files)
+    assert {"Nothing chosen in Methods:", "choose it in a timepoint file"} <= set(panel())
 
 
 def test_a_case_file_from_before_asks_to_update():
@@ -302,18 +301,6 @@ def test_a_case_file_from_before_asks_to_update():
 
 
 # ----------------------------------------------------------------- positions
-def test_tooth_position_measures_only_the_chosen_tooth():
-    scene = case("tooth_position")
-    superimpose(scene)
-    data = export()
-    values = data["comparisons"]["tooth_position"]["values"]
-    assert {name.split()[2] for name in values} == {"UR3"}
-    move, = (row for name, row in values.items() if name.endswith("tooth_anteroposterior_movement"))
-    everything = case_stages.read_case()[0].tooth_motion("UR3", "T0", "T2")["movement"]["anteroposterior"]
-    assert move["T0->T2"] == round(everything, 2)
-    assert "T0->T1" not in data                              # no general movement: not ticked
-
-
 def test_a_timepoint_file_with_only_positions_writes_no_pdf():
     path = copy_of_files()["T0"]
     edit(path, lambda: setattr(bpy.context.scene.ortho_analyses, "overjet_overbite", False))
@@ -339,17 +326,21 @@ def linked_objects():
 
 
 def colours(path):
-    """Of the pixels that are not grey: how many are bluish and how many orange."""
+    """How many pixels have a green model and how many a yellow one."""
     image = bpy.data.images.load(path)
     values = list(image.pixels)
     pixels = [values[i:i + 4] for i in range(0, len(values), 4)]
     bpy.data.images.remove(image)
-    return (sum(1 for r, g, b, a in pixels if a > 0.5 and b - r > 0.08),
-            sum(1 for r, g, b, a in pixels if a > 0.5 and r - b > 0.08))
+    return (sum(1 for r, g, b, a in pixels if a > 0.5 and g - r > 0.08 and g - b > 0.08),
+            sum(1 for r, g, b, a in pixels if a > 0.5 and r - b > 0.08 and g - b > 0.08))
 
 
 def test_pictures_of_what_is_ticked():
-    scene = case("overjet_overbite", "canine_retraction", labels=("T0", "T1"))
+    files = copy_of_files()
+    for file in files.values():
+        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "canine_retraction__methods",
+                                   {"along_raphe", "canine_to_molar", "tipping"}))
+    scene = case("overjet_overbite", "canine_retraction", files=files, labels=("T0", "T1"))
     scene.ortho_case.fixed_stage, scene.ortho_case.moving_stage = "T0", "T1"
     assert ops("superimpose_stages") == {'FINISHED'}
     place_the_raphe()
@@ -357,6 +348,7 @@ def test_pictures_of_what_is_ticked():
     before, objects = linked_objects(), sorted(o.name for o in bpy.data.objects)
     materials, override = len(bpy.data.materials), bpy.context.view_layer.material_override
     matrix = bpy.data.objects["T1"].matrix_world.copy()
+    view = scene.view_settings.view_transform
     messages()
     assert ops("save_comparison_views") == {'FINISHED'}, messages()
     folder = bpy.path.abspath("//case_comparison_views")
@@ -364,17 +356,23 @@ def test_pictures_of_what_is_ticked():
     # The pictures of overjet show the lower models, and there are none in these files.
     assert sorted(os.listdir(folder)) == [
         "T0_overbite_right.png", "T0_overjet_right.png", "T1_overbite_right.png", "T1_overjet_right.png",
-        "canine_retraction_upper.png", "canine_retraction_upper_left.png", "canine_retraction_upper_right.png"], text
-    blue, orange = colours(os.path.join(folder, "canine_retraction_upper.png"))
-    assert blue > 100 and orange > 100, (blue, orange)
-    # one timepoint alone has only its own colour, except the measured line
-    blue, orange = colours(os.path.join(folder, "T0_overjet_right.png"))
-    assert blue > 5 * max(orange, 1), (blue, orange)
+        "canine_retraction_T0_T1_left.png", "canine_retraction_T0_T1_movement.png",
+        "canine_retraction_T0_T1_right.png", "canine_retraction_T0_left.png", "canine_retraction_T0_occlusal.png",
+        "canine_retraction_T0_right.png", "canine_retraction_T1_left.png", "canine_retraction_T1_occlusal.png",
+        "canine_retraction_T1_right.png"], text
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_T1_movement.png"))
+    assert green > 100 and yellow > 100, (green, yellow)
+    # one timepoint alone has only its own colour, except the measured lines
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_occlusal.png"))
+    assert green > 5 * max(yellow, 1), (green, yellow)
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T1_occlusal.png"))
+    assert yellow > 5 * max(green, 1), (green, yellow)
     # and nothing is left behind or changed
     assert linked_objects() == before and sorted(o.name for o in bpy.data.objects) == objects
     assert len(bpy.data.materials) == materials
     assert bpy.context.view_layer.material_override == override
     assert bpy.data.objects["T1"].matrix_world == matrix
+    assert scene.view_settings.view_transform == view
 
 
 def test_pictures_without_the_superimposition_are_named_and_not_made():
@@ -383,8 +381,10 @@ def test_pictures_without_the_superimposition_are_named_and_not_made():
     shutil.rmtree(bpy.path.abspath("//case_comparison_views"), ignore_errors=True)
     assert ops("save_comparison_views") == {'FINISHED'}
     text = messages()
-    assert "Not made: canine_retraction_upper.png (not superimposed on T0: T1)" in text
-    assert os.listdir(bpy.path.abspath("//case_comparison_views")) == []
+    assert "Not made: canine_retraction_T0_T1_movement.png (not superimposed on T0: T1)" in text
+    # those of each model alone need no superimposition
+    assert sorted(os.listdir(bpy.path.abspath("//case_comparison_views"))) == [
+        "canine_retraction_T0_occlusal.png", "canine_retraction_T1_occlusal.png"]
 
 
 # ----------------------------------------------------------------- the keys

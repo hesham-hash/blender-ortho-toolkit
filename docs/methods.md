@@ -80,7 +80,7 @@ stage.
   movement, no scaling). Studies have used points of the rugae and the papilla in several
   combinations [19, 20]. The RMS is then of the distances left between the points.
 
-**Tooth movement** (Tooth position, and Movement of every tooth) is the rigid movement that fits a tooth's landmarks in the first stage to the
+**Tooth movement** (Movement of every tooth) is the rigid movement that fits a tooth's landmarks in the first stage to the
 same landmarks in the later stage (at least 3), after the superimposition.
 
 **Canine retraction** is measured by methods the user chooses. The full definitions and signs are in
@@ -92,11 +92,11 @@ same landmarks in the later stage (at least 3), after the superimposition.
 | Rugae line on each model | change of the distance along the raphe from the medial end of the third ruga to the canine point | [19]; the rugae as a reference for front-back movement: [21] |
 | Straight line, superimposed | 3D distance between the two positions of the canine point | [20] |
 | Canine to first molar | change of the 3D distance from the canine cusp tip to the mesiobuccal cusp tip of the first molar | reviewed in [19] |
-| Rotation, both methods | change of the angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22], with contact points; also [20] |
-| Crown tipping, superimposed | change of the angle, seen from the side along the raphe, between the crown axis and the perpendicular to the occlusal plane | defined for this toolkit |
+| Rotation, both methods | change of the angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22]; also [20] |
+| Crown tipping, superimposed | change of the angle between the crown axis and the perpendicular to the occlusal plane, seen from the side: at right angles to the mesiodistal line of the canine, or at right angles to the raphe | defined for this toolkit |
 
-The raphe is the line through two landmarks, projected onto the occlusal plane. The marginal ridges and
-the cervical midpoint are choices of this toolkit. These methods follow the published ideas. They do not copy the software used
+The raphe is the line through two landmarks, projected onto the occlusal plane. The cervical midpoint
+and the two views of the tipping are choices of this toolkit. These methods follow the published ideas. They do not copy the software used
 in those studies, so small differences are possible.
 
 On a made-up case with known movements, the methods were within 0.05 mm and 0.1 degrees of the

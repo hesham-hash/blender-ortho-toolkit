@@ -17,14 +17,12 @@ The two arch symmetry photos measure nothing: they show the model behind a
 millimetre grid with the midline (the YZ plane of the aligned scene). They
 are always made, whatever analyses are chosen.
 """
-from dataclasses import dataclass
-
 from mathutils import Vector
 
 from . import overlay
 from .grids import grid_lines
-from .analyses import REPORT_ORDER, collect
-from .analyses.parts import BLUE, ORANGE, PALE_BLUE, Photo
+from .analyses import WITH_BOX, collect
+from .analyses.parts import BLUE, ORANGE, PALE_BLUE, Drawing, Label, Photo
 from .render_views import CAMERAS
 
 FOLDER = "measurements"           # sub-folder of the render folder
@@ -60,7 +58,7 @@ KINDS = {
     "grid_10": ("Grid lines every 1, 5 and 10 mm", BLUE, 0.8),
     "midline": ("Midline", ORANGE, 1.2),
 }
-for _module in REPORT_ORDER:
+for _module in WITH_BOX:
     for _kind, _look in _module.LINE_KINDS.items():
         if KINDS.setdefault(_kind, _look) != _look:
             raise ValueError(f"core/analyses/{_module.NAME}.py: LINE_KINDS has another {_kind!r} "
@@ -87,22 +85,6 @@ def photos_for(analyses):
 
 
 # ---------------------------------------------------------------- what to draw
-@dataclass(frozen=True)
-class Label:
-    text: str
-    kind: str
-    anchor: object          # 3D point
-    side: str
-
-
-@dataclass
-class Drawing:
-    """Everything drawn on one photo, in world coordinates."""
-    strokes: list           # (kind, [(start, end), ...]), the first one lowest
-    dots: list              # (kind, point)
-    labels: list            # Label
-
-
 def symmetry_strokes():
     """The millimetre grid on the occlusal plane and the midline:
     [(kind, [(start, end), ...]), ...]."""

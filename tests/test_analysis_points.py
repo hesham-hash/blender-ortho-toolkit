@@ -19,7 +19,6 @@ from core.analyses import (
     run_all,
     run_one,
     tanaka_johnston,
-    tooth_position,
 )
 from core.analyses.values import Values
 from core.analysis_choices import first_choices
@@ -49,7 +48,7 @@ class OnlySource:
         return list(zip(pts[:-1], pts[1:]))
 
 
-POSITIONS = [tooth_position, canine_retraction]
+POSITIONS = [canine_retraction]
 ONE_MODEL = [choice for choice in ap.CHOICES if choice[0] not in POSITIONS]
 
 
@@ -105,13 +104,12 @@ def test_an_analysis_with_choices_needs_the_points_of_those_choices():
     assert ap.points_for(["canine_retraction"], {}) == []                # nothing chosen yet
     chosen = {"canine_retraction": {**first_choices(canine_retraction), "methods": ("straight_line",)}}
     assert ap.points_for(["canine_retraction"], chosen) == ["UR3_cusp_tip", "UL3_cusp_tip"]
-    assert ap.points_for(["tooth_position"], {"tooth_position": {"teeth": ("UL1",)}}) == [
-        "UL1_mesial", "UL1_distal", "UL1_incisal_tip", "UL1_facial"]
     # the points of the palate are placed in the case file
     everything = ap.points_for(["canine_retraction"])
     assert not [name for name in everything if name.startswith(("raphe", "rugae"))]
-    assert ap.without_choice(["bolton", "canine_retraction", "tooth_position"], chosen) == [
-        "Tooth position: nothing chosen in Teeth"]
+    assert ap.without_choice(["bolton", "canine_retraction"], chosen) == []
+    assert ap.without_choice(["bolton", "canine_retraction"], {}) == [
+        "Canine retraction: nothing chosen in Methods"]
 
 
 def test_label():

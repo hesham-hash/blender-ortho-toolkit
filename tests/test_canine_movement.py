@@ -44,17 +44,25 @@ def stage(label, move=None, palate=PALATE, teeth=None, superimposed_on="T0"):
 
 # --- known answers --------------------------------------------------------------
 @pytest.mark.parametrize("move", [None, ANYWHERE], ids=["aligned", "turned in space"])
-@pytest.mark.parametrize("ridges", ["contact_points", "marginal_ridges"])
+@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
 @pytest.mark.parametrize("line", ["same_side", "midpoint"])
 @pytest.mark.parametrize("label", list(known.STAGES))
-def test_known_movement(label, line, ridges, move):
-    choice = Choice(tuple(METHODS), "both", line, ridges)
+def test_known_movement(label, line, view, move):
+    choice = Choice(tuple(METHODS), "both", line, view)
     values, problems = measure(stage("T0", move), stage(label, move), choice)
     assert problems == []
-    for (method, point), value in known.expected(label, ridges).items():
+    for (method, point), value in known.expected(label, view).items():
         for tooth in ("UR3", "UL3"):                 # the same value and sign on both sides
             assert known.result(values, method, tooth, point) == pytest.approx(value, abs=2e-3), \
                 (method, point, tooth)
+
+
+def test_a_canine_that_only_rotates_does_not_look_tipped_in_its_own_view():
+    """Seen at right angles to the raphe, it does."""
+    for view, tipped in (("to_canine", 0.0), ("to_raphe", 2.486)):
+        values, _ = measure(stage("T0"), stage("T2"), Choice(("tipping",), tipping_view=view))
+        for tooth in ("UR3", "UL3"):
+            assert values["tipping"][tooth]["change"] == pytest.approx(tipped, abs=2e-3), (view, tooth)
 
 
 def test_the_numbers_in_the_manual():
@@ -168,12 +176,12 @@ def test_the_report_says_what_each_method_means():
 
 
 @pytest.mark.parametrize("line", list(OPTIONS["rugae_line"]))
-@pytest.mark.parametrize("ridges", list(OPTIONS["rotation_points"]))
-def test_the_analysis_gives_every_number_of_the_methods(line, ridges):
+@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
+def test_the_analysis_gives_every_number_of_the_methods(line, view):
     """compare() only names the numbers of measure(): none is changed, lost or doubled."""
     first, later = stage("T0"), stage("T3")
-    chosen = dict(choices(METHODS), canine_point="both", rugae_line=line, rotation_points=ridges)
-    values, _ = measure(first, later, Choice(tuple(METHODS), "both", line, ridges))
+    chosen = dict(choices(METHODS), canine_point="both", rugae_line=line, tipping_view=view)
+    values, _ = measure(first, later, Choice(tuple(METHODS), "both", line, view))
     numbers, problems = canine_retraction.compare(first, later, chosen)
 
     def leaves(node):
@@ -201,9 +209,9 @@ def test_points_needed():
 
 @pytest.mark.parametrize("method", list(METHODS))
 @pytest.mark.parametrize("line", list(OPTIONS["rugae_line"]))
-@pytest.mark.parametrize("ridges", list(OPTIONS["rotation_points"]))
-def test_the_points_asked_for_are_enough_and_none_is_extra(method, line, ridges):
-    choice = Choice((method,), "both", line, ridges)
+@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
+def test_the_points_asked_for_are_enough_and_none_is_extra(method, line, view):
+    choice = Choice((method,), "both", line, view)
 
     def with_only(label, names):
         s = stage(label)

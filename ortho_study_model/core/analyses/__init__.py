@@ -30,7 +30,7 @@ HELPERS = ("fmt", "parts", "pdf", "pdf_sections", "shared", "values")
 # only to move it to another place.
 REPORT_FIRST = ("arch_perimeter", "lundstrom", "bolton", "ashley_howe", "pont", "linder_harth",
                 "korkhaus", "little", "peck", "overjet_overbite", "curve_of_spee",
-                "tooth_position", "canine_retraction")
+                "canine_retraction")
 # The order they are calculated (and listed when skipped).
 CALCULATED_FIRST = ("tanaka_johnston", "arch_perimeter", "ashley_howe", "korkhaus", "pont",
                     "linder_harth", "peck", "little", "bolton", "curve_of_spee",

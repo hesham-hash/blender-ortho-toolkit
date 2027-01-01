@@ -19,7 +19,6 @@ from mathutils import Matrix, Vector
 CANINE = {
     "cusp_tip": (17, 23, -1), "cervical_midpoint": (18.5, 23, 5),
     "mesial": (14, 26, 1), "distal": (18, 19, 1),
-    "mesial_marginal_ridge": (14, 25, 0.5), "distal_marginal_ridge": (17, 20, 0.5),
 }
 MOLAR_CUSP = (25, 3, -1)
 OCCLUSAL_PLANE = {
@@ -64,7 +63,7 @@ def tooth_landmarks(label):
     return points
 
 
-def expected(label, rotation_points="contact_points"):
+def expected(label, tipping_view="to_canine"):
     """{(method, canine point or None): the value it must give}, calculated by
     hand from the numbers above, not with the toolkit.
 
@@ -80,11 +79,20 @@ def expected(label, rotation_points="contact_points"):
     side, down = 1.5 * (1 - math.cos(turn)), 6 * (1 - math.cos(tip))
     # The mesial point is this far from the distal one: toward the midline, forward.
     # Tipping makes the forward part look shorter by cos(8).
-    inward, forward = {"contact_points": (4, 7), "marginal_ridges": (3, 5)}[rotation_points]
+    inward, forward = 4, 7
     turned = (math.degrees(math.atan2(inward, forward * math.cos(tip)) - math.atan2(inward, forward))
               - math.degrees(turn))
     # Seen from the side, rotating moves the cervical midpoint 0.260 mm behind the cusp tip.
     tipped = math.degrees(math.atan2(1.5 * math.sin(turn), 6)) - math.degrees(tip)
+    if tipping_view == "to_canine":
+        # The cusp tip is 1.5 mm nearer to the midline than the cervical midpoint and
+        # 6 mm lower, so seen at right angles to the mesiodistal line it lies a little
+        # mesially. Rotating turns that line too: the same view, no change. Tipping
+        # takes the cusp tip 6 x sin(8) mm back and makes the line look shorter.
+        def seen(back, height, line):
+            return math.degrees(math.atan2((1.5 * inward - back * line) / math.hypot(inward, line), height))
+        tipped = (seen(6 * math.sin(tip), 6 * math.cos(tip), forward * math.cos(tip))
+                  - seen(0, 6, forward))
     return {
         ("along_raphe", "cusp_tip"): DISTAL,
         ("along_raphe", "cervical_midpoint"): cervical,

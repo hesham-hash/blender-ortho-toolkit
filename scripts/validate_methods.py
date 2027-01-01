@@ -60,10 +60,11 @@ REPEATS = 5000
 # ----------------------------------------------------------------- the checks
 def check_methods():
     """({choice: {stage: (degrees, mm at the canine)}},
-        {choice: [(stage, method, point, expected, right, left)]})"""
+        {choice: [(stage, method, point or tipping view, expected, right, left)]})"""
     folder = tempfile.mkdtemp()
     paths = scenes.make_stages(folder)
     every = Choice(tuple(METHODS), canine_point="both")
+    to_raphe = Choice(("tipping",), tipping_view="to_raphe")
     left_over, rows = {}, {}
     for name, area, points, start in CHOICES:
         scene = scenes.new_case(folder, paths)
@@ -75,7 +76,12 @@ def check_methods():
             assert not problems, problems
             for (method, point), value in known.expected(later.label).items():
                 right, left = (known.result(values, method, tooth, point) for tooth in ("UR3", "UL3"))
-                rows[name].append((later.label, method, point, value, right, left))
+                name_of = "to_canine" if method == "tipping" else point
+                rows[name].append((later.label, method, name_of, value, right, left))
+            values, _ = measure(stages[0], later, to_raphe)
+            rows[name].append((later.label, "tipping", "to_raphe",
+                               known.expected(later.label, "to_raphe")["tipping", None],
+                               *(known.result(values, "tipping", tooth, None) for tooth in ("UR3", "UL3"))))
     return left_over, rows
 
 
@@ -135,7 +141,8 @@ def newest_version():
         return re.search(r"^## v([\d.]+)", f.read(), re.MULTILINE).group(1)
 
 
-POINT_NAMES = {"cusp_tip": ", cusp tip", "cervical_midpoint": ", cervical midpoint", None: ""}
+POINT_NAMES = {"cusp_tip": ", cusp tip", "cervical_midpoint": ", cervical midpoint", None: "",
+               "to_canine": ", at right angles to the canine", "to_raphe": ", at right angles to the raphe"}
 
 
 def page(result, version, date):
@@ -200,8 +207,9 @@ The movement of the cusp tip is the same in all three models, and still it is 3.
 depending on the method. That is not an error: the methods measure different things, so values from
 different methods must not be compared or mixed.
 
-The angles are seen from occlusal or from the side, as in a drawing. So a canine that is only rotated
-also shows a small tipping, and the other way round.
+The angles are seen from occlusal or from the side, as in a drawing. So a canine that is only rotated (T2)
+also shows a small tipping when it is seen at right angles to the raphe. Seen at right angles to the canine
+itself it shows none. A canine that is tipped also shows a small rotation.
 
 ## What a small error does
 

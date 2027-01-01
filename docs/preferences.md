@@ -61,7 +61,7 @@ canine_movement:
   methods: [straight_line, rotation]     # one or more
   canine_point: cusp_tip                 # or cervical_midpoint, both
   rugae_line: same_side                  # or midpoint
-  rotation_points: contact_points        # or marginal_ridges
+  tipping_view: to_canine                # or to_raphe
 ```
 
 The methods: `along_raphe`, `rugae_line`, `straight_line`, `canine_to_molar`, `rotation`,

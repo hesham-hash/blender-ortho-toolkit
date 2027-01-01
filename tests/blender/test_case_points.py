@@ -89,7 +89,7 @@ def pair(scene, moving, area, fixed="T0"):
     return s
 
 
-CHOICES = {"canine_point": "cusp_tip", "rugae_line": "same_side", "rotation_points": "contact_points"}
+CHOICES = {"canine_point": "cusp_tip", "rugae_line": "same_side", "tipping_view": "to_canine"}
 
 
 def tick(*methods):

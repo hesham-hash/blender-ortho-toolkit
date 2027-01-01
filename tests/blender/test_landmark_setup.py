@@ -278,7 +278,7 @@ def test_all_analyses_are_ticked_by_default():
     from ortho_study_model.core.analysis_points import choice_names, names_at_first
     from ortho_study_model.tools.landmark_setup import chosen_analyses
     scene_with_casts()
-    assert choice_names() == names_at_first() + ["tooth_position", "canine_retraction"]
+    assert choice_names() == names_at_first() + ["canine_retraction"]
     assert chosen_analyses(bpy.context.scene) == names_at_first()
     choose()
     assert chosen_analyses(bpy.context.scene) == []

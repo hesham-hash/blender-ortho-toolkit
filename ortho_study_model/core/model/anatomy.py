@@ -147,7 +147,7 @@ LANDMARKS = {
         "mesial", "distal", "facial", "lingual",
         "cingulum", "lingual_fossa", "cusp_tip", "root_apex",
         # for core/model/canine_movement.py, see NOT_IN_TOOTH_MOTION
-        "cervical_midpoint", "mesial_marginal_ridge", "distal_marginal_ridge",
+        "cervical_midpoint",
     ),
     "incisor": (
         "mesial", "distal", "facial", "lingual",
@@ -157,9 +157,9 @@ LANDMARKS = {
 
 
 # Case.tooth_motion() fits a tooth's movement to ALL landmarks placed on it.
-# These were added later for the canine movement methods. They are left out of
-# that fit, so placing them does not change its values.
-NOT_IN_TOOTH_MOTION = ("cervical_midpoint", "mesial_marginal_ridge", "distal_marginal_ridge")
+# This one was added later for the canine movement methods. It is left out of
+# that fit, so placing it does not change its values.
+NOT_IN_TOOTH_MOTION = ("cervical_midpoint",)
 
 
 # The crown tip used for each tooth type's long axis (tipping).

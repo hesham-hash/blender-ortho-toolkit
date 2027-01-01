@@ -35,7 +35,7 @@ def test_every_setting(tmp_path):
         "measurements_file": "case.yaml", "full_path_in_reports": True,
         "extra_report": os.path.join(str(tmp_path), "my_report.py"),
         "canine_movement": {"methods": ("along_raphe", "rotation"), "canine_point": "both",
-                            "rugae_line": "same_side", "rotation_points": "contact_points"}}
+                            "rugae_line": "same_side", "tipping_view": "to_canine"}}
     assert list(settings) == list(SETTINGS)
 
 

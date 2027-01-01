@@ -39,7 +39,6 @@ def choose(*names):
     for name in choice_names():
         setattr(ticks, name, name in names)
     ticks.canine_retraction__methods = {"rugae_line", "canine_to_molar", "tipping", "rotation"}
-    ticks.tooth_position__teeth = {"UR3", "UL1"}
 
 
 def casts():

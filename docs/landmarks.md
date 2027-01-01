@@ -58,14 +58,7 @@ the upper model. `UR3` = right canine; the left one is `UL3`.
 | `UR3_cusp_tip` | cusp tip of the canine |
 | `UR3_cervical_midpoint` | middle of the facial cervical margin of the canine |
 | `UR3_mesial`, `UR3_distal` | contact points of the canine |
-| `UR3_mesial_marginal_ridge`, `UR3_distal_marginal_ridge` | middle of each marginal ridge of the canine |
 | `UR6_mesiobuccal_cusp` | mesiobuccal cusp tip of the first molar |
 | `rugae.first.right.medial`, `rugae.first.left.medial`, `incisive_papilla` | only for a superimposition on points |
-
-## Tooth position points
-
-For each tooth you choose in [Tooth position](case.md#tooth-position): `mesial`, `distal`, `facial` and the
-crown tip: `incisal_tip` (incisors), `cusp_tip` (canine), `buccal_cusp` (premolars) or
-`mesiobuccal_cusp` (first molar).
 
 The Align panel lets you choose other object names for its four landmarks.

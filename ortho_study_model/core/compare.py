@@ -114,8 +114,7 @@ def compare(module, reports, stages, choices):
     return compare_values(module, reports)
 
 
-# The keys of movement_report() -> (name in the tables, unit); the names are
-# those of core/analyses/tooth_position.py, because it is the same calculation.
+# The keys of movement_report() -> (name in the tables, unit).
 MOVEMENT = {
     "transverse": ("tooth_transverse_movement", "mm"),
     "anteroposterior": ("tooth_anteroposterior_movement", "mm"),

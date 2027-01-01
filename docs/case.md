@@ -34,7 +34,6 @@ The **Compare** list shows every analysis that is ticked in one of the timepoint
 |---|---|---|
 | Any analysis of a model (Overjet and overbite, Little, Bolton...) | its measurements and calculated values at each timepoint, and the change of each | not needed |
 | [Canine retraction](#canine-retraction) | how far the upper canines moved, rotated and tipped, by the methods you chose | needed by some methods |
-| [Tooth position](#tooth-position) | how the upper teeth you chose moved | needed |
 | Movement of every tooth | the same for every tooth that has at least 3 points on both models, upper and lower | needed |
 
 - The methods and teeth **inside** an analysis are chosen in the timepoint files, not again here. If the files
@@ -77,8 +76,8 @@ another reason, such as pictures, tick **Superimpose the Timepoints**.
    stage's whole upper model, like CloudCompare's fine registration (ICP). The area and the
    fit error (RMS, mm) are shown below the stage and written in the report.
    The stages must already be roughly in place (for example both aligned with Align).
-4. **Check the fit by eye.** **Show in Two Colours** shows the fixed stage in blue and the moving one in
-   orange. Where they fit well, both colours are mixed in small spots or thin streaks; a large area of one
+4. **Check the fit by eye.** **Show in Two Colours** shows the fixed stage in dark green and the moving one in
+   dark yellow. Where they fit well, both colours are mixed in small spots or thin streaks; a large area of one
    colour means that model lies in front there. Press **Fit Is Right**, or superimpose again.
 5. Do the same for every other timepoint: choose it as **Moving**.
 6. **Place the reference points**, if a ticked comparison needs them, for example the two raphe points of
@@ -177,11 +176,12 @@ not up to date. `meta: occlusal_plane_from` says where the occlusal plane of eac
 
 **Save Views** makes the pictures of what is ticked, in the folder `<case file>_comparison_views`, with the
 cameras, lights and size of the [Render](render.md) panel. Each timepoint has its own colour, named in the colour
-key: blue, orange, green, pink, yellow.
+key: dark green and dark yellow, then dark blue, dark red and dark purple.
 
 - **Values:** the photos of the analysis, once for each timepoint, with its measured lines.
-- **Positions:** the superimposed models, with the points of every timepoint, a line from each point to its
-  new place, and the reference line. From the side only the teeth of that side are drawn.
+- **Canine retraction:** see [below](#pictures-of-the-canines).
+- **Movement of every tooth:** the superimposed models, with the points of every timepoint and a line from each
+  point to its new place.
 - **Also the Models without Points** adds the five standard views of the superimposed models.
 
 A picture with a missing point, or a stage that is not superimposed, is not made, and the message says why. The
@@ -207,18 +207,10 @@ A rotation or tipping change is left out when a landmark it needs is missing. Cr
 type: molar `mesiobuccal_cusp`, premolar `buccal_cusp`, canine `cusp_tip`, incisor `incisal_tip`.
 Right and left teeth are mirrored, so a value means the same on both sides.
 
-The points `cervical_midpoint`, `mesial_marginal_ridge` and `distal_marginal_ridge` of
-[Canine retraction](#canine-retraction) are not used here.
+The point `cervical_midpoint` of [Canine retraction](#canine-retraction) is not used here.
 
 Note: compare the result once with your CloudCompare superimposition on a real case
 before relying on it.
-
-## Tooth position
-
-The same calculation as above, for the upper teeth you choose, incisors to first molars. Tick **Tooth
-position** in the timepoint files, choose the teeth, and place four points on each: `mesial`, `distal`,
-the crown tip and `facial`. There are no lower teeth in it: the models are superimposed on the palate, which says
-nothing about the lower jaw. No tooth is chosen at first.
 
 ## Canine retraction
 
@@ -237,7 +229,7 @@ with the first four methods.
 | Canine to first molar | shortening of the distance from the canine cusp tip to the mesiobuccal cusp tip of the first molar; it also contains the movement of the molar | no |
 | Rotation, superimposed | angle between the mesiodistal line of the canine and the raphe of the first model | yes |
 | Rotation, own raphe on each model | the same angle, each model with its own raphe | no |
-| Crown tipping, superimposed | angle of the crown axis, cervical midpoint to cusp tip, seen from the side along the raphe of the first model; the crown only, not the root | yes |
+| Crown tipping, superimposed | angle of the crown axis, cervical midpoint to cusp tip, against the perpendicular to the occlusal plane of the first model, seen from the side; the crown only, not the root | yes |
 
 **Signs**, the same on the right and the left: + = distal movement, mesial-in rotation, crown tipped
 mesially.
@@ -248,7 +240,12 @@ mesially.
 - **Rugae Line** (for Rugae line on each model): the ruga of the same side, or the midpoint of both.
   "Along the raphe, superimposed" has no such choice: a line at right angles to the raphe stays in
   place, so the movement is the same wherever it is drawn.
-- **Rotation Points**: the contact points (`mesial`, `distal`) or the marginal ridges.
+- **Tipping Seen** (for Crown tipping): *at right angles to the canine* is the view straight at the tooth, across
+  the line through its `mesial` and `distal` points on the same model. A canine that only rotated then shows no
+  tipping. *At right angles to the raphe* is the same view for both canines and all models, but a rotated
+  canine also looks a little tipped in it.
+
+The mesiodistal line, for the rotation and the tipping, goes through the points `mesial` and `distal` of the canine.
 
 The raphe and the angles are seen from occlusal, on the occlusal plane of the model. That plane goes
 through the model's four occlusal plane points; without them the axes of its file are used, which is
@@ -271,5 +268,22 @@ chosen in every new file, use the [settings file](preferences.md#canine-retracti
 ### In the table
 
 Each number has the method and its choices in its name, for example
-`canine_along_raphe_cusp_tip_distal_movement` or `canine_rotation_marginal_ridges_change`, because other
+`canine_along_raphe_cusp_tip_distal_movement` or `canine_tipping_to_raphe_change`, because other
 choices give other numbers. Methods that measure each model on its own also give the value at each timepoint.
+
+### Pictures of the canines
+
+Only the methods you chose are drawn. The numbers are those of the table.
+
+| Picture | What is on it |
+|---|---|
+| `canine_retraction_T0_occlusal.png`, one for each timepoint | distance to the rugae line, distance to the first molar, rotation |
+| `canine_retraction_T0_right.png`, `_left.png`, for each timepoint | the tipping of that canine |
+| `canine_retraction_T0_T4_movement.png`, for each later timepoint | on the superimposed models: movement along the raphe and in a straight line |
+| `canine_retraction_T0_T4_rotation.png` | the change of the rotation |
+| `canine_retraction_T0_T4_right.png`, `_left.png` | the crown axis on both models, and the change of the tipping |
+
+The side pictures of one timepoint are taken from the direction in which its tipping is measured (**Tipping
+Seen**), so the angle on the picture is the number. The side pictures of two timepoints are taken from the
+direction of the first one. At right angles to the canine, the later canine was measured in its own direction, so
+its axis can look a little different there.

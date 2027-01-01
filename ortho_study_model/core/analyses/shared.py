@@ -88,54 +88,24 @@ def contacts(jaw, positions):
                           for end in ("mesial", "distal")))
 
 
-# ---------------------------------------------------------------- other points of the upper teeth
-# For the movement of a tooth between timepoints. No width uses them.
-TIP_NAMES = {1: ("incisal_tip", "incisal tip"), 2: ("incisal_tip", "incisal tip"),
-             3: ("cusp_tip", "cusp tip"), 4: ("buccal_cusp", "buccal cusp tip"),
-             5: ("buccal_cusp", "buccal cusp tip"), 6: ("mesiobuccal_cusp", "mesiobuccal cusp tip")}
-
-
-def _crown_points(tooth):
-    """The crown tip and the facial gingival point of an upper tooth; for a
-    canine also its cervical midpoint and marginal ridges."""
-    number, right = int(tooth[2]), 1 if tooth[1] == "R" else -1
+# ---------------------------------------------------------------- points on the crown
+# For the movement of the canine between timepoints. No width uses them.
+def _on_crown(tooth, end, marks, x, y, z, beside=None):
+    """A point x mm toward the cheek, y mm in front and z mm above the middle of the
+    two contact points of an upper tooth, or above the one named in `beside`."""
+    right = 1 if tooth[1] == "R" else -1
     where = TOOTH_POINTS[f"{tooth}_mesial"].text.rsplit(",", 1)[0]
 
-    def from_middle(x, y, z):               # x: toward the cheek
-        def place(arch):
-            m = middle(arch.mesial(tooth), arch.distal(tooth))
-            return m[0] + right * x, m[1] + y, m[2] + z
-        return place
-
-    def from_mesial(x, y, z):
-        def place(arch):
-            m = arch.mesial(tooth)
-            return m[0] + right * x, m[1] + y, m[2] + z
-        return place
-
-    def point(end, marks, place):
-        return Point(f"{tooth}_{end}", "upper", f"{where}, {marks}", place, "Upper Teeth")
-
-    tip, words = TIP_NAMES[number]
-    points = [point(tip, words, from_mesial(3, -2, -3) if number == 6 else from_middle(0, 0, -4)),
-              point("facial", "facial gingival point",
-                    lambda arch: arch.centre(tooth, inward=-2.0, up=6.0))]
-    if number == 3:
-        def distal_ridge(arch):
-            x, y, z = arch.distal(tooth)
-            return x - right, y, z
-
-        points += [point("cervical_midpoint", "middle of the facial cervical margin",
-                         from_middle(2, 1, 6)),
-                   point("mesial_marginal_ridge", "middle of the mesial marginal ridge",
-                         from_mesial(-1, -1, 0)),
-                   point("distal_marginal_ridge", "middle of the distal marginal ridge",
-                         distal_ridge)]
-    return points
+    def place(arch):
+        m = arch.mesial(tooth) if beside == "mesial" else middle(arch.mesial(tooth), arch.distal(tooth))
+        return m[0] + right * x, m[1] + y, m[2] + z
+    return Point(f"{tooth}_{end}", "upper", f"{where}, {marks}", place, "Upper Teeth")
 
 
-CROWN_POINTS = {point.name: point for tooth in teeth("upper", (1, 2, 3, 4, 5, 6))
-                for point in _crown_points(tooth)}
+CROWN_POINTS = {point.name: point for side in "RL" for point in (
+    _on_crown(f"U{side}3", "cusp_tip", "cusp tip", 0, 0, -4),
+    _on_crown(f"U{side}3", "cervical_midpoint", "middle of the facial cervical margin", 2, 1, 6),
+    _on_crown(f"U{side}6", "mesiobuccal_cusp", "mesiobuccal cusp tip", 3, -2, -3, "mesial"))}
 
 
 # ---------------------------------------------------------------- points of the palate

@@ -5,7 +5,8 @@
 What an analysis file holds is described in docs/developer/analyses.md;
 little.py is a short example to copy.
 """
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 
 from ..measuring import ANGLES
 
@@ -83,6 +84,8 @@ ORANGE = (1.0, 0.5, 0.1, 1.0)
 GREEN = (0.45, 1.0, 0.35, 1.0)
 PALE_BLUE = (0.7, 0.85, 1.0, 1.0)
 BLUE = (0.0, 0.0, 1.0, 1.0)
+LILAC = (0.80, 0.62, 1.0, 1.0)
+WHITE = (1.0, 1.0, 1.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -106,6 +109,46 @@ class Photo:
     close_up: float = 0.0   # width of the picture in mm; 0 = the whole model
     levels: tuple = ()      # ((landmark, kind), ...): a horizontal line at the height of each
     section: tuple = ()     # 3 landmarks: the model is cut there and only the front part shown
+
+
+@dataclass(frozen=True)
+class Label:
+    """A value written on a photo."""
+    text: str
+    kind: str               # key of LINE_KINDS: its colour
+    anchor: object          # the 3D point it belongs to
+    side: str = "out"       # on the outer or inner side of the arch: "out", "in"
+
+
+@dataclass
+class Drawing:
+    """Everything drawn on one photo, in 3D."""
+    strokes: list = field(default_factory=list)     # (kind, [(start, end), ...]), the first one lowest
+    dots: list = field(default_factory=list)        # (kind, point)
+    labels: list = field(default_factory=list)      # Label
+
+    def moved(self, matrix):
+        """The same drawing with every point moved by a matrix."""
+        return Drawing([(kind, [(matrix @ a, matrix @ b) for a, b in lines]) for kind, lines in self.strokes],
+                       [(kind, matrix @ point) for kind, point in self.dots],
+                       [Label(x.text, x.kind, matrix @ x.anchor, x.side) for x in self.labels])
+
+
+def arc(corner, a, b, radius, steps=16):
+    """Short lines from the direction a to the direction b, to show an angle."""
+    a, b = a.normalized(), b.normalized()
+    angle = a.angle(b)
+    if angle < 1e-4:
+        return []
+    points = [corner + radius * (a * math.sin((1 - t) * angle) + b * math.sin(t * angle)) / math.sin(angle)
+              for t in (i / steps for i in range(steps + 1))]
+    return list(zip(points, points[1:]))
+
+
+def on_model(label):
+    """The kind of the points and lines of one timepoint, in a light shade of its
+    colour. They are not in the colour key: the timepoint is."""
+    return f"{label} points"
 
 
 # ---------------------------------------------------------------- choices inside an analysis
@@ -136,8 +179,9 @@ class Compare:
     "position"   where points moved, against a reference that does not move.
                  The file calculates it itself, in compare().
 
-    The other fields are for the pictures of a "position" analysis. Those of a
-    "value" analysis are its PHOTOS, once for each timepoint."""
+    The other fields are for the pictures of a "position" analysis that has no
+    compare_photos(): the superimposed models with their points, without numbers.
+    Those of a "value" analysis are its PHOTOS, once for each timepoint."""
     how: str = "value"
     views: tuple = ("upper",)   # "upper", "upper_right", "lower", ...: keys of
                                 # analysis_photos.VIEWS. From the side, only that side's teeth
@@ -146,6 +190,20 @@ class Compare:
     @property
     def needs_superimposition(self):
         return self.how == "position"
+
+
+@dataclass(frozen=True)
+class ComparePhoto:
+    """One picture that compare_photos() of a "position" analysis asks for."""
+    filename: str
+    labels: tuple               # the timepoints whose models are on it
+    view: str                   # key of analysis_photos.VIEWS: "upper", "upper_right", ...
+    draw: object                # function({timepoint: Stage}) that gives the Drawing
+    turn: object = None         # function({timepoint: Stage}) that gives two directions,
+                                # (forward, up): the models are turned so that these are forward
+                                # and up in the view. None = as they are
+    close_up: float = 0.0       # width of the picture in mm; 0 = the whole model
+    superimposed: bool = True   # False: its numbers need no superimposition
 
 
 @dataclass(frozen=True)

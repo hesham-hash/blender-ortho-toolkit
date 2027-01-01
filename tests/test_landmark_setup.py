@@ -146,12 +146,11 @@ def test_align_walk_goes_right_to_left():
 
 def test_measurement_walk_follows_the_arch():
     walk = ls.walk_names("MEASURE")
-    # the points of the crown (canine retraction, tooth position) come between the contacts
+    # the points of the crown (canine retraction) come between the contacts
     k = walk.index("UR3_distal")
-    assert walk[k:k + 7] == ["UR3_distal", "UR3_distal_marginal_ridge", "UR3_cusp_tip", "UR3_facial",
-                             "UR3_cervical_midpoint", "UR3_mesial_marginal_ridge", "UR3_mesial"]
+    assert walk[k:k + 4] == ["UR3_distal", "UR3_cusp_tip", "UR3_cervical_midpoint", "UR3_mesial"]
     k = walk.index("UL6_mesial")
-    assert walk[k:k + 3] == ["UL6_mesial", "UL6_mesiobuccal_cusp", "UL6_facial"]
+    assert walk[k:k + 2] == ["UL6_mesial", "UL6_mesiobuccal_cusp"]
     walk = [name for name in walk if name not in CROWN_POINTS]
     upper = walk[:walk.index("upperarchperimeter") + 1]
     assert upper[:3] == ["UR6_distal", "posteriorarchwidth.right", "UR6_mesial"]

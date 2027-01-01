@@ -19,6 +19,7 @@ import tempfile
 import traceback
 
 import bpy
+from mathutils import Matrix
 
 from ..blender import case_comparisons, case_stages
 from ..blender.log import log, logged, report
@@ -32,6 +33,7 @@ from .photos import photo_colors, save_photo
 from .render import aim_camera, render_to, rendering, report_setup, setup_standard_objects
 
 FOLDER_ENDING = "_views"
+LIGHTS = 0.7            # the standard lights are bright: without this a dark colour comes out pale
 
 
 def views_folder(scene):
@@ -65,7 +67,7 @@ def stand_ins(context, labels):
             for name, model in models.items():
                 if model is not None:
                     copy = bpy.data.objects.new(f"{label} {name} picture", model.data)
-                    copy.color = comparison_photos.model_color(colors[label])
+                    copy.color = (*(c * LIGHTS for c in comparison_photos.scene_color(colors[label])[:3]), 1.0)
                     context.scene.collection.objects.link(copy)
                     made[label, name] = (copy, model)
         layer.material_override = material
@@ -77,13 +79,13 @@ def stand_ins(context, labels):
         bpy.data.materials.remove(material)
 
 
-def put(made, superimposed):
-    """Put the stand-ins where the stages are in this file, or where the models
-    are in their own files."""
+def put(made, in_case_file, turn):
+    """Put the stand-ins where the stages are in this file, or where the models are
+    in their own files, and turn them for the view."""
     instances = case_stages.stage_instances()
     for (label, _), (copy, model) in made.items():
-        copy.matrix_world = (case_stages.stage_matrix(instances[label]) @ model.matrix_world
-                             if superimposed else model.matrix_world)
+        copy.matrix_world = turn @ (case_stages.stage_matrix(instances[label]) @ model.matrix_world
+                                    if in_case_file else model.matrix_world)
 
 
 def config_for(picture, copies):
@@ -96,11 +98,12 @@ def config_for(picture, copies):
 
 
 def drawing_of(picture, stages, sources):
-    """What is drawn on a picture, or None for the plain models. Raises KeyError."""
+    """What is drawn on a picture, or None for the plain models. Raises LookupError
+    for a point that is missing."""
     if picture.photo is not None:
-        drawing = analysis_photos.drawing(sources[picture.labels[0]], picture.photo)
-        drawing.strokes.append((picture.labels[0], []))         # its colour in the colour key
-        return drawing
+        return analysis_photos.drawing(sources[picture.labels[0]], picture.photo)
+    if picture.own is not None:
+        return picture.own.draw({stage.label: stage for stage in stages})
     if not picture.name:
         return None
     if picture.name == EVERY_TOOTH:
@@ -112,9 +115,29 @@ def drawing_of(picture, stages, sources):
     return comparison_photos.position_drawing(stages, module.needed(choices), reference, picture.view)
 
 
+def turn_of(picture, stages):
+    """How the models are turned for a picture."""
+    if picture.own is None or picture.own.turn is None:
+        return Matrix.Identity(4)
+    return comparison_photos.turned(*picture.own.turn({stage.label: stage for stage in stages}))
+
+
+@contextlib.contextmanager
+def true_colors(scene):
+    """Colours as they are chosen: the usual view of Blender (AgX) makes them pale."""
+    view = scene.view_settings
+    before = view.view_transform, view.look, view.exposure, view.gamma
+    view.view_transform, view.look, view.exposure, view.gamma = 'Standard', 'None', 0.0, 1.0
+    try:
+        yield
+    finally:
+        view.view_transform, view.look, view.exposure, view.gamma = before
+
+
 class ORTHO_OT_SaveComparisonViews(bpy.types.Operator):
     """Render pictures of what is ticked above, each timepoint in its own colour. Points: the \
-superimposed models with the points and the reference. Values: each model with its measured lines"""
+models with the points and their numbers, each alone and superimposed. Values: each model with its \
+measured lines"""
     bl_idname = "ortho.save_comparison_views"
     bl_label = "Save Views"
     bl_options = {'REGISTER'}
@@ -139,8 +162,9 @@ superimposed models with the points and the reference. Values: each model with i
             report_setup(self, made, reset, skipped)
         folder = bpy.path.abspath(views_folder(scene))
         os.makedirs(folder, exist_ok=True)
-        saved, not_made = self.save(context, comparison_photos.pictures_for(names, labels, plain),
-                                    labels, names, folder)
+        choices = {name: case_comparisons.choices_of(name)[0] for name in names if name in MODULES}
+        pictures = comparison_photos.pictures_for(names, labels, plain, choices)
+        saved, not_made = self.save(context, pictures, labels, names, folder)
         for filename, reason in not_made:
             report(self, {'WARNING'}, f"Not made: {filename} ({reason})")
         report(self, {'INFO'}, f"{saved} picture(s) saved in {folder}")
@@ -158,16 +182,20 @@ superimposed models with the points and the reference. Values: each model with i
         stages = case_stages.read_compared_stages(points)[0]
         off = case_comparisons.not_superimposed()
         saved, not_made = 0, []
-        with rendering(context), stand_ins(context, labels) as (copies, made), \
+        with rendering(context), true_colors(scene), stand_ins(context, labels) as (copies, made), \
                 tempfile.TemporaryDirectory() as temporary:
             for picture in pictures:
-                if picture.superimposed and off:
-                    not_made.append((picture.filename, f"not superimposed on {labels[0]}: {', '.join(off)}"))
+                loose = [label for label in picture.labels if label in off] if picture.superimposed else []
+                if loose:
+                    not_made.append((picture.filename, f"not superimposed on {labels[0]}: {', '.join(loose)}"))
                     continue
                 cut = None
                 try:
-                    drawing = drawing_of(picture, stages, sources)
-                    put(made, picture.superimposed)
+                    drawing, turn = drawing_of(picture, stages, sources), turn_of(picture, stages)
+                    if drawing is not None:
+                        drawing = drawing.moved(turn)
+                        drawing.strokes += [(label, []) for label in picture.labels]    # in the colour key
+                    put(made, picture.in_case_file, turn)
                     context.view_layer.update()
                     config, there = config_for(picture, copies)
                     if not there:
@@ -183,7 +211,7 @@ superimposed models with the points and the reference. Values: each model with i
                             config["visible_objects"][0] = cut.name
                             drawing.strokes.insert(0, ("section", outline))
                     drawn = [p for _, segments in drawing.strokes for s in segments for p in s] if drawing else []
-                    camera = aim_camera(context, config, photo.close_up if photo else 0.0, drawn)
+                    camera = aim_camera(context, config, picture.close_up, drawn)
                     path = os.path.join(folder, picture.filename)
                     if drawing is None:
                         render_to(scene, path)
@@ -193,8 +221,11 @@ superimposed models with the points and the reference. Values: each model with i
                         save_photo(scene, camera, plain, path, drawing, colors, looks)
                 except comparison_photos.NoPoints:
                     continue
-                except (KeyError, ZeroDivisionError) as error:
+                except (LookupError, ZeroDivisionError) as error:
                     not_made.append((picture.filename, f"not placed: {str(error).strip(chr(39))}"))
+                    continue
+                except ValueError as error:             # e.g. two points in the same place
+                    not_made.append((picture.filename, str(error)))
                     continue
                 except Exception as error:
                     log(logging.ERROR, f"picture {picture.filename} failed\n" + traceback.format_exc())
