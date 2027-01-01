@@ -27,18 +27,19 @@ earlier versions that were not published.
   timepoint and their changes. The panel names the points that are missing or not placed, and in which
   file, and asks for a superimposition only when a ticked comparison needs one
   ([manual](docs/case.md)).
-- **Canine retraction** is a new analysis: tick it in the timepoint files and choose the methods there.
-  It has seven methods to measure how far the
-  upper canines moved, rotated and tipped; none is chosen at first, and the report names each one with
-  its source. The settings file can choose them.
+- **Canine retraction study** is a new analysis: tick it in the timepoint files and choose the reference there.
+  The reference is the palate of the first model after the superimposition, or that of each model alone, or
+  both. It measures how far the upper canines went back, rotated and tipped, the anchorage loss of the first
+  molars (movement and rotation) and the closure of the extraction space. The report names each measurement
+  with its source. The settings file can choose the reference.
 - **Export Comparison** replaces Export Tooth Movement. It writes only what is ticked, as YAML
   (`<case>_comparison.yaml`, was `<case>_movement.yaml`), PDF and CSV. The movement of every tooth is
   one item in the list, with the same values as before. It warns when a stage is not up to date, and
   when a later stage's points are exact copies of the first stage's.
 - **Save Views** in the case file: pictures of each timepoint and of the superimposed models, each
-  timepoint in its own colour (dark green, dark yellow, then dark blue, red and purple). For Canine
-  retraction the numbers are on the pictures: distances and rotation from occlusal, tipping from the
-  side, and the changes on the superimposed models.
+  timepoint in its own colour (dark green, dark yellow, then dark blue, red and purple). For the
+  canine retraction study the numbers are on the pictures: distances and rotation from occlusal, tipping
+  from the side, and the changes on the superimposed models.
 - **Superimposition points are placed in the case file**, on each stage's model, and so are the
   reference points. The panel says what the points of each step are for. Areas A and B are worked out
   from them, with the same results as before. The Make Rugae Areas button is gone; areas and points in

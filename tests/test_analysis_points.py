@@ -102,14 +102,15 @@ def test_missing_points():
 
 def test_an_analysis_with_choices_needs_the_points_of_those_choices():
     assert ap.points_for(["canine_retraction"], {}) == []                # nothing chosen yet
-    chosen = {"canine_retraction": {**first_choices(canine_retraction), "methods": ("straight_line",)}}
-    assert ap.points_for(["canine_retraction"], chosen) == ["UR3_cusp_tip", "UL3_cusp_tip"]
+    chosen = {"canine_retraction": {**first_choices(canine_retraction), "reference": ("each_model",)}}
+    asked = ap.points_for(["canine_retraction"], chosen)
+    assert "UR5_mesial" in asked and "UR3_cervical_midpoint" not in asked
     # the points of the palate are placed in the case file
     everything = ap.points_for(["canine_retraction"])
     assert not [name for name in everything if name.startswith(("raphe", "rugae"))]
     assert ap.without_choice(["bolton", "canine_retraction"], chosen) == []
     assert ap.without_choice(["bolton", "canine_retraction"], {}) == [
-        "Canine retraction: nothing chosen in Methods"]
+        "Canine retraction study: nothing chosen in Reference"]
 
 
 def test_label():

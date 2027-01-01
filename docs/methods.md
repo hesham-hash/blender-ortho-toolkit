@@ -83,23 +83,24 @@ stage.
 **Tooth movement** (Movement of every tooth) is the rigid movement that fits a tooth's landmarks in the first stage to the
 same landmarks in the later stage (at least 3), after the superimposition.
 
-**Canine retraction** is measured by methods the user chooses. The full definitions and signs are in
-[Case (Stages)](case.md#canine-retraction).
+**Canine retraction study**: the user chooses whose palate is the reference, that of the first model after the
+superimposition, or that of each model. The full definitions and signs are in
+[Case (Stages)](case.md#canine-retraction-study).
 
-| Method | Calculation | Source |
+| Measurement | Calculation | Source |
 |---|---|---|
-| Along the raphe, superimposed | component of the movement of the canine point along the raphe | the distance to a line or plane at right angles to the raphe, reviewed in [19] |
-| Rugae line on each model | change of the distance along the raphe from the medial end of the third ruga to the canine point | [19]; the rugae as a reference for front-back movement: [21] |
-| Straight line, superimposed | 3D distance between the two positions of the canine point | [20] |
-| Canine to first molar | change of the 3D distance from the canine cusp tip to the mesiobuccal cusp tip of the first molar | reviewed in [19] |
-| Rotation, both methods | change of the angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22]; also [20] |
-| Crown tipping, superimposed | change of the angle between the crown axis and the perpendicular to the occlusal plane, seen from the side: at right angles to the mesiodistal line of the canine, or at right angles to the raphe | defined for this toolkit |
+| Canine to rugae line | distance from the cusp tip to the line at right angles to the raphe, through the midpoint of the medial ends of the third rugae | such distances are reviewed in [19]; the rugae as a reference for front-back movement: [21] |
+| Canine rotation | angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22]; also [20] |
+| Canine crown tipping | angle between the crown axis and the perpendicular to the occlusal plane, seen at right angles to the mesiodistal line of the canine | defined for this toolkit |
+| Canine straight line movement | 3D distance between the two positions of the cusp tip | [20] |
+| First molar to rugae line | the same distance as for the canine, from the mesial contact point of the first molar | the rugae as a reference for molar movement: [21] |
+| First molar rotation | angle, seen from occlusal, between the line through the mesiopalatal and distobuccal cusp tips and the raphe | [23] |
+| Extraction space | 3D distance from the distal point of the canine to the mesial point of the second premolar | defined for this toolkit |
 
-The raphe is the line through two landmarks, projected onto the occlusal plane. The cervical midpoint
-and the two views of the tipping are choices of this toolkit. These methods follow the published ideas. They do not copy the software used
-in those studies, so small differences are possible.
+The raphe is the line through two landmarks, projected onto the occlusal plane. These measurements follow the
+published ideas. They do not copy the software used in those studies, so small differences are possible.
 
-On a made-up case with known movements, the methods were within 0.05 mm and 0.1 degrees of the
+On a made-up case with known movements, the measurements were within 0.05 mm and 0.1 degrees of the
 expected values with every kind of superimposition: [Validation](validation.md).
 
 On synthetic surfaces with 0.2 mm between vertices, the fit found a known movement to within 0.04
@@ -157,3 +158,5 @@ with other software on real models.
 22. Ziegler P, Ingervall B. A clinical study of maxillary canine retraction with a retraction spring
     and with sliding mechanics. Am J Orthod Dentofacial Orthop. 1989;95(2):99-106.
     doi:10.1016/0889-5406(89)90388-0
+23. Viganó CO, da Rocha VE, Menezes Junior LR, Paranhos LR, Ramos AL. Rotation of the upper first molar
+    in Class I, II, and III patients. Eur J Dent. 2016;10(1):59-63. doi:10.4103/1305-7456.175696

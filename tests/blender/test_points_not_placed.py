@@ -38,7 +38,7 @@ def choose(*names):
     ticks = bpy.context.scene.ortho_analyses
     for name in choice_names():
         setattr(ticks, name, name in names)
-    ticks.canine_retraction__methods = {"rugae_line", "canine_to_molar", "tipping", "rotation"}
+    ticks.canine_retraction__reference = {"superimposed"}
 
 
 def casts():
@@ -180,7 +180,7 @@ def test_canine_points_wait_too():
     scene("canine_retraction")
     choices = all_choices(bpy.context.scene)
     added = points_for(["canine_retraction"], choices)
-    assert "UR6_mesiobuccal_cusp" in added and "UR3_cervical_midpoint" in added
+    assert "UR6_mesiolingual_cusp" in added and "UR3_cervical_midpoint" in added
     assert names_waiting() == set(added)
     assert not [name for name in added if name.startswith(("raphe", "rugae"))]   # in the case file
 
@@ -339,7 +339,6 @@ def test_same_choices_as_another_file():
     bpy.context.scene.property_unset("ortho_analyses")
     bpy.ops.wm.save_as_mainfile(filepath=older)
     choose("little", "bolton", "canine_retraction")
-    bpy.context.scene.ortho_analyses.canine_retraction__canine_point = "both"
     wanted = all_choices(bpy.context.scene)
     bpy.ops.wm.save_as_mainfile(filepath=first)
     assert "the file that is open" in error_of(bpy.ops.ortho.same_choices, filepath=first)
@@ -353,10 +352,9 @@ def test_same_choices_as_another_file():
     choose("peck")
     assert bpy.ops.ortho.same_choices(filepath=first) == {'FINISHED'}
     assert chosen_analyses(bpy.context.scene) == ["bolton", "little", "canine_retraction"]
-    # the choices inside an analysis too: methods, canine point
+    # the choices inside an analysis too
     assert all_choices(bpy.context.scene) == wanted
-    assert wanted["canine_retraction"]["methods"] == ("rugae_line", "canine_to_molar", "rotation", "tipping")
-    assert wanted["canine_retraction"]["canine_point"] == "both"
+    assert wanted["canine_retraction"] == {"reference": ("superimposed",)}
     assert content() == before                             # nothing came along
     assert bpy.ops.ortho.same_choices(filepath=older) == {'FINISHED'}
     assert chosen_analyses(bpy.context.scene) == names_at_first()

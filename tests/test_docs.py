@@ -6,7 +6,7 @@ panel. Run from the repo root:  python -m pytest tests
 import os
 import re
 
-from core.model.canine_movement import METHODS
+from core.model.canine_movement import EACH_MODEL, MEASUREMENTS, NUMBERS, SUPERIMPOSED
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 LINK = re.compile(r"\]\(([^)#\s]+)(#[^)]*)?\)")
@@ -39,10 +39,12 @@ def test_every_tool_in_the_sidebar_order_has_a_page():
     assert not missing, missing
 
 
-def test_every_canine_movement_method_is_in_the_manual():
+def test_every_measurement_of_a_canine_retraction_study_is_in_the_manual():
     text = {name: open(os.path.join(DOCS, name + ".md"), encoding="utf-8").read()
             for name in ("case", "validation", "preferences")}
-    for name, method in METHODS.items():
-        assert method.label in text["case"], method.label
-        assert method.label in text["validation"], method.label
-        assert f"`{name}`" in text["preferences"], name
+    for measurement in MEASUREMENTS.values():
+        assert measurement.label in text["case"], measurement.label
+    for name, number in NUMBERS.items():
+        assert number.label in text["validation"], number.label
+        assert f"`{name}`" in text["case"] and f"`{number.changed}`" in text["case"], name
+    assert f"[{SUPERIMPOSED}]" in text["preferences"] and EACH_MODEL in text["preferences"]

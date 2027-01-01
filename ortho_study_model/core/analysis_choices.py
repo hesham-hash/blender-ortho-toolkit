@@ -55,7 +55,7 @@ def asked_by(module, choices, first):
 
 def from_settings(module, given):
     """The choices from the lines of the settings file, e.g.
-    {"methods": ["along_raphe"], "canine_point": "both"}. Raises ValueError
+    {"reference": ["superimposed"]}. Raises ValueError
     with what is wrong."""
     many = [o.name for o in module.OPTIONS if o.many]
     if not isinstance(given, dict):

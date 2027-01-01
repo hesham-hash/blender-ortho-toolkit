@@ -13,7 +13,7 @@ them.
       case.py          Case: StudyModels per stage, tooth movement between stages
       registration.py  point-to-plane ICP (rugae superimposition)
       rugae_area.py    standard areas A and B (Vasilakos 2017) from landmarks
-      canine_movement.py  the canine movement methods the user can choose from (METHODS)
+      canine_movement.py  what a canine retraction study measures (MEASUREMENTS)
       measures/        tooth_angles (rotation, tipping)
     blender/model_io.py     read_study_model(): snapshot of the scene (never creates/moves anything)
     blender/case_stages.py  link stage files into a case file, superimpose on the rugae
@@ -46,14 +46,14 @@ All signs are mirrored so a value means the same on right and left, upper and lo
 `Case.tooth_motion()` fits every landmark a tooth has in both stages, except `NOT_IN_TOOTH_MOTION`
 (anatomy.py). A new tooth landmark must be added there, or placing it changes that report.
 
-## Add a canine movement method
+## Add a measurement to the canine retraction study
 
-1. In `core/model/canine_movement.py`: a function, and an entry in `METHODS` with its definition,
-   source, and whether it needs a superimposition. If it needs new points: `points_needed()`, and the points in
-   `core/analyses/canine_retraction.py` (`POINTS`, or `CASE_POINTS` for the reference). Its results go in
-   `RESULTS` there: the names in the tables. The panel and the report follow by themselves.
+1. In `core/model/canine_movement.py`: a function that gives the value at one stage, and an entry in
+   `MEASUREMENTS` with its definition, source, points, and the ways it can be measured. A new tooth point also goes
+   in `CROWN_POINTS` of `core/analyses/shared.py`. The panel, the table and the report follow by themselves.
+   To draw it, add a part to a picture in `core/analyses/canine_retraction.py`.
 2. In `tests/known_movement.py`: its expected value, calculated by hand, in `expected()`.
-3. In `docs/`: `case.md`, `methods.md` (source), `preferences.md` (name); then run
+3. In `docs/`: `case.md` and `methods.md` (source); then run
    `scripts/validate_methods.py`. The tests fail while any of these is missing.
 
 ## Stages and superimposition

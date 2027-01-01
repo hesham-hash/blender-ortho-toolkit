@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The canine movement methods (core/model/canine_movement.py) on a made-up case
+"""The canine retraction study (core/model/canine_movement.py) on a made-up case
 with known movements (known_movement.py). No Blender.
 Run from the repo root:  python -m pytest tests
 """
@@ -20,10 +20,10 @@ from core.analysis_choices import asked_by, first_choices, from_settings  # noqa
 from core.model import Case, Frame, StudyModel, Tooth, split_landmark_name  # noqa: E402
 from core.model.anatomy import NOT_IN_TOOTH_MOTION  # noqa: E402
 from core.model.canine_movement import (  # noqa: E402
-    METHODS, OPTIONS, Choice, Stage, measure, points_needed)
+    EACH_MODEL, MEASUREMENTS, NUMBERS, SUPERIMPOSED, Stage, measure, points_needed)
 from core.model.registration import fit_points  # noqa: E402
 
-ALL = Choice(tuple(METHODS), canine_point="both")
+BOTH = (SUPERIMPOSED, EACH_MODEL)
 PALATE = {"raphe.anterior": (0, 18, 13), "raphe.posterior": (0, 2, 14),
           "rugae.third.right.medial": (2, 18, 12), "rugae.third.left.medial": (-2, 18, 12)}
 # Turned and moved in all directions, as a file that was never aligned.
@@ -44,115 +44,109 @@ def stage(label, move=None, palate=PALATE, teeth=None, superimposed_on="T0"):
 
 # --- known answers --------------------------------------------------------------
 @pytest.mark.parametrize("move", [None, ANYWHERE], ids=["aligned", "turned in space"])
-@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
-@pytest.mark.parametrize("line", ["same_side", "midpoint"])
 @pytest.mark.parametrize("label", list(known.STAGES))
-def test_known_movement(label, line, view, move):
-    choice = Choice(tuple(METHODS), "both", line, view)
-    values, problems = measure(stage("T0", move), stage(label, move), choice)
-    assert problems == []
-    for (method, point), value in known.expected(label, view).items():
-        for tooth in ("UR3", "UL3"):                 # the same value and sign on both sides
-            assert known.result(values, method, tooth, point) == pytest.approx(value, abs=2e-3), \
-                (method, point, tooth)
+def test_known_movement(label, move):
+    values, problems = measure(stage("T0", move), stage(label, move), BOTH)
+    assert problems == [] and set(values) == set(NUMBERS)
+    for name, sides in values.items():
+        value = known.expected(label)[known.measurement_of(name)]
+        for side in ("right", "left"):                   # the same value and sign on both sides
+            assert sides[side]["change"] == pytest.approx(value, abs=2e-3), (name, side)
 
 
-def test_a_canine_that_only_rotates_does_not_look_tipped_in_its_own_view():
-    """Seen at right angles to the raphe, it does."""
-    for view, tipped in (("to_canine", 0.0), ("to_raphe", 2.486)):
-        values, _ = measure(stage("T0"), stage("T2"), Choice(("tipping",), tipping_view=view))
-        for tooth in ("UR3", "UL3"):
-            assert values["tipping"][tooth]["change"] == pytest.approx(tipped, abs=2e-3), (view, tooth)
+def test_the_values_of_one_timepoint():
+    values, _ = measure(stage("T0"), stage("T1"), BOTH)
+    for name, value in known.AT_T0.items():
+        for number in (name, f"{name}_superimposed", f"{name}_each_model"):
+            if number in values:
+                for side in ("right", "left"):
+                    assert values[number][side]["first"] == pytest.approx(value, abs=2e-3), (number, side)
 
 
 def test_the_numbers_in_the_manual():
-    """docs/case.md: one movement, three different numbers."""
+    """docs/case.md: one movement, and what each distance gives."""
     e = known.expected("T1")
-    assert round(e["along_raphe", "cusp_tip"], 2) == 3.00
-    assert round(e["straight_line", "cusp_tip"], 2) == 3.04
-    assert round(e["canine_to_molar", None], 2) == 3.42
+    assert [round(e[name], 2) for name in (
+        "canine_to_rugae", "canine_straight_line", "molar_to_rugae", "extraction_space")] == [3.00, 3.04, 1.00, 2.96]
+
+
+def test_a_canine_that_only_rotates_does_not_look_tipped():
+    values, _ = measure(stage("T0"), stage("T2"), (SUPERIMPOSED,))
+    assert values["canine_tipping"]["right"]["change"] == pytest.approx(0, abs=2e-3)
+    assert values["canine_rotation_superimposed"]["right"]["change"] == pytest.approx(-10, abs=2e-3)
 
 
 def test_no_movement_gives_zero():
     first = stage("T0")
-    later = Stage("T1", first.model, first.occlusal, "T0")
-    values, _ = measure(first, later, ALL)
-    for (method, point) in known.expected("T1"):
-        assert known.result(values, method, "UR3", point) == pytest.approx(0, abs=1e-6)
+    values, _ = measure(first, Stage("T1", first.model, first.occlusal, "T0"), BOTH)
+    for name, sides in values.items():
+        assert sides["right"]["change"] == pytest.approx(0, abs=1e-6), name
 
 
-def test_every_method_has_a_known_answer_and_a_source():
-    assert {method for method, _ in known.expected("T1")} == set(METHODS) == set(known.RESULT)
-    assert all(method.source and method.definition for method in METHODS.values())
+def test_every_measurement_has_a_known_answer_and_a_source():
+    assert set(known.expected("T1")) == set(MEASUREMENTS)
+    assert all(m.source and m.definition for m in MEASUREMENTS.values())
 
 
-# --- what the methods depend on ---------------------------------------------------
-def test_only_the_direction_of_the_raphe_matters_in_along_raphe():
+# --- the reference ------------------------------------------------------------------
+def test_only_the_direction_of_the_raphe_matters_for_the_movement():
     """3 mm distal and 0.5 mm toward the midline, along a raphe placed 5 degrees off."""
     angle = math.radians(5)
     front = Vector((16 * math.sin(angle), 2 + 16 * math.cos(angle), 13))     # turned to the right
-    first = stage("T0", palate={**PALATE, "raphe.anterior": front})
-    values, _ = measure(first, stage("T1"), Choice(("along_raphe",)))
     along, across = 3 * math.cos(angle), 0.5 * math.sin(angle)
-    assert values["along_raphe"]["UR3"]["cusp_tip"]["distal_movement"] == pytest.approx(along + across, abs=1e-4)
-    assert values["along_raphe"]["UL3"]["cusp_tip"]["distal_movement"] == pytest.approx(along - across, abs=1e-4)
+    values, _ = measure(stage("T0", palate={**PALATE, "raphe.anterior": front}), stage("T1"), (SUPERIMPOSED,))
+    found = values["canine_to_rugae_superimposed"]
+    assert found["right"]["change"] == pytest.approx(along + across, abs=1e-4)
+    assert found["left"]["change"] == pytest.approx(along - across, abs=1e-4)
     moved = {n: Vector(p) + Vector((3, -4, 2)) for n, p in PALATE.items()}   # same direction
-    values, _ = measure(stage("T0", palate=moved), stage("T1"), Choice(("along_raphe",)))
-    assert values["along_raphe"]["UR3"]["cusp_tip"]["distal_movement"] == pytest.approx(3, abs=1e-4)
+    values, _ = measure(stage("T0", palate=moved), stage("T1"), (SUPERIMPOSED,))
+    assert values["canine_to_rugae_superimposed"]["right"]["change"] == pytest.approx(3, abs=1e-4)
 
 
-def test_along_raphe_is_the_change_in_distance_to_any_plane_at_right_angles_to_the_raphe():
-    """Such as the plane through the midpoint of the two medial rugae points."""
-    first, later = stage("T0"), stage("T1")
-    right, left = (Vector(PALATE[f"rugae.third.{side}.medial"]) for side in ("right", "left"))
-    raphe = Vector(PALATE["raphe.anterior"]) - Vector(PALATE["raphe.posterior"])
-    raphe.z = 0                                       # seen from occlusal
-    raphe.normalize()
-    values, _ = measure(first, later, Choice(("along_raphe",)))
-    for on_plane in ((right + left) / 2, right, Vector((0, -40, 3))):
-        a, b = ((s.tooth_point("UR3", "cusp_tip") - on_plane).dot(raphe) for s in (first, later))
-        assert values["along_raphe"]["UR3"]["cusp_tip"]["distal_movement"] == pytest.approx(a - b, abs=1e-5)
-
-
-def test_rugae_line_uses_the_palate_of_each_model():
+def test_each_model_alone_uses_its_own_palate():
     """No superimposition: the later scan lies somewhere else and still gives the answer."""
-    choice = Choice(("rugae_line", "canine_to_molar", "rotation_own_raphe"))
-    values, problems = measure(stage("T0"), stage("T2", ANYWHERE, superimposed_on=""), choice)
+    values, problems = measure(stage("T0"), stage("T2", ANYWHERE, superimposed_on=""), (EACH_MODEL,))
     assert problems == []
-    assert values["rugae_line"]["UR3"]["cusp_tip"]["distal_movement"] == pytest.approx(3, abs=1e-3)
-    assert values["rugae_line"]["UR3"]["cusp_tip"]["first"] == pytest.approx(5, abs=1e-4)      # 23 - 18
-    assert values["rotation_own_raphe"]["UL3"]["change"] == pytest.approx(-10, abs=2e-3)
+    for name, sides in values.items():
+        assert sides["left"]["change"] == pytest.approx(
+            known.expected("T2")[known.measurement_of(name)], abs=2e-3), name
 
 
-def test_rugae_line_same_side_or_midpoint():
-    """The right ruga placed 1 mm further back in the later model only."""
+def test_the_rugae_line_goes_through_the_middle_of_both_rugae():
+    """The right ruga placed 1 mm further back in the later model only: half a mm
+    for both sides on each model alone, nothing when superimposed."""
     later = stage("T1", palate={**PALATE, "rugae.third.right.medial": (2, 17, 12)})
-    for line, right, left in (("same_side", 2, 3), ("midpoint", 2.5, 2.5)):
-        values, _ = measure(stage("T0"), later, Choice(("rugae_line",), rugae_line=line))
-        assert values["rugae_line"]["UR3"]["cusp_tip"]["distal_movement"] == pytest.approx(right, abs=1e-4)
-        assert values["rugae_line"]["UL3"]["cusp_tip"]["distal_movement"] == pytest.approx(left, abs=1e-4)
+    values, _ = measure(stage("T0"), later, BOTH)
+    for side in ("right", "left"):
+        assert values["canine_to_rugae_each_model"][side]["change"] == pytest.approx(2.5, abs=1e-4)
+        assert values["molar_to_rugae_each_model"][side]["change"] == pytest.approx(1.5, abs=1e-4)
+        assert values["canine_to_rugae_superimposed"][side]["change"] == pytest.approx(3, abs=1e-4)
+
+
+def test_a_canine_behind_the_rugae_line_is_negative():
+    later = stage("T1", teeth={n: p + Vector((0, -4, 0)) for n, p in known.tooth_landmarks("T1").items()})
+    values, _ = measure(stage("T0"), later, (SUPERIMPOSED,))
+    found = values["canine_to_rugae_superimposed"]["right"]
+    assert found["later"] == pytest.approx(-2, abs=1e-4) and found["change"] == pytest.approx(7, abs=1e-4)
 
 
 # --- nothing is measured from half the data ------------------------------------------
-def test_not_superimposed_is_said_and_not_measured():
-    values, problems = measure(stage("T0"), stage("T1", superimposed_on=""), ALL)
-    assert set(values) == {"rugae_line", "canine_to_molar", "rotation_own_raphe"}
-    assert "T0->T1 along_raphe: T1 is not superimposed on T0" in problems
-    _, problems = measure(stage("T0"), stage("T2", superimposed_on="T1"),
-                          Choice(("straight_line",)))                    # on another stage
-    assert problems == ["T0->T2 straight_line: T2 is not superimposed on T0"]
+@pytest.mark.parametrize("on", ["", "T1"])
+def test_not_superimposed_is_said_and_not_measured(on):
+    values, problems = measure(stage("T0"), stage("T2", superimposed_on=on), BOTH)
+    assert set(values) == {n for n in NUMBERS if n.endswith("each_model")} | {"extraction_space"}
+    assert problems == ["T0->T2 Superimposed: T2 is not superimposed on T0"]
 
 
 def test_missing_point_is_named_and_the_rest_is_measured():
     teeth = known.tooth_landmarks("T1")
-    del teeth["UR3_cervical_midpoint"], teeth["UL3_cusp_tip"]
-    values, problems = measure(stage("T0"), stage("T1", teeth=teeth),
-                               Choice(("along_raphe", "tipping"), canine_point="both"))
-    assert set(values["along_raphe"]["UR3"]) == {"cusp_tip"}
-    assert set(values["along_raphe"]["UL3"]) == {"cervical_midpoint"}
-    assert "tipping" not in values
-    assert "T0->T1 along_raphe UR3: UR3_cervical_midpoint is missing in T1" in problems
-    assert "T0->T1 tipping UL3: UL3_cusp_tip is missing in T1" in problems
+    del teeth["UR3_cervical_midpoint"], teeth["UL6_mesial"]
+    values, problems = measure(stage("T0"), stage("T1", teeth=teeth), (SUPERIMPOSED,))
+    assert set(values["canine_tipping"]) == {"left"} and set(values["molar_to_rugae_superimposed"]) == {"right"}
+    assert set(values["molar_rotation_superimposed"]) == {"right", "left"}
+    assert problems == [
+        "T0->T1 Canine crown tipping, superimposed, right: UR3_cervical_midpoint is missing in T1",
+        "T0->T1 Anchorage loss: first molar to rugae line, superimposed, left: UL6_mesial is missing in T1"]
 
 
 @pytest.mark.parametrize("front, words", [
@@ -162,57 +156,53 @@ def test_bad_raphe_points(front, words):
     palate = {k: v for k, v in PALATE.items() if k != "raphe.anterior"}
     if front:
         palate["raphe.anterior"] = front
-    values, problems = measure(stage("T0", palate=palate), stage("T1"), Choice(("along_raphe",)))
-    assert values == {} and words in problems[0]
+    values, problems = measure(stage("T0", palate=palate), stage("T1"), (SUPERIMPOSED,))
+    assert set(values) == {"canine_tipping", "canine_straight_line", "extraction_space"}
+    assert words in problems[0]
 
 
 # --- the report ------------------------------------------------------------------------
-def test_the_report_says_what_each_method_means():
-    methods = canine_retraction.about(dict(choices(("rugae_line", "tipping")), rugae_line="midpoint"))
-    assert list(methods) == ["rugae_line", "tipping"]
-    assert methods["rugae_line"]["rugae_line"] == "midpoint"
-    assert methods["rugae_line"]["canine_point"] == "cusp_tip"
-    assert methods["tipping"]["source"]
+def test_the_report_says_what_each_number_means():
+    about = canine_retraction.about(choices(EACH_MODEL))
+    assert "canine_tipping" not in about and "extraction_space" in about
+    assert "raphe of the same model" in about["canine_rotation_each_model"]["definition"]
+    assert "raphe of the first model" in canine_retraction.about(
+        choices(SUPERIMPOSED))["canine_rotation_superimposed"]["definition"]
+    assert all(text["source"] for text in about.values())
 
 
-@pytest.mark.parametrize("line", list(OPTIONS["rugae_line"]))
-@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
-def test_the_analysis_gives_every_number_of_the_methods(line, view):
+def test_the_analysis_gives_every_number():
     """compare() only names the numbers of measure(): none is changed, lost or doubled."""
     first, later = stage("T0"), stage("T3")
-    chosen = dict(choices(METHODS), canine_point="both", rugae_line=line, tipping_view=view)
-    values, _ = measure(first, later, Choice(tuple(METHODS), "both", line, view))
-    numbers, problems = canine_retraction.compare(first, later, chosen)
-
-    def leaves(node):
-        return [v for child in node.values() for v in leaves(child)] if isinstance(node, dict) else [node]
-
+    values, _ = measure(first, later, BOTH)
+    numbers, problems = canine_retraction.compare(first, later, choices(*BOTH))
+    wanted = [value for name, sides in values.items() for side in sides.values() for at, value in side.items()
+              if at == "change" or name != "canine_straight_line"]
     assert problems == []
-    assert sorted(n.value for n in numbers) == sorted(leaves(values))
-    assert len({(n.name, n.tooth, n.at) for n in numbers}) == len(numbers)
-    assert {n.side for n in numbers if n.tooth == "UR3"} == {"right"}
+    assert sorted(n.value for n in numbers) == sorted(wanted)
+    assert len({(n.name, n.side, n.at) for n in numbers}) == len(numbers)
+    assert {n.side for n in numbers if n.tooth in ("UR3", "UR6")} == {"right"}
 
 
-def choices(methods):
-    return dict(first_choices(canine_retraction), methods=tuple(methods))
+def choices(*ways):
+    return {"reference": ways}
 
 
 # --- the points to place --------------------------------------------------------------
 def test_points_needed():
-    assert points_needed(Choice()) == []
-    assert points_needed(Choice(("straight_line",))) == ["UR3_cusp_tip", "UL3_cusp_tip"]
-    first = points_needed(Choice(("along_raphe",)))
-    assert first == ["raphe.anterior", "raphe.posterior", "UR3_cusp_tip", "UL3_cusp_tip"]
-    assert points_needed(Choice(("along_raphe",)), first_model=False) == first[2:]
-    assert points_needed(Choice(("rugae_line",)), first_model=False)[:2] == first[:2]
+    assert points_needed(()) == []
+    palate = ["raphe.anterior", "raphe.posterior", "rugae.third.right.medial", "rugae.third.left.medial"]
+    teeth = [f"{side}{point}" for side in ("UR", "UL") for point in (
+        "3_cusp_tip", "3_mesial", "3_distal", "3_cervical_midpoint", "6_mesial", "6_mesiolingual_cusp",
+        "6_distobuccal_cusp", "5_mesial")]
+    assert points_needed((SUPERIMPOSED,)) == palate + teeth
+    assert points_needed((SUPERIMPOSED,), first_model=False) == teeth
+    alone = palate + [name for name in teeth if "cervical" not in name]
+    assert points_needed((EACH_MODEL,)) == points_needed((EACH_MODEL,), first_model=False) == alone
 
 
-@pytest.mark.parametrize("method", list(METHODS))
-@pytest.mark.parametrize("line", list(OPTIONS["rugae_line"]))
-@pytest.mark.parametrize("view", list(OPTIONS["tipping_view"]))
-def test_the_points_asked_for_are_enough_and_none_is_extra(method, line, view):
-    choice = Choice((method,), "both", line, view)
-
+@pytest.mark.parametrize("ways", [(SUPERIMPOSED,), (EACH_MODEL,), BOTH])
+def test_the_points_asked_for_are_enough_and_none_is_extra(ways):
     def with_only(label, names):
         s = stage(label)
         s.model.points = {n: p for n, p in s.model.points.items() if n in names}
@@ -220,14 +210,14 @@ def test_the_points_asked_for_are_enough_and_none_is_extra(method, line, view):
             tooth.landmarks = {n: p for n, p in tooth.landmarks.items() if f"{tooth.name}_{n}" in names}
         return s
 
-    first, later = points_needed(choice), points_needed(choice, first_model=False)
-    assert measure(with_only("T0", first), with_only("T1", later), choice)[1] == []
+    first, later = points_needed(ways), points_needed(ways, first_model=False)
+    assert measure(with_only("T0", first), with_only("T1", later), ways)[1] == []
     for name in first:
         rest = [n for n in first if n != name]
-        assert measure(with_only("T0", rest), with_only("T1", later), choice)[1], name
+        assert measure(with_only("T0", rest), with_only("T1", later), ways)[1], name
     for name in later:
         rest = [n for n in later if n != name]
-        assert measure(with_only("T0", first), with_only("T1", rest), choice)[1], name
+        assert measure(with_only("T0", first), with_only("T1", rest), ways)[1], name
 
 
 # --- the whole-tooth report keeps its values --------------------------------------------
@@ -265,29 +255,23 @@ def test_fit_points_undoes_a_known_move_and_gives_the_rms():
 
 # --- the settings file --------------------------------------------------------------------
 def test_choice_from_settings():
-    def choice(value):
-        return Choice(**from_settings(canine_retraction, value))
-    assert choice({"methods": ["tipping"]}) == Choice(("tipping",))
-    assert choice({"methods": ["rugae_line"], "rugae_line": "midpoint"}).rugae_line == "midpoint"
+    assert from_settings(canine_retraction, {"reference": ["each_model", "superimposed"]}) == choices(*BOTH)
 
 
 @pytest.mark.parametrize("value, words", [
-    ("along_raphe", "must have lines below it"), ({}, "at least one of: along_raphe"),
-    ({"methods": []}, "at least one of"), ({"methods": ["best"]}, "unknown value 'best' in methods"),
-    ({"methods": ["tipping"], "point": "x"}, "unknown line 'point'"),
-    ({"methods": ["tipping"], "canine_point": "tip"}, "canine_point must be one of: cusp_tip")])
+    ("superimposed", "must have lines below it"), ({}, "at least one of: superimposed"),
+    ({"reference": []}, "at least one of"), ({"reference": ["best"]}, "unknown value 'best' in reference"),
+    ({"reference": ["superimposed"], "point": "x"}, "unknown line 'point'")])
 def test_mistakes_in_the_settings(value, words):
     with pytest.raises(ValueError, match=words):
         from_settings(canine_retraction, value)
 
 
 def test_what_each_case_point_is_for():
-    along, rugae = (METHODS[name].label for name in ("along_raphe", "rugae_line"))
-    choices = {**first_choices(canine_retraction), "methods": ("along_raphe", "rugae_line")}
-    assert asked_by(canine_retraction, choices, first=True) == {
-        "raphe.anterior": [along, rugae], "raphe.posterior": [along, rugae],
-        "rugae.third.right.medial": [rugae], "rugae.third.left.medial": [rugae]}
-    assert asked_by(canine_retraction, choices, first=False)["raphe.anterior"] == [rugae]
+    asked = asked_by(canine_retraction, choices(*BOTH), first=True)
+    assert len(asked) == 4 and set(map(tuple, asked.values())) == {("Superimposed", "Each model alone")}
+    assert set(map(tuple, asked_by(canine_retraction, choices(*BOTH), first=False).values())) == {
+        ("Each model alone",)}
     assert asked_by(canine_retraction, first_choices(canine_retraction), first=True) == {}
 
 

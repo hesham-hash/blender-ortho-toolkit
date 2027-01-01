@@ -38,7 +38,7 @@ Measurements > **Points** adds the landmarks your analyses need, so you only mov
    (and listed in the YAML's `meta.analyses`). An analysis you did not tick is simply not in the report; it is not listed as skipped.
    **Same Choices as...** ticks what is ticked in another .blend file, for example T0's when you
    start T4, with the choices inside them. It reads that file as it was last saved, and changes nothing in it.
-   **Canine retraction** is for comparing timepoints. It is not ticked at first, and its choices (the methods)
+   **Canine retraction study** is for comparing timepoints. It is not ticked at first, and its choice (the reference)
    open under it when you tick it. It only places points here: the comparison is made in the
    [case file](case.md).
 3. Choose **Upper Cast** and **Lower Cast** (empty = UpperBase / LowerBase) and press
@@ -105,7 +105,7 @@ points of those teeth, right and left; a point shared by several analyses is add
 | Peck and Peck | LR1, LR2, LL1, LL2: mesial, distal, facial, lingual |
 | Overjet and overbite | overjet.upper, overjet.lower, overbite.lower, LR1_incisal_tip, LR1_facial |
 | Curve of Spee | curveofspee.right/left .1-.3, and the 3 occlusal plane points (Setup) |
-| Canine retraction | what the chosen methods need: [Canine retraction points](landmarks.md#canine-retraction-points) |
+| Canine retraction study | [Canine retraction study points](landmarks.md#canine-retraction-study-points) |
 
 Tanaka-Johnston is calculated too, but it is not in the PDF or the list yet.
 

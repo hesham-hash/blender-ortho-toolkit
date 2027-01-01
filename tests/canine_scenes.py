@@ -14,7 +14,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 import known_movement as known
-from blender_scenes import add_empty, make_stage_file, palate_z
+from blender_scenes import STAGE_UR6, add_empty, make_stage_file, palate_z
 
 STAGES = ("T0", *known.STAGES)
 # About 0.2 mm between vertices, like a scan.
@@ -42,8 +42,8 @@ def make_stages(folder):
         move, offset = SCANS[label]
         make_stage_file(paths[label], move, grid_offset=offset, n=VERTICES)
         base = bpy.data.objects["UpperBase"]
-        for name in [o.name for o in bpy.data.objects if o.name.startswith("UR6_mesio")]:
-            bpy.data.objects.remove(bpy.data.objects[name])
+        for name in STAGE_UR6:                      # known_movement.py has its own molar
+            bpy.data.objects.remove(bpy.data.objects[f"UR6_{name}"])
         points = dict(known.tooth_landmarks(label), **known.OCCLUSAL_PLANE)
         points.update({name: (x, y, palate_z(x, y)) for name, (x, y) in PALATE.items()})
         for name, p in points.items():
@@ -99,24 +99,14 @@ def choose(scene, name, **chosen):
     setattr(scene.ortho_comparisons, name, bool(chosen))
 
 
-def by_method(data, choices, at="T0->T1"):
-    """The canine numbers of a report in the shape of measure(), so that
-    known.result() finds them: {method: {tooth: result, or {point: result}}}."""
-    from ortho_study_model.core.analyses.canine_retraction import RESULTS
-    from ortho_study_model.core.model.canine_movement import METHODS
+def by_number(data, at="T0->T1"):
+    """The numbers of a report at one place: {name of the Number: {"right": value, "left": value}}."""
+    from ortho_study_model.core.model.canine_movement import NUMBERS, SIDES
     values, found = data["comparisons"]["canine_retraction"]["values"], {}
-    for method in choices["methods"]:
-        options = METHODS[method].options
-        chosen = [choices[option] for option in options if option != "canine_point"]
-        points = {"both": ("cusp_tip", "cervical_midpoint")}.get(
-            choices["canine_point"], (choices["canine_point"],)) if "canine_point" in options else (None,)
-        key = known.RESULT[method]
-        for tooth, side in (("UR3", "right"), ("UL3", "left")):
-            for point in points:
-                name = "_".join([method if method.startswith("canine") else f"canine_{method}",
-                                 *chosen, *([point] if point else []), RESULTS[method][key][0]])
-                entry = values.get(f"upper {side} {tooth} {name}", {})
-                if entry.get(at) is not None:
-                    place = found.setdefault(method, {}).setdefault(tooth, {})
-                    (place.setdefault(point, {}) if point else place)[key] = entry[at]
+    for name, number in NUMBERS.items():
+        column, tooth = number.changed if "->" in at else name, number.measurement.tooth
+        for side, teeth in SIDES.items():
+            row = " ".join(word for word in ("upper", side, teeth + tooth if tooth else "", column) if word)
+            if values.get(row, {}).get(at) is not None:
+                found.setdefault(name, {})[side] = values[row][at]
     return found

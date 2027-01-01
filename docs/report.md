@@ -21,7 +21,7 @@ The PDF holds:
   ("Pont's analysis: missing upper MPV", with "points not placed yet" if its points are still
   at their suggested places), only when there are any.
 
-It has no images yet. **Canine retraction** is not in it: it compares
+It has no images yet. The **Canine retraction study** is not in it: it compares
 timepoints, in the [case file](case.md). If only this is ticked, no PDF and no table are written.
 
 ## Your own report

@@ -134,7 +134,7 @@ The panel draws the choices under the tick box, they are saved in the timepoint 
 as...**, read by the case file and written in the report. The functions of the file get them as `choices`, for example
 `choices["teeth"] == ("UR3", "UL3")`. With `many=True` nothing is chosen at first, and the user has to choose.
 `shown=lambda choices: ...` hides a choice while it has no meaning. A new value goes at the end of the
-list, because .blend files remember its place. `SETTING = "canine_movement"` lets the user write the choices in the
+list, because .blend files remember its place. `SETTING = "canine_retraction"` lets the user write the choices in the
 [settings file](../preferences.md#your-own-settings-file) under that name. Put a choice that changes a number
 in the name of that number, so that two different numbers never share a name in a table.
 

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check the superimposition choices and the canine movement methods against
+"""Check the superimposition choices and the canine retraction study against
 known movements, and write the result to docs/validation.md.
 
     blender -b --factory-startup --python scripts/validate_methods.py
@@ -38,7 +38,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import canine_scenes as scenes  # noqa: E402
 import known_movement as known  # noqa: E402
 from ortho_study_model.blender import case_stages  # noqa: E402
-from ortho_study_model.core.model.canine_movement import METHODS, Choice, Stage, measure  # noqa: E402
+from ortho_study_model.core.model.canine_movement import EACH_MODEL, NUMBERS, WAYS, Stage, measure  # noqa: E402
 from ortho_study_model.core.model.geometry import Frame  # noqa: E402
 from ortho_study_model.core.model.registration import fit_points  # noqa: E402
 
@@ -60,11 +60,9 @@ REPEATS = 5000
 # ----------------------------------------------------------------- the checks
 def check_methods():
     """({choice: {stage: (degrees, mm at the canine)}},
-        {choice: [(stage, method, point or tipping view, expected, right, left)]})"""
+        {choice: [(stage, name of the Number, expected, right, left)]})"""
     folder = tempfile.mkdtemp()
     paths = scenes.make_stages(folder)
-    every = Choice(tuple(METHODS), canine_point="both")
-    to_raphe = Choice(("tipping",), tipping_view="to_raphe")
     left_over, rows = {}, {}
     for name, area, points, start in CHOICES:
         scene = scenes.new_case(folder, paths)
@@ -72,23 +70,19 @@ def check_methods():
         stages, _ = case_stages.read_compared_stages()
         rows[name] = []
         for later in stages[1:]:
-            values, problems = measure(stages[0], later, every)
+            values, problems = measure(stages[0], later, tuple(WAYS))
             assert not problems, problems
-            for (method, point), value in known.expected(later.label).items():
-                right, left = (known.result(values, method, tooth, point) for tooth in ("UR3", "UL3"))
-                name_of = "to_canine" if method == "tipping" else point
-                rows[name].append((later.label, method, name_of, value, right, left))
-            values, _ = measure(stages[0], later, to_raphe)
-            rows[name].append((later.label, "tipping", "to_raphe",
-                               known.expected(later.label, "to_raphe")["tipping", None],
-                               *(known.result(values, "tipping", tooth, None) for tooth in ("UR3", "UL3"))))
+            expected = known.expected(later.label)
+            rows[name] += [(later.label, number, expected[known.measurement_of(number)],
+                            *(sides[side]["change"] for side in ("right", "left")))
+                           for number, sides in values.items()]
     return left_over, rows
 
 
 def largest(rows, unit):
     """The largest difference from the expected value, in mm or degrees."""
-    return max(abs(got - value) for _, method, _, value, *both in rows
-               if METHODS[method].unit == unit for got in both)
+    return max(abs(got - value) for _, number, value, *both in rows
+               if NUMBERS[number].measurement.unit == unit for got in both)
 
 
 def point_errors():
@@ -114,15 +108,15 @@ def scenes_rugae():
 
 
 def tilt_error():
-    """How much "Rugae line on each model" changes (mm) when the occlusal
+    """How much "Canine to rugae line, each model alone" changes (mm) when the occlusal
     plane of the later model is tilted 1 degree, front to back."""
     stages, _ = case_stages.read_compared_stages()
     first = stages[0]
     turn = Matrix.Rotation(math.radians(1), 3, "X")
     o = first.occlusal
     tilted = Stage("tilted", first.model, Frame(o.origin, turn @ o.x, turn @ o.y, turn @ o.z))
-    values, _ = measure(first, tilted, Choice(("rugae_line",)))
-    return abs(values["rugae_line"]["UR3"]["cusp_tip"]["distal_movement"])
+    values, _ = measure(first, tilted, (EACH_MODEL,))
+    return abs(values["canine_to_rugae_each_model"]["right"]["change"])
 
 
 def run():
@@ -141,16 +135,12 @@ def newest_version():
         return re.search(r"^## v([\d.]+)", f.read(), re.MULTILINE).group(1)
 
 
-POINT_NAMES = {"cusp_tip": ", cusp tip", "cervical_midpoint": ", cervical midpoint", None: "",
-               "to_canine": ", at right angles to the canine", "to_raphe": ", at right angles to the raphe"}
-
-
 def page(result, version, date):
     out = [f"""# Validation: known movements
 
 <!-- Written by scripts/validate_methods.py. Do not edit by hand: run the script again. -->
 
-The [canine movement methods](case.md#canine-retraction) and the superimposition choices were tested on
+The [canine retraction study](case.md#canine-retraction-study) and the superimposition choices were tested on
 a made-up case whose movements are known. Made with version {version} on {date}.
 
 **This page is about made-up models only.** The made-up palate is smoother than a real one, does not
@@ -163,7 +153,7 @@ on your own models before you rely on a value.
 Four .blend files, T0 to T3, hold the same palate, each moved by 1.5 to 1.9 mm and turned
 by 2 to 3 degrees as separate scans would be, with the vertices in other places (about 0.2 mm apart). In every
 later model the cusp tips of both upper canines are {known.DISTAL:.2f} mm further distally and
-{known.TO_MIDLINE:.2f} mm nearer to the midline, and the first molars {known.MOLAR_MESIAL:.2f} mm further mesially.
+{known.TO_MIDLINE:.2f} mm nearer to the midline, and the second premolars and first molars {known.MOLAR_MESIAL:.2f} mm further mesially.
 
 | Model | What was moved |
 |---|---|"""]
@@ -196,20 +186,19 @@ expected value.
 
 Superimposed on {TABLE_CHOICE}. The difference is the larger one of the two sides.
 
-| Model | Method | Unit | Expected | Right | Left | Difference |
+| Model | Measurement | Unit | Expected | Right | Left | Difference |
 |---|---|---|---|---|---|---|""")
-    for label, method, point, value, right, left in result["rows"][TABLE_CHOICE]:
+    for label, name, value, right, left in result["rows"][TABLE_CHOICE]:
         difference = max(abs(right - value), abs(left - value))
-        out.append(f"| {label} | {METHODS[method].label}{POINT_NAMES[point]} | {METHODS[method].unit} | "
+        out.append(f"| {label} | {NUMBERS[name].label} | {NUMBERS[name].measurement.unit} | "
                    f"{number(value)} | {number(right)} | {number(left)} | {number(difference)} |")
     out.append(f"""
-The movement of the cusp tip is the same in all three models, and still it is 3.00, 3.04 or 3.42 mm,
-depending on the method. That is not an error: the methods measure different things, so values from
-different methods must not be compared or mixed.
+The cusp tip moved the same way in all three models, and still its movement is 3.00 mm to the rugae line and
+3.04 mm in a straight line. That is not an error: the straight line also holds the 0.50 mm toward the midline.
 
-The angles are seen from occlusal or from the side, as in a drawing. So a canine that is only rotated (T2)
-also shows a small tipping when it is seen at right angles to the raphe. Seen at right angles to the canine
-itself it shows none. A canine that is tipped also shows a small rotation.
+The angles are seen from occlusal or from the side, as in a drawing. So a canine that
+is tipped (T3) also shows a small rotation. One that is only rotated (T2) shows no tipping, because the tipping is
+seen at right angles to the canine itself.
 
 ## What a small error does
 
@@ -224,7 +213,7 @@ itself it shows none. A canine that is tipped also shows a small rotation.
              ENDS + ("incisive_papilla",): "All five"}
     out += [f"| {names[points]} | {number(sd, 2)} |" for points, sd in result["points"].items()]
     out.append(f"""
-- **Rugae line on each model.** The rugae are much higher than the cusp tip, so this method depends on
+- **Each model alone.** The rugae are much higher than the cusp tip, so the distance to the rugae line depends on
   the occlusal plane of each model. If the plane of the later model is tilted 1 degree front to back,
   the distal movement changes by {number(result['tilt'], 2)} mm.
 

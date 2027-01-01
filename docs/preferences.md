@@ -27,8 +27,8 @@ measurements_folder: "//../reports"
 measurements_file: "case.yaml"
 full_path_in_reports: false
 extra_report: "my_report.py"
-canine_movement:
-  methods: [straight_line, rotation]
+canine_retraction:
+  reference: [superimposed]
 ```
 
 | Line | What it sets |
@@ -38,7 +38,7 @@ canine_movement:
 | `measurements_file` | one fixed name for the YAML, instead of `T0_measurements.yaml`. Cases that share a folder then replace each other's file |
 | `full_path_in_reports` | `true` or `false`: Write the Full .blend Path in Reports |
 | `extra_report` | a Python file next to the settings file that writes [your own report](report.md#your-own-report) after every export |
-| `canine_movement` | your methods for [Canine retraction](case.md#canine-retraction), see [below](#canine-retraction) |
+| `canine_retraction` | your reference for the [Canine retraction study](case.md#canine-retraction-study), see [below](#canine-retraction-study) |
 
 - Every line is optional. A line in the file is used instead of the field in the Preferences,
   which then turns grey. The Output Folder of a .blend file is still used before both.
@@ -51,21 +51,15 @@ canine_movement:
 - `extra_report` runs as a program on your computer. Choose only a settings file you wrote or
   trust.
 
-### Canine retraction
+### Canine retraction study
 
-Used in every timepoint file in which **Canine retraction** is ticked but no method is chosen. As soon as
-you choose one there, the choices of that file are used instead. The report always names the methods.
+Used in every timepoint file in which **Canine retraction study** is ticked but no reference is chosen. As soon as
+you choose one there, the choice of that file is used instead. The report always names it.
 
 ```yaml
-canine_movement:
-  methods: [straight_line, rotation]     # one or more
-  canine_point: cusp_tip                 # or cervical_midpoint, both
-  rugae_line: same_side                  # or midpoint
-  tipping_view: to_canine                # or to_raphe
+canine_retraction:
+  reference: [superimposed]     # or [each_model], or [superimposed, each_model]
 ```
-
-The methods: `along_raphe`, `rugae_line`, `straight_line`, `canine_to_molar`, `rotation`,
-`rotation_own_raphe`, `tipping`. Only `methods` is needed; the others start as shown here.
 
 ## No folder names in the outputs
 

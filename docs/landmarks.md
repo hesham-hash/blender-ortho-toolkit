@@ -45,20 +45,23 @@ top of the Align panel (Setup tab) does the same by hand. Old name -> new name:
 | `UR6_lingual_groove`, `UL6_lingual_groove` | Case: rugae area B; placed in the case file |
 | vertex group `rugae` (by hand), or `rugae_A`, `rugae_B` (in files of older versions) on the upper model | Case (superimposition) |
 
-## Canine retraction points
+## Canine retraction study points
 
-For the methods of [Canine retraction](case.md#canine-retraction). **Add Measurement Points** adds the tooth
-points your methods need in the timepoint file; the raphe and rugae points are placed in the case file. All are on
-the upper model. `UR3` = right canine; the left one is `UL3`.
+For the [Canine retraction study](case.md#canine-retraction-study). **Add Measurement Points** adds the tooth
+points in the timepoint file; the raphe and rugae points are placed in the case file. All are on
+the upper model. `UR` = right; the left ones are `UL`.
 
 | Name | Where |
 |---|---|
 | `raphe.anterior`, `raphe.posterior` | two points on the mid-palatal raphe, as far apart as the raphe can be seen clearly |
 | `rugae.third.right.medial`, `rugae.third.left.medial` | medial ends of the third rugae, as for the rugae areas |
 | `UR3_cusp_tip` | cusp tip of the canine |
-| `UR3_cervical_midpoint` | middle of the facial cervical margin of the canine |
 | `UR3_mesial`, `UR3_distal` | contact points of the canine |
-| `UR6_mesiobuccal_cusp` | mesiobuccal cusp tip of the first molar |
+| `UR3_cervical_midpoint` | middle of the facial cervical margin of the canine; only for the tipping (Superimposed) |
+| `UR5_mesial` | mesial contact point of the second premolar |
+| `UR6_mesial` | mesial contact point of the first molar |
+| `UR6_mesiolingual_cusp` | mesiopalatal cusp tip of the first molar |
+| `UR6_distobuccal_cusp` | distobuccal cusp tip of the first molar |
 | `rugae.first.right.medial`, `rugae.first.left.medial`, `incisive_papilla` | only for a superimposition on points |
 
 The Align panel lets you choose other object names for its four landmarks.

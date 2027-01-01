@@ -20,7 +20,7 @@ import yaml  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 from blender_harness import Layout, load_new, run_tests  # noqa: E402
-from canine_scenes import STAGES, by_method, choose, make_stages, new_case, superimpose_all  # noqa: E402
+from canine_scenes import STAGES, by_number, choose, make_stages, new_case, superimpose_all  # noqa: E402
 
 TMP = tempfile.mkdtemp()
 SAVED = make_stages(TMP)                    # stage files as the older version leaves them
@@ -28,7 +28,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 load_new()
 from ortho_study_model.blender import case_points, case_stages  # noqa: E402
 from ortho_study_model.blender.placed_points import is_placed, mark_suggested  # noqa: E402
-from ortho_study_model.core.model.canine_movement import METHODS, RAPHE  # noqa: E402
+from ortho_study_model.core.model.canine_movement import EACH_MODEL, RAPHE, RUGAE, SUPERIMPOSED  # noqa: E402
 from ortho_study_model.core.model.rugae_area import MOLAR_GROOVES, RUGAE_LANDMARKS  # noqa: E402
 from ortho_study_model.core.superimposition_points import DESCRIPTIONS  # noqa: E402
 from ortho_study_model.tools import case as case_tool  # noqa: E402
@@ -89,11 +89,8 @@ def pair(scene, moving, area, fixed="T0"):
     return s
 
 
-CHOICES = {"canine_point": "cusp_tip", "rugae_line": "same_side", "tipping_view": "to_canine"}
-
-
-def tick(*methods):
-    choose(bpy.context.scene, "canine_retraction", methods=methods, **CHOICES)
+def tick(*ways):
+    choose(bpy.context.scene, "canine_retraction", reference=ways)
 
 
 def exported():
@@ -104,10 +101,9 @@ def exported():
         return yaml.safe_load(f)
 
 
-def canine(data, method, tooth="UR3", at="T0->T1"):
+def canine(data, name, side="right", at="T0->T1"):
     """One canine number of a report."""
-    values = by_method(data, dict(CHOICES, methods=(method,)), at)[method][tooth]
-    return values["cusp_tip"]["distance"] if method == "straight_line" else values["change"]
+    return by_number(data, at)[name][side]
 
 
 def far(a, b):
@@ -140,7 +136,7 @@ def test_same_result_as_with_the_areas_saved_in_the_stage_files():
     for area in ("A", "B"):
         scene = new_case(TMP, SAVED, "saved")
         superimpose_all(scene, area)
-        tick(*METHODS)
+        tick(SUPERIMPOSED, EACH_MODEL)
         before = {label: (bpy.data.objects[label].matrix_world.copy(),
                           case_stages.area_of_stage(label, area)[1]) for label in STAGES[1:]}
         old = exported()
@@ -149,8 +145,8 @@ def test_same_result_as_with_the_areas_saved_in_the_stage_files():
         for label, (matrix, vertices) in before.items():
             assert case_stages.area_of_stage(label, area)[1] == vertices, (area, label)
             assert far(bpy.data.objects[label].matrix_world, matrix) < 1e-5, (area, label)
-        tick(*METHODS)
-        for label in STAGES:                        # what the methods still need
+        tick(SUPERIMPOSED, EACH_MODEL)
+        for label in STAGES:                        # what the study still needs
             assert ops("add_case_points", label=label, reference=True) == {'FINISHED'}
             place(label)
         new = exported()
@@ -256,14 +252,14 @@ def test_a_point_not_placed_in_a_stage_file_is_missing_here_too():
     assert list(case_points.points_of(bpy.data.objects["T1"])) == ["rugae.third.left.medial"]
     place("T1")
     assert ops("superimpose_stages") == {'FINISHED'}, messages()
-    tick("straight_line")
+    tick(SUPERIMPOSED)
     messages()
     data = exported()
-    assert "T0->T1 straight_line UR3: UR3_cusp_tip is missing in T1" \
+    assert "T0->T1 Canine straight line movement, superimposed, right: UR3_cusp_tip is missing in T1" \
         in data["comparisons"]["canine_retraction"]["not_measured"]
-    assert canine(data, "straight_line", "UL3") > 0
+    assert canine(data, "canine_straight_line", "left") > 0
     text = messages()
-    assert "T1: 1 point(s) not placed yet, so not measured: UR3_cusp_tip" in text
+    assert "T1: 1 point(s) not placed yet, so not measured: UR3_cusp_tip" in text, text
 
 
 # ----------------------------------------------------------------- a stage file changed later
@@ -311,7 +307,7 @@ def test_a_stage_aligned_again_gives_no_numbers_until_superimposed_again():
     for label in ("T1", "T0"):
         paths, later = changed_copy(label, align_again)
         superimposed_case("B", paths=paths)
-        tick("straight_line")
+        tick(SUPERIMPOSED)
         before = exported()
         report = bpy.path.abspath("//points_comparison.yaml")
         os.remove(report)
@@ -329,11 +325,11 @@ def test_a_stage_aligned_again_gives_no_numbers_until_superimposed_again():
         steps = case_tool.steps_left(bpy.context.scene)
         assert [kind for kind, _, _ in steps] == ["SUPERIMPOSE", "CHECK"]
         assert ops("superimpose_stages") == {'FINISHED'}, messages()
-        tick("straight_line")                   # Update Stages read the files again
+        tick(SUPERIMPOSED)                   # Update Stages read the files again
         after = exported()
-        for tooth in ("UR3", "UL3"):
-            a, b = (canine(v, "straight_line", tooth) for v in (before, after))
-            assert abs(a - b) <= 0.05, (label, tooth, a, b)
+        for side in ("right", "left"):
+            a, b = (canine(v, "canine_straight_line", side) for v in (before, after))
+            assert abs(a - b) <= 0.05, (label, side, a, b)
 
 
 def test_superimposing_without_update_stages_brings_the_points_along():
@@ -414,25 +410,25 @@ def test_reference_points_of_a_stage_aligned_again():
     """No superimposition here: the points in the case file alone are out of place."""
     paths, later = changed_copy("T0", align_again)
     new_case(TMP, paths, "points")
-    tick("rotation_own_raphe")
+    tick(EACH_MODEL)
     for label in ("T0", "T1"):
         assert ops("add_case_points", label=label, reference=True) == {'FINISHED'}
-        assert set(case_points.points_of(bpy.data.objects[label])) == set(RAPHE)
+        assert set(case_points.points_of(bpy.data.objects[label])) == {*RAPHE, *RUGAE}
         place(label)
     before = exported()
     later()
     check_refused("T0: it was aligned again after its points were placed in this file")
     assert ops("update_stages") == {'FINISHED'}
-    tick("rotation_own_raphe")                  # Update Stages read the files again
+    tick(EACH_MODEL)                  # Update Stages read the files again
     after = exported()
-    a, b = (canine(v, "rotation_own_raphe") for v in (before, after))
+    a, b = (canine(v, "canine_rotation_each_model") for v in (before, after))
     assert abs(a - b) <= 0.02
 
 
 def test_a_hidden_stage_is_read_where_it_is():
     """Blender gives 0, 0, 0 for everything in a stage that was hidden when the case was opened."""
     superimposed_case("A")
-    tick("straight_line", "canine_to_molar")
+    tick(SUPERIMPOSED)
     before = exported()
     for hide in (lambda obj: setattr(obj, "hide_viewport", True), lambda obj: obj.hide_set(True)):
         for label in ("T0", "T1"):
@@ -488,7 +484,7 @@ def test_the_panel_shows_the_steps_that_are_left():
     scene = case_of_all_teeth({label: BARE[label] for label in ("T0", "T1")})
     s = scene.ortho_case
     assert (s.fixed_stage, s.moving_stage) == ("T0", "T1")           # chosen when T1 was linked
-    tick("along_raphe")
+    tick(SUPERIMPOSED)
     shown = panel()
     for words in ("1. T1: place the points to superimpose", "2. Superimpose T1",
                   "3. T1: check the fit by eye", "4. T0: place the reference points"):
@@ -509,7 +505,7 @@ def test_the_panel_shows_the_steps_that_are_left():
     assert ops("confirm_fit") == {'FINISHED'} and not s.colors_before
     assert "1. T0: place the reference points" in panel()
     ops("add_case_points", label="T0", reference=True)
-    assert set(case_points.points_of(bpy.data.objects["T0"])) == set(RAPHE)
+    assert set(case_points.points_of(bpy.data.objects["T0"])) == {*RAPHE, *RUGAE}
     place("T0")
     assert "T1 on T0: checked" in panel()
     s.rugae_area = 'B'                                               # another choice: to do again
@@ -523,19 +519,18 @@ def test_the_panel_shows_the_steps_that_are_left():
 def test_the_panel_says_what_the_reference_points_are_for():
     scene = new_case(TMP, {label: BARE[label] for label in ("T0", "T1")}, "points")
     medial = ["rugae.third.right.medial", "rugae.third.left.medial"]
-    tick("rugae_line", "rotation_own_raphe")                         # no superimposition
+    tick(EACH_MODEL)                                                 # no superimposition
     shown = panel()
     first = shown.index("1. T0: place the reference points") + 1
-    assert [text.strip() for text in shown[first:first + 8]] == [
-        *medial, "for Rugae line on each model",
-        *RAPHE, "for Rugae line on each model", "for Rotation, own raphe on each", "model"], shown
+    assert [text.strip() for text in shown[first:first + 5]] == [
+        *medial, *RAPHE, "for Each model alone"], shown
     ops("add_case_points", label="T0", reference=True)
     place("T0", RAPHE)
     shown = panel()                                                  # only what is left
     first = shown.index("1. T0: place the reference points") + 1
-    assert [text.strip() for text in shown[first:first + 3]] == [*medial, "for Rugae line on each model"]
+    assert [text.strip() for text in shown[first:first + 3]] == [*medial, "for Each model alone"]
     # points that are ticked are needed on both stages: then T0 is not said to need none
-    tick("along_raphe")
+    tick(SUPERIMPOSED)
     pair(scene, "T1", 'POINTS').palatal_points = {*medial, "incisive_papilla"}
     shown = panel()
     assert "1. T1: place the points to superimpose" in shown

@@ -33,10 +33,10 @@ The **Compare** list shows every analysis that is ticked in one of the timepoint
 | In the list | What is compared | Superimposition |
 |---|---|---|
 | Any analysis of a model (Overjet and overbite, Little, Bolton...) | its measurements and calculated values at each timepoint, and the change of each | not needed |
-| [Canine retraction](#canine-retraction) | how far the upper canines moved, rotated and tipped, by the methods you chose | needed by some methods |
+| [Canine retraction study](#canine-retraction-study) | movement, rotation and tipping of the upper canines, anchorage loss and extraction space | needed for the reference Superimposed |
 | Movement of every tooth | the same for every tooth that has at least 3 points on both models, upper and lower | needed |
 
-- The methods and teeth **inside** an analysis are chosen in the timepoint files, not again here. If the files
+- The choices **inside** an analysis, such as the reference, are made in the timepoint files, not again here. If the files
   differ, the panel says so and the first timepoint with a choice counts. **Same Choices as...** in the later file
   copies the choices of the first one.
 - Under a ticked analysis the panel names the **points that are missing or not placed yet, and in which
@@ -80,10 +80,9 @@ another reason, such as pictures, tick **Superimpose the Timepoints**.
    dark yellow. Where they fit well, both colours are mixed in small spots or thin streaks; a large area of one
    colour means that model lies in front there. Press **Fit Is Right**, or superimpose again.
 5. Do the same for every other timepoint: choose it as **Moving**.
-6. **Place the reference points**, if a ticked comparison needs them, for example the two raphe points of
-   [canine retraction](#canine-retraction), on the first stage only. The occlusal plane comes from the Align of
-   that stage. The methods with the raphe of each model ask for them on every stage. The panel names the
-   methods that need each point.
+6. **Place the reference points**, if a ticked comparison needs them, for example the raphe and rugae points of the
+   [canine retraction study](#canine-retraction-study): on the first stage only for Superimposed, on every stage for
+   Each model alone. The occlusal plane comes from the Align of the stage. The panel says what each point is for.
 
 **The points belong to their stage.** They are kept in the case file, move with their model, and are shown
 or hidden with the third button next to the stage name. **X** (remove the stage) deletes them too.
@@ -144,7 +143,7 @@ The upper model is the one called `UpperBase`; otherwise the one with a saved ar
 |---|---|
 | Area **Points only** | No area. Fits the palatal points you tick, at least 3, placed on both stages. The RMS is then of the distances left between the points, so do not compare it with the RMS of an area |
 | **Start from Points** (with area A, B or Manual) | First fits the ticked points, then the area. For stages that are far apart |
-| Area **None** | Puts the moving stage back where its own file has it. For methods that need no superimposition |
+| Area **None** | Puts the moving stage back where its own file has it. For comparisons that need no superimposition |
 
 Points you can tick: the medial and lateral ends of the third rugae, the medial ends of the first
 rugae, and the incisive papilla. Both stages need the ticked ones; **Add Points** adds them, one stage after
@@ -161,11 +160,11 @@ the points gave errors of 0.4 to 0.9 mm at the canine
 
 | File | What it holds |
 |---|---|
-| `<case file>_comparison.pdf` | to read or print: a table for each comparison, what the methods mean, and what could not be measured |
+| `<case file>_comparison.pdf` | to read or print: a table for each comparison, what each number means, and what could not be measured |
 | `<case file>_comparison.csv` | the table of this patient: every value at every timepoint, then the changes (`T0->T1`, `T0->T4`), one row each, not rounded. The columns are those of the [study table](batch.md#data-for-a-study), the same for every patient |
 | `<case file>_comparison.yaml` | the same values, and how they were made (`meta`) |
 
-In the YAML file, `comparisons` holds for each analysis its `choices`, the `definitions` of its methods, its
+In the YAML file, `comparisons` holds for each analysis its `choices`, the `definitions` of its numbers, its
 `values` (with the unit) and `not_measured`: what is missing, and why.
 
 `meta: stages` records each stage's file name, what it was superimposed on and the RMS, and
@@ -179,7 +178,7 @@ cameras, lights and size of the [Render](render.md) panel. Each timepoint has it
 key: dark green and dark yellow, then dark blue, dark red and dark purple.
 
 - **Values:** the photos of the analysis, once for each timepoint, with its measured lines.
-- **Canine retraction:** see [below](#pictures-of-the-canines).
+- **Canine retraction study:** see [below](#pictures-of-the-study).
 - **Movement of every tooth:** the superimposed models, with the points of every timepoint and a line from each
   point to its new place.
 - **Also the Models without Points** adds the five standard views of the superimposed models.
@@ -207,83 +206,104 @@ A rotation or tipping change is left out when a landmark it needs is missing. Cr
 type: molar `mesiobuccal_cusp`, premolar `buccal_cusp`, canine `cusp_tip`, incisor `incisal_tip`.
 Right and left teeth are mirrored, so a value means the same on both sides.
 
-The point `cervical_midpoint` of [Canine retraction](#canine-retraction) is not used here.
+The point `cervical_midpoint` of [Canine retraction study](#canine-retraction-study) is not used here.
 
 Note: compare the result once with your CloudCompare superimposition on a real case
 before relying on it.
 
-## Canine retraction
+## Canine retraction study
 
-How far the upper canines moved, rotated and tipped from the first stage to each later stage, by the
-methods you choose. **None is chosen at first, and the toolkit recommends none.** Choose the method that
-fits your question before you measure, and name it when you report a value: the methods give
-different numbers for the same movement. For example, a canine that moved 3.00 mm distally and 0.50 mm
-toward the midline, with a first molar that came 1.00 mm forward, gave 3.00, 3.00, 3.04 and 3.42 mm
-with the first four methods.
+What studies of canine retraction usually measure, from the first stage to each later stage, on both
+sides: how far the upper canines went back, turned and tipped, how much the first molars came forward
+(anchorage loss), and how much of the extraction space is closed.
 
-| Method | What it measures | Superimpose first |
-|---|---|---|
-| Along the raphe, superimposed | movement of the canine point along the mid-palatal raphe of the first model | yes |
-| Rugae line on each model | distance along the raphe from the medial end of the third ruga to the canine point, first model minus later model | no |
-| Straight line, superimposed | shortest distance between the canine point on the two models; no direction, so no sign | yes |
-| Canine to first molar | shortening of the distance from the canine cusp tip to the mesiobuccal cusp tip of the first molar; it also contains the movement of the molar | no |
-| Rotation, superimposed | angle between the mesiodistal line of the canine and the raphe of the first model | yes |
-| Rotation, own raphe on each model | the same angle, each model with its own raphe | no |
-| Crown tipping, superimposed | angle of the crown axis, cervical midpoint to cusp tip, against the perpendicular to the occlusal plane of the first model, seen from the side; the crown only, not the root | yes |
+There is one choice, **Reference**. Tick one or both; nothing is ticked at first:
 
-**Signs**, the same on the right and the left: + = distal movement, mesial-in rotation, crown tipped
-mesially.
+- **Superimposed**: the raphe and the rugae line of the **first model** are used for every stage. The later
+  models have to be superimposed on it.
+- **Each model alone**: each model has its own raphe and rugae line. No superimposition is needed.
 
-**Choices inside the methods** (shown when a chosen method uses them):
+Name the reference when you report a value. The two should be close when the superimposition and the points
+are good, but they are not the same number.
 
-- **Canine Point**: cusp tip, cervical midpoint, or both.
-- **Rugae Line** (for Rugae line on each model): the ruga of the same side, or the midpoint of both.
-  "Along the raphe, superimposed" has no such choice: a line at right angles to the raphe stays in
-  place, so the movement is the same wherever it is drawn.
-- **Tipping Seen** (for Crown tipping): *at right angles to the canine* is the view straight at the tooth, across
-  the line through its `mesial` and `distal` points on the same model. A canine that only rotated then shows no
-  tipping. *At right angles to the raphe* is the same view for both canines and all models, but a rotated
-  canine also looks a little tipped in it.
+| Measurement | What it is | Superimposed | Each model alone |
+|---|---|---|---|
+| Canine to rugae line | distance from the cusp tip to the rugae line | yes | yes |
+| Canine rotation | angle between the line through the `mesial` and `distal` points and the raphe | yes | yes |
+| Canine crown tipping | angle of the crown axis, cervical midpoint to cusp tip, against the perpendicular to the occlusal plane; the crown only, not the root | yes | |
+| Canine straight line movement | shortest distance between the cusp tip on the two models; no direction, so no sign | yes | |
+| Anchorage loss: first molar to rugae line | distance from the `mesial` point of the first molar to the rugae line | yes | yes |
+| Anchorage loss: first molar rotation | angle between the line through the mesiopalatal and distobuccal cusp tips and the raphe | yes | yes |
+| Extraction space | distance from the `distal` point of the canine to the `mesial` point of the second premolar | the same number in both | |
 
-The mesiodistal line, for the rotation and the tipping, goes through the points `mesial` and `distal` of the canine.
+For example, a canine that moved 3.00 mm distally and 0.50 mm toward the midline, with a premolar and a first molar
+that came 1.00 mm forward, gave: 3.00 mm of distal movement, 3.04 mm in a straight line, 1.00 mm of anchorage loss
+and 2.96 mm of space closure. The closure is less than 3.00 + 1.00 mm because the two points are not exactly
+one behind the other.
+
+**The rugae line** is at right angles to the raphe and goes through the midpoint of the medial ends of the two third
+rugae. The distances to it are at right angles to the line, and seen from occlusal. A canine behind the line has a
+negative distance.
+
+**Signs**, the same on the right and the left: + = distal movement of the canine, mesial movement of the molar, space
+closed, mesial-in rotation, crown tipped mesially.
+
+**The tipping** is seen straight at the tooth, across the line through its `mesial` and `distal` points on the
+same model. So a canine that only rotated shows no tipping.
+
+**The extraction space** also changes when the canine rotates, because its distal point moves.
 
 The raphe and the angles are seen from occlusal, on the occlusal plane of the model. That plane goes
 through the model's four occlusal plane points; without them the axes of its file are used, which is
 right if the file was aligned. The report says which (`meta: occlusal_plane_from`).
 
-**Rugae line on each model** needs the same occlusal plane on both models: a plane tilted 1 degree
-front to back changes the result by about 0.25 mm.
+**Each model alone** needs the same occlusal plane on both models: a plane tilted 1 degree
+front to back changes the distance of the canine to the rugae line by about 0.25 mm.
+
+A measurement with a missing point is left out, and the report says which point it is. The others are still made.
 
 ### Where the points go
 
-1. In **every** timepoint file: tick **Canine retraction**, choose the same methods, press **Add Measurement
+1. In **every** timepoint file: tick **Canine retraction study**, choose the same reference, press **Add Measurement
    Points**, move every point to its place, and save.
-2. In the case file: the reference. The two raphe points, and the third rugae for "Rugae line on each
-   model", are placed here, on the first model only or on every one, as the methods need. Raphe and rugae points that
+2. In the case file: the two raphe points and the medial ends of the third rugae. They are needed on the first
+   model for Superimposed, and on every model for Each model alone. Raphe and rugae points that
    are already in a timepoint file are used as long as this file has none.
 
-The points are listed in [Landmarks](landmarks.md#canine-retraction-points). To have your methods
-chosen in every new file, use the [settings file](preferences.md#canine-retraction).
+The points are listed in [Landmarks](landmarks.md#canine-retraction-study-points). To have your reference
+chosen in every new file, use the [settings file](preferences.md#canine-retraction-study).
 
 ### In the table
 
-Each number has the method and its choices in its name, for example
-`canine_along_raphe_cusp_tip_distal_movement` or `canine_tipping_to_raphe_change`, because other
-choices give other numbers. Methods that measure each model on its own also give the value at each timepoint.
-
-### Pictures of the canines
-
-Only the methods you chose are drawn. The numbers are those of the table.
-
-| Picture | What is on it |
+| Value at each timepoint | Its change |
 |---|---|
-| `canine_retraction_T0_occlusal.png`, one for each timepoint | distance to the rugae line, distance to the first molar, rotation |
-| `canine_retraction_T0_right.png`, `_left.png`, for each timepoint | the tipping of that canine |
-| `canine_retraction_T0_T4_movement.png`, for each later timepoint | on the superimposed models: movement along the raphe and in a straight line |
-| `canine_retraction_T0_T4_rotation.png` | the change of the rotation |
-| `canine_retraction_T0_T4_right.png`, `_left.png` | the crown axis on both models, and the change of the tipping |
+| `canine_to_rugae_superimposed`, `canine_to_rugae_each_model` | `canine_distal_movement_superimposed`, `canine_distal_movement_each_model` |
+| `canine_rotation_superimposed`, `canine_rotation_each_model` | `canine_rotation_change_superimposed`, `canine_rotation_change_each_model` |
+| `canine_tipping` | `canine_tipping_change` |
+| none (`canine_straight_line` in the definitions) | `canine_straight_line_movement` |
+| `molar_to_rugae_superimposed`, `molar_to_rugae_each_model` | `molar_mesial_movement_superimposed`, `molar_mesial_movement_each_model` |
+| `molar_rotation_superimposed`, `molar_rotation_each_model` | `molar_rotation_change_superimposed`, `molar_rotation_change_each_model` |
+| `extraction_space` | `extraction_space_closure` |
 
-The side pictures of one timepoint are taken from the direction in which its tipping is measured (**Tipping
-Seen**), so the angle on the picture is the number. The side pictures of two timepoints are taken from the
-direction of the first one. At right angles to the canine, the later canine was measured in its own direction, so
-its axis can look a little different there.
+The distal movement, the mesial movement and the closure are the first value minus the later one; the changes
+of the angles are the later one minus the first.
+
+### Pictures of the study
+
+The numbers on them are those of the table. On the first model both references are the same, so its pictures are made
+once. T4 stands for each later timepoint.
+
+| Picture (`canine_retraction_...`) | What is on it |
+|---|---|
+| `T0_canines.png`, `T4_canines_superimposed.png`, `T4_canines_each_model.png` | cusp tip to the rugae line, extraction space, rotation |
+| `T0_molars.png`, `T4_molars_superimposed.png`, `T4_molars_each_model.png` | first molar to the rugae line, rotation |
+| `T0_right.png`, `T0_left.png`, `T4_right.png`, `T4_left.png` | the tipping of each canine |
+| `T0_T4_canines.png` | on the superimposed models: distal movement and straight line movement |
+| `T0_T4_canines_rotation.png` | the change of the rotation |
+| `T0_T4_molars.png` | mesial movement and change of the rotation of the molars |
+| `T0_T4_right.png`, `T0_T4_left.png` | the crown axis on both models, and the change of the tipping |
+
+The pictures of the tipping and those of two timepoints are only made for Superimposed. The side pictures of one
+timepoint are taken at right angles to the canine, as its tipping is measured, so the angle on the picture is the
+number. Those of two timepoints are taken from the direction of the first one. The later canine was measured
+in its own direction, so its axis can look a little different there.

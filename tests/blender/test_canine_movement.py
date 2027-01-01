@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""BLENDER TEST: canine movement, the whole way: link four made-up stages,
-superimpose them with every choice, export the comparison of canine retraction,
+"""BLENDER TEST: the canine retraction study, the whole way: link four made-up stages,
+superimpose them with every choice, export the comparison,
 and compare with the movement that was put in (tests/known_movement.py).
 
 Run:  blender -b --factory-startup --python-exit-code 1 --python tests/blender/test_canine_movement.py
@@ -20,14 +20,14 @@ import yaml  # noqa: E402
 
 import known_movement as known  # noqa: E402
 from blender_harness import load_new, pdf_text, run_tests  # noqa: E402
-from canine_scenes import STAGES, by_method, choose, make_stages, new_case, superimpose_all  # noqa: E402
+from canine_scenes import STAGES, by_number, choose, make_stages, new_case, superimpose_all  # noqa: E402
 
 TMP = tempfile.mkdtemp()
 PATHS = make_stages(TMP)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 load_new()
 from ortho_study_model.blender import case_stages, preferences  # noqa: E402
-from ortho_study_model.core.model.canine_movement import METHODS  # noqa: E402
+from ortho_study_model.core.model.canine_movement import EACH_MODEL, NUMBERS, SUPERIMPOSED  # noqa: E402
 
 THREE = ("rugae.third.right.medial", "rugae.third.left.medial", "incisive_papilla")
 # The limits agreed for the area fits: 0.05 mm and 0.1 degrees. The report
@@ -36,14 +36,8 @@ MM, DEGREES = 0.055, 0.105
 AT_THE_CANINE = 0.05
 
 
-CHOICES = {"canine_point": "both", "rugae_line": "same_side", "tipping_view": "to_canine"}
-
-
-def tick(*methods, **options):
-    """Returns the choices, for numbers()."""
-    chosen = {**CHOICES, **options, "methods": methods}
-    choose(bpy.context.scene, "canine_retraction", **chosen)
-    return chosen
+def tick(*ways):
+    choose(bpy.context.scene, "canine_retraction", reference=ways)
 
 
 def export():
@@ -52,14 +46,15 @@ def export():
         return yaml.safe_load(f)
 
 
-def check_all(data, chosen):
+def check_all(data):
     for label in STAGES[1:]:
-        found = by_method(data, chosen, f"T0->{label}")
-        for (method, point), value in known.expected(label, chosen["tipping_view"]).items():
-            for tooth in ("UR3", "UL3"):
-                got = known.result(found, method, tooth, point)
-                limit = MM if METHODS[method].unit == "mm" else DEGREES
-                assert abs(got - value) <= limit, (label, method, point, tooth, got, value)
+        found = by_number(data, f"T0->{label}")
+        assert set(found) == set(NUMBERS)
+        for name, sides in found.items():
+            value = known.expected(label)[known.measurement_of(name)]
+            limit = MM if NUMBERS[name].measurement.unit == "mm" else DEGREES
+            for side in ("right", "left"):
+                assert abs(sides[side] - value) <= limit, (label, name, side, sides, value)
 
 
 def check_superimposition(area, points=(), start=False):
@@ -67,10 +62,10 @@ def check_superimposition(area, points=(), start=False):
     left = superimpose_all(scene, area, points, start)
     for label, (degrees, mm) in left.items():
         assert degrees < 0.1 and mm < AT_THE_CANINE, (area, label, degrees, mm)
-    chosen = tick(*METHODS)
+    tick(SUPERIMPOSED, EACH_MODEL)
     data = export()
     assert data["comparisons"]["canine_retraction"]["not_measured"] == []
-    check_all(data, chosen)
+    check_all(data)
     return data
 
 
@@ -79,8 +74,8 @@ def test_area_a():
     assert data["meta"]["stages"]["T1"]["superimposition_area"] == "A"
     assert "superimposition_points" not in data["meta"]["stages"]["T1"]
     assert data["meta"]["occlusal_plane_from"] == dict.fromkeys(STAGES, "points")
-    method = data["comparisons"]["canine_retraction"]["definitions"]["straight_line"]
-    assert method["source"] == "Younes 2025" and method["canine_point"] == "both"
+    method = data["comparisons"]["canine_retraction"]["definitions"]["canine_straight_line"]
+    assert method["source"] == "Younes 2025"
 
 
 def test_area_b():
@@ -104,7 +99,7 @@ def test_points_then_area():
     assert (stage["superimposition_area"], stage["superimposition_points"]) == ("B", ", ".join(THREE))
 
 
-def test_none_puts_the_stage_back_and_the_other_methods_still_work():
+def test_none_puts_the_stage_back_and_each_model_alone_still_works():
     scene = new_case(TMP, PATHS)
     superimpose_all(scene, "A", THREE, True)
     superimpose_all_none(scene)
@@ -112,17 +107,16 @@ def test_none_puts_the_stage_back_and_the_other_methods_still_work():
         stage = bpy.data.objects[label]
         assert all(abs(stage.matrix_world[i][j] - (i == j)) < 1e-9 for i in range(4) for j in range(4))
         assert not [key for key in stage.keys() if key.startswith("ortho_superimpos")]
-    chosen = tick(*METHODS, rugae_line="midpoint")
+    tick(SUPERIMPOSED, EACH_MODEL)
     data = export()
-    assert set(by_method(data, chosen)) == {"rugae_line", "canine_to_molar", "rotation_own_raphe"}
-    assert "T0->T1 along_raphe: T1 is not superimposed on T0" \
+    alone = {name for name in NUMBERS if name.endswith(EACH_MODEL)} | {"extraction_space"}
+    assert set(by_number(data)) == alone
+    assert "T0->T1 Superimposed: T1 is not superimposed on T0" \
         in data["comparisons"]["canine_retraction"]["not_measured"]
     for label in STAGES[1:]:
-        answers = known.expected(label)
-        for method, point in (("rugae_line", "cusp_tip"), ("canine_to_molar", None),
-                              ("rotation_own_raphe", None)):
-            got = known.result(by_method(data, chosen, f"T0->{label}"), method, "UR3", point)
-            assert abs(got - answers[method, point]) <= 0.0051 + 1e-6, (label, method, got)
+        for name, sides in by_number(data, f"T0->{label}").items():
+            value = known.expected(label)[known.measurement_of(name)]
+            assert abs(sides["right"] - value) <= 0.0051 + 1e-6, (label, name, sides)
 
 
 def superimpose_all_none(scene):
@@ -132,7 +126,7 @@ def superimpose_all_none(scene):
         assert bpy.ops.ortho.superimpose_stages() == {'FINISHED'}
 
 
-def test_a_canine_export_holds_only_the_canines():
+def test_an_export_holds_only_what_is_ticked():
     """The movement of the other teeth is one more thing to tick, and has the same numbers then."""
     scene = new_case(TMP, PATHS)
     superimpose_all(scene, "A")
@@ -140,15 +134,15 @@ def test_a_canine_export_holds_only_the_canines():
     assert not any(getattr(ticks, name) for name in ticks.bl_rna.properties.keys()
                    if name not in ("rna_type", "name"))             # nothing is preselected
     refused(bpy.ops.ortho.export_comparison, "Nothing is ticked")
-    tick(*METHODS)
+    tick(SUPERIMPOSED, EACH_MODEL)
     data = export()
     assert set(data) == {"meta", "comparisons"} and list(data["comparisons"]) == ["canine_retraction"]
     values = data["comparisons"]["canine_retraction"]["values"]
-    assert {name.split()[2] for name in values} == {"UR3", "UL3"}
+    assert {name.split()[2] for name in values if name.split()[2].isupper()} == {"UR3", "UL3", "UR6", "UL6"}
     with open(bpy.path.abspath("//case_comparison.csv"), encoding="utf-8-sig") as f:
-        assert {row["tooth"] for row in csv.DictReader(f)} == {"UR3", "UL3"}
+        assert {row["tooth"] for row in csv.DictReader(f)} == {"UR3", "UL3", "UR6", "UL6", ""}
     text = pdf_text(bpy.path.abspath("//case_comparison.pdf"))
-    assert "Canine retraction" in text and "Movement of every tooth" not in text
+    assert "Canine retraction study" in text and "Movement of every tooth" not in text
 
     ticks.every_tooth = True
     both = export()
@@ -211,25 +205,25 @@ def settings_file(text):
 
 
 def test_settings_file_is_used_until_something_is_ticked():
-    """In a timepoint file: its line canine_movement gives the choices of canine retraction."""
+    """In a timepoint file: its line canine_retraction gives the reference."""
     from ortho_study_model.blender.chosen_analyses import choices_in
     from ortho_study_model.core.analyses import canine_retraction
     from ortho_study_model.core.settings import SettingsError
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    with settings_file("canine_movement:\n  methods: [canine_to_molar]\n"):
+    with settings_file("canine_retraction:\n  reference: [superimposed]\n"):
         choices, from_file = choices_in(scene, canine_retraction)
-        assert choices["methods"] == ("canine_to_molar",) and from_file
-        scene.ortho_analyses.canine_retraction__methods = {"rugae_line"}
+        assert choices["reference"] == ("superimposed",) and from_file
+        scene.ortho_analyses.canine_retraction__reference = {"each_model"}
         choices, from_file = choices_in(scene, canine_retraction)
-        assert choices["methods"] == ("rugae_line",) and not from_file
-    scene.ortho_analyses.canine_retraction__methods = set()
-    with settings_file("canine_movement:\n  methods: [best]\n# another size"):
+        assert choices["reference"] == ("each_model",) and not from_file
+    scene.ortho_analyses.canine_retraction__reference = set()
+    with settings_file("canine_retraction:\n  reference: [best]\n# another size"):
         try:
             choices_in(scene, canine_retraction)
-            raise AssertionError("a wrong method was accepted")
+            raise AssertionError("a wrong reference was accepted")
         except SettingsError as e:
-            assert "unknown value 'best' in methods" in str(e)
+            assert "unknown value 'best' in reference" in str(e)
 
 
 run_tests(globals())

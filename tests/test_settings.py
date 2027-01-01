@@ -15,9 +15,8 @@ measurements_folder: "/data/reports/"
 measurements_file: "case.yaml"
 full_path_in_reports: true
 extra_report: my_report.py
-canine_movement:
-  methods: [along_raphe, rotation]
-  canine_point: both
+canine_retraction:
+  reference: [superimposed]
 """
 
 
@@ -34,8 +33,7 @@ def test_every_setting(tmp_path):
         "render_folder": "//../renders", "measurements_folder": "/data/reports/",
         "measurements_file": "case.yaml", "full_path_in_reports": True,
         "extra_report": os.path.join(str(tmp_path), "my_report.py"),
-        "canine_movement": {"methods": ("along_raphe", "rotation"), "canine_point": "both",
-                            "rugae_line": "same_side", "tipping_view": "to_canine"}}
+        "canine_retraction": {"reference": ("superimposed",)}}
     assert list(settings) == list(SETTINGS)
 
 
@@ -63,8 +61,8 @@ def test_windows_folders_and_notepad(tmp_path):
     ("render_folder: \"D:\\new\"", 1, "hidden character"),            # \n = a new line
     ("render_folder: \"D:\\cases\"", 1, "use 'single quotes'"),       # \c: not YAML
     ("measurements_file: case", 1, "ends in .yaml"),
-    ("canine_movement: along_raphe", 1, "canine_movement must have lines below it"),
-    ("canine_movement:\n  methods: [best]", 1, "canine_movement has an unknown value 'best' in methods"),
+    ("canine_retraction: superimposed", 1, "canine_retraction must have lines below it"),
+    ("canine_retraction:\n  reference: [best]", 1, "canine_retraction has an unknown value 'best' in reference"),
     ("measurements_file: //x/case.yaml", 1, "without a folder"),
     ("# a\n# b\nfull_path_in_reports: maybe", 3, "must be true or false"),
     ("full_path_in_reports: 1", 1, "must be true or false"),
@@ -93,6 +91,6 @@ def test_file_that_cannot_be_read(tmp_path):
 
 def test_settings_never_reach_the_measurements():
     # Where and what is written, never how it is measured or judged.
-    # canine_movement only ticks methods of the toolkit, and the report names them.
+    # canine_retraction only ticks choices of the toolkit, and the report names them.
     assert list(SETTINGS) == ["render_folder", "measurements_folder", "measurements_file",
-                              "full_path_in_reports", "extra_report", "canine_movement"]
+                              "full_path_in_reports", "extra_report", "canine_retraction"]

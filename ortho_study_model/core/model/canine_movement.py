@@ -1,20 +1,21 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""How far the upper canines moved between two models, by several published
-methods. The user chooses the methods
-(core/analyses/canine_retraction.py); none is the "right" one, and they do
-not give the same number. No bpy.
+"""The measurements of a canine retraction study between two models: how far the
+upper canines went back, turned and tipped, how much the first molars came
+forward (anchorage loss), and how much of the extraction space is closed. No bpy.
 
-METHODS at the end of this file is the list of all methods. To add one: write
-its function, add it to METHODS, add a test with a known answer
-(tests/test_canine_movement.py) and its source in docs/methods.md.
+MEASUREMENTS below is the list. Most are against a reference in the palate, and
+the user chooses whose (WAYS): that of the first model for every timepoint, or
+that of each model. To add one: write its function, add it to MEASUREMENTS, add a
+test with a known answer (tests/known_movement.py) and its source in docs/methods.md.
 
-Directions. Every method that needs a direction uses the mid-palatal raphe
-seen from occlusal: the line raphe.posterior -> raphe.anterior, flattened onto
-the occlusal plane of the model it was placed on (raphe_frame()).
+The reference is the mid-palatal raphe seen from occlusal: the line raphe.posterior
+-> raphe.anterior, flattened onto the occlusal plane of the model it was placed on
+(raphe_frame()), and the rugae line: at right angles to it, through the midpoint
+of the medial ends of the two third rugae.
 
 Signs, the same on the right and the left side:
-  distal movement  + = distal
+  canine distal movement, molar mesial movement, space closure    + = the distance got smaller
   rotation change  + = mesial-in      (as in measures/tooth_angles.py)
   tipping change   + = crown tipped mesially     (the same)
 
@@ -25,39 +26,12 @@ from dataclasses import dataclass
 
 from .geometry import Frame
 
-CANINES = ("UR3", "UL3")
+SIDES = {"right": "UR", "left": "UL"}
 RAPHE = ("raphe.anterior", "raphe.posterior")
-RUGA = "rugae.third.{side}.medial"
+RUGAE = ("rugae.third.right.medial", "rugae.third.left.medial")
 
-# The choices inside the methods: name -> {value: the words shown for it}.
-OPTIONS = {
-    "canine_point": {
-        "cusp_tip": "Cusp tip",
-        "cervical_midpoint": "Cervical midpoint",
-        "both": "Both",
-    },
-    "rugae_line": {
-        "same_side": "Ruga of the same side",
-        "midpoint": "Midpoint of both rugae",
-    },
-    "tipping_view": {
-        "to_canine": "At right angles to the canine",
-        "to_raphe": "At right angles to the raphe",
-    },
-}
-
-
-@dataclass(frozen=True)
-class Choice:
-    """What the user chose: the methods, and the options inside them."""
-    methods: tuple = ()
-    canine_point: str = "cusp_tip"
-    rugae_line: str = "same_side"
-    tipping_view: str = "to_canine"
-
-    def canine_points(self):
-        both = ("cusp_tip", "cervical_midpoint")
-        return both if self.canine_point == "both" else (self.canine_point,)
+SUPERIMPOSED, EACH_MODEL = "superimposed", "each_model"
+WAYS = {SUPERIMPOSED: "Superimposed", EACH_MODEL: "Each model alone"}
 
 
 @dataclass(frozen=True)
@@ -95,233 +69,244 @@ def raphe_frame(stage):
     return Frame(back, y.cross(z).normalized(), y, z)
 
 
+def rugae_middle(stage):
+    """The midpoint of the medial ends of the third rugae: the rugae line goes through it."""
+    right, left = (stage.point(name) for name in RUGAE)
+    return (right + left) / 2
+
+
 def change(first, later):
     """later - first for angles, kept within -180..180."""
     return (later - first + 180.0) % 360.0 - 180.0
 
 
-# ----------------------------------------------------------------- the methods
-# Each takes (first Stage, later Stage, tooth, Choice, name of the canine point)
-# and returns {name: value}. The point is None for the methods without that choice.
-def along_raphe(first, later, tooth, choice, point):
-    axes = raphe_frame(first)
-    moved = later.tooth_point(tooth, point) - first.tooth_point(tooth, point)
-    return {"distal_movement": -moved.dot(axes.y)}
+# ----------------------------------------------------------------- the measurements
+# Each takes (Stage, the Stage whose palate is the reference, "UR" or "UL") and
+# gives the value at that Stage.
+def in_front_of_rugae(stage, reference, name):
+    """Distance at right angles to the rugae line. Negative = behind it."""
+    return (stage.tooth_point(name[:3], name[4:]) - rugae_middle(reference)).dot(raphe_frame(reference).y)
 
 
-def rugae_line(first, later, tooth, choice, point):
-    def in_front_of_line(stage):
-        axes = raphe_frame(stage)
-        if choice.rugae_line == "midpoint":
-            line = (stage.point(RUGA.format(side="right")) + stage.point(RUGA.format(side="left"))) / 2
-        else:
-            line = stage.point(RUGA.format(side="right" if tooth[1] == "R" else "left"))
-        return (stage.tooth_point(tooth, point) - line).dot(axes.y)
-
-    a, b = in_front_of_line(first), in_front_of_line(later)
-    return {"first": a, "later": b, "distal_movement": a - b}
+def canine_to_rugae(stage, reference, side):
+    return in_front_of_rugae(stage, reference, f"{side}3_cusp_tip")
 
 
-def straight_line(first, later, tooth, choice, point):
-    return {"distance": (later.tooth_point(tooth, point) - first.tooth_point(tooth, point)).length}
+def molar_to_rugae(stage, reference, side):
+    return -in_front_of_rugae(stage, reference, f"{side}6_mesial")
 
 
-def canine_to_molar(first, later, tooth, choice, point):
-    a, b = ((stage.tooth_point(tooth, "cusp_tip")
-             - stage.tooth_point(tooth[:2] + "6", "mesiobuccal_cusp")).length
-            for stage in (first, later))
-    return {"first": a, "later": b, "shortening": a - b}
-
-
-def mesiodistal_line(stage, tooth, up):
-    """The direction from the distal to the mesial point, seen along `up`."""
-    line = stage.tooth_point(tooth, "mesial") - stage.tooth_point(tooth, "distal")
+def seen_along(stage, tooth, back, front, up):
+    """The direction from the point `back` to the point `front` of a tooth, seen along `up`."""
+    line = stage.tooth_point(tooth, front) - stage.tooth_point(tooth, back)
     line = line - line.dot(up) * up
     if line.length < 1e-6:
-        raise ValueError(f"the mesial and distal points of {tooth} are the same in {stage.label}")
+        raise ValueError(f"the {back} and {front} points of {tooth} are the same in {stage.label}")
     return line.normalized()
 
 
-def _rotation(stage, axes, tooth):
-    """Angle between the raphe and the distal -> mesial line, seen from
-    occlusal. + = the mesial end turned toward the midline."""
-    line = mesiodistal_line(stage, tooth, axes.z)
+# The line whose angle with the raphe is the rotation: from its back to its front end.
+TOOTH_LINES = {"3": ("distal", "mesial"), "6": ("distobuccal_cusp", "mesiolingual_cusp")}
+
+
+def tooth_line(stage, tooth, up):
+    return seen_along(stage, tooth, *TOOTH_LINES[tooth[2]], up)
+
+
+def _rotation(stage, reference, tooth):
+    """Angle between the raphe and the line of the tooth, seen from occlusal.
+    + = its front end turned toward the midline."""
+    axes = raphe_frame(reference)
+    line = tooth_line(stage, tooth, axes.z)
     toward_midline = -line.dot(axes.x) if tooth[1] == "R" else line.dot(axes.x)
-    forward = line.dot(axes.y)
-    return math.degrees(math.atan2(toward_midline, forward))
+    return math.degrees(math.atan2(toward_midline, line.dot(axes.y)))
 
 
-def rotation(first, later, tooth, choice, point):
-    axes = raphe_frame(first)
-    a, b = (_rotation(stage, axes, tooth) for stage in (first, later))
-    return {"first": a, "later": b, "change": change(a, b)}
+def canine_rotation(stage, reference, side):
+    return _rotation(stage, reference, side + "3")
 
 
-def rotation_own_raphe(first, later, tooth, choice, point):
-    a, b = (_rotation(stage, raphe_frame(stage), tooth) for stage in (first, later))
-    return {"first": a, "later": b, "change": change(a, b)}
+def molar_rotation(stage, reference, side):
+    return _rotation(stage, reference, side + "6")
 
 
-def tipping_directions(first, stage, tooth, choice):
-    """(mesial, up): the two directions in which the tipping of `stage` is seen.
-    up = at right angles to the occlusal plane of the first model. mesial = along
-    the raphe of the first model, or along the mesiodistal line of this canine on
-    this model: then a canine that is only rotated does not look tipped."""
-    up = first.occlusal.z
-    if choice.tipping_view == "to_raphe":
-        return raphe_frame(first).y, up
-    return mesiodistal_line(stage, tooth, up), up
+def tipping_directions(stage, reference, side):
+    """(mesial, up): the two directions in which the tipping of a canine is seen.
+    up = at right angles to the occlusal plane of the reference. mesial = along the
+    mesiodistal line of the canine on this model, so a canine that is only rotated
+    does not look tipped."""
+    up = reference.occlusal.z
+    return tooth_line(stage, side + "3", up), up
 
 
-def tipping(first, later, tooth, choice, point):
-    def angle(stage):
-        mesial, up = tipping_directions(first, stage, tooth, choice)
-        crown = stage.tooth_point(tooth, "cusp_tip") - stage.tooth_point(tooth, "cervical_midpoint")
-        forward, down = crown.dot(mesial), -crown.dot(up)
-        if math.hypot(forward, down) < 1e-6:
-            raise ValueError(f"the crown axis of {tooth} can't be seen from the side in {stage.label}")
-        return math.degrees(math.atan2(forward, down))
+def canine_tipping(stage, reference, side):
+    tooth = side + "3"
+    mesial, up = tipping_directions(stage, reference, side)
+    crown = stage.tooth_point(tooth, "cusp_tip") - stage.tooth_point(tooth, "cervical_midpoint")
+    forward, down = crown.dot(mesial), -crown.dot(up)
+    if math.hypot(forward, down) < 1e-6:
+        raise ValueError(f"the crown axis of {tooth} can't be seen from the side in {stage.label}")
+    return math.degrees(math.atan2(forward, down))
 
-    a, b = angle(first), angle(later)
-    return {"first": a, "later": b, "change": change(a, b)}
+
+def canine_straight_line(stage, reference, side):
+    return (stage.tooth_point(side + "3", "cusp_tip") - reference.tooth_point(side + "3", "cusp_tip")).length
+
+
+def extraction_space(stage, reference, side):
+    return (stage.tooth_point(side + "5", "mesial") - stage.tooth_point(side + "3", "distal")).length
 
 
 @dataclass(frozen=True)
-class Method:
+class Measurement:
     label: str
-    unit: str
-    definition: str
+    unit: str                        # "mm" or "degrees"
+    definition: str                  # {model} = "the first model" or "the same model"
     source: str
-    measure: object                  # one of the functions above
-    superimposed: bool               # needs the later model superimposed on the first
-    options: tuple = ()              # which OPTIONS it uses
-    raphe: str = ""                  # raphe points on: "first" model, "every" model, "" = none
+    value: object                    # one of the functions above
+    tooth: str                       # "3", "6" or "" (between two teeth)
+    points: tuple                    # the tooth points it needs
+    changed: str                     # the name of its change in the tables
+    ways: tuple = (SUPERIMPOSED, EACH_MODEL)    # () = no reference: the same number in both
+    gets_smaller: bool = True        # the change is first - later; False: later - first
+    only_change: bool = False        # its value at one timepoint means nothing
 
 
-YOUNES = "Younes 2025"
 NAHIDH = "Nahidh and Yassir 2023 (review)"
 ZIEGLER = "Ziegler and Ingervall 1989"
 HOGGAN = "Hoggan and Sadowsky 2001"
+YOUNES = "Younes 2025"
+VIGANO = "Vigan\u00f3 2016"
+TOOLKIT = "Defined for this toolkit"
 
-METHODS = {
-    "along_raphe": Method(
-        "Along the raphe, superimposed", "mm",
-        "Movement of the canine point along the mid-palatal raphe of the first model, "
-        "seen from occlusal. + = distal",
-        NAHIDH, along_raphe, True, ("canine_point",), "first"),
-    "rugae_line": Method(
-        "Rugae line on each model", "mm",
-        "Distance along the raphe from the medial end of the third ruga to the canine point, "
-        "each model with its own raphe and rugae. Distal movement = first - later. "
-        "+ = the point is in front of the ruga, and distal movement",
-        f"{NAHIDH}; {HOGGAN}", rugae_line, False, ("canine_point", "rugae_line"), "every"),
-    "straight_line": Method(
-        "Straight line, superimposed", "mm",
-        "Shortest distance between the canine point on the two superimposed models. "
-        "It has no direction, so no sign",
-        YOUNES, straight_line, True, ("canine_point",)),
-    "canine_to_molar": Method(
-        "Canine to first molar", "mm",
-        "Shortening of the distance from the canine cusp tip to the mesiobuccal cusp tip of the "
-        "first molar on its side. It also contains the movement of the molar",
-        NAHIDH, canine_to_molar, False),
-    "rotation": Method(
-        "Rotation, superimposed", "degrees",
-        "Angle between the mesiodistal line of the canine and the raphe of the first model, seen "
-        "from occlusal. Change = later - first, + = mesial-in",
-        f"{ZIEGLER}; {YOUNES}", rotation, True, (), "first"),
-    "rotation_own_raphe": Method(
-        "Rotation, own raphe on each model", "degrees",
-        "Angle between the mesiodistal line of the canine and the raphe of the same model, seen "
-        "from occlusal. Change = later - first, + = mesial-in",
-        f"{ZIEGLER}; {YOUNES}", rotation_own_raphe, False, (), "every"),
-    "tipping": Method(
-        "Crown tipping, superimposed", "degrees",
+MEASUREMENTS = {
+    "canine_to_rugae": Measurement(
+        "Canine to rugae line", "mm",
+        "Distance from the canine cusp tip to the rugae line of {model}, at right angles to the "
+        "line and seen from occlusal; negative behind the line. Distal movement = first - later, + = distal",
+        f"{NAHIDH}; {HOGGAN}", canine_to_rugae, "3", ("3_cusp_tip",), "canine_distal_movement"),
+    "canine_rotation": Measurement(
+        "Canine rotation", "degrees",
+        "Angle between the line through the mesial and distal points of the canine and the raphe of "
+        "{model}, seen from occlusal. Change = later - first, + = mesial-in",
+        f"{ZIEGLER}; {YOUNES}", canine_rotation, "3", ("3_mesial", "3_distal"), "canine_rotation_change",
+        gets_smaller=False),
+    "canine_tipping": Measurement(
+        "Canine crown tipping", "degrees",
         "Angle of the crown axis (cervical midpoint to cusp tip) against the perpendicular to the "
-        "occlusal plane of the first model. It is seen from the side, at right angles to the "
-        "mesiodistal line of the canine on the same model, or at right angles to the raphe of the "
-        "first model (tipping_view says which). It is the crown only, not the root. "
-        "Change = later - first, + = crown tipped mesially",
-        "Defined for this toolkit", tipping, True, ("tipping_view",), "first"),
+        "occlusal plane of {model}, seen at right angles to the mesiodistal line of the canine. It is "
+        "the crown only, not the root. Change = later - first, + = crown tipped mesially",
+        TOOLKIT, canine_tipping, "3", ("3_cusp_tip", "3_cervical_midpoint", "3_mesial", "3_distal"),
+        "canine_tipping_change", (SUPERIMPOSED,), gets_smaller=False),
+    "canine_straight_line": Measurement(
+        "Canine straight line movement", "mm",
+        "Shortest distance between the canine cusp tip on the two superimposed models. It has no "
+        "direction, so no sign",
+        YOUNES, canine_straight_line, "3", ("3_cusp_tip",), "canine_straight_line_movement",
+        (SUPERIMPOSED,), gets_smaller=False, only_change=True),
+    "molar_to_rugae": Measurement(
+        "Anchorage loss: first molar to rugae line", "mm",
+        "Distance from the mesial contact point of the first molar to the rugae line of {model}, at "
+        "right angles to the line and seen from occlusal. Mesial movement = first - later, "
+        "+ = the molar came forward",
+        HOGGAN, molar_to_rugae, "6", ("6_mesial",), "molar_mesial_movement"),
+    "molar_rotation": Measurement(
+        "Anchorage loss: first molar rotation", "degrees",
+        "Angle between the line through the mesiopalatal and distobuccal cusp tips of the first molar "
+        "and the raphe of {model}, seen from occlusal. Change = later - first, + = mesial-in",
+        VIGANO, molar_rotation, "6", ("6_mesiolingual_cusp", "6_distobuccal_cusp"), "molar_rotation_change",
+        gets_smaller=False),
+    "extraction_space": Measurement(
+        "Extraction space", "mm",
+        "Distance from the distal point of the canine to the mesial point of the second premolar, on "
+        "the model itself, so it needs no reference. Closure = first - later",
+        TOOLKIT, extraction_space, "", ("3_distal", "5_mesial"), "extraction_space_closure", ()),
 }
 
 
-def raphe_on(name, choice):
-    """On which models a method needs the raphe: "first", "every" or ""."""
-    if name == "tipping" and choice.tipping_view == "to_canine":
-        return ""
-    return METHODS[name].raphe
+@dataclass(frozen=True)
+class Number:
+    """One measurement in one way: a line of the report."""
+    measurement: Measurement
+    way: str                         # SUPERIMPOSED, EACH_MODEL or "" (no reference)
+    name: str                        # its value at a timepoint, in the tables
+    changed: str                     # its change, in the tables
+
+    @property
+    def label(self):
+        m = self.measurement
+        return f"{m.label}, {WAYS[self.way].lower()}" if self.way else m.label
+
+    @property
+    def definition(self):
+        model = "the first model" if self.way == SUPERIMPOSED else "the same model"
+        return self.measurement.definition.format(model=model)
+
+    def value(self, first, stage, side):
+        """Its value at a stage."""
+        return self.measurement.value(stage, first if self.way == SUPERIMPOSED else stage, side)
+
+    def change(self, a, b):
+        m = self.measurement
+        return a - b if m.gets_smaller else change(a, b) if m.unit == "degrees" else b - a
+
+
+def _numbers():
+    found = []
+    for name, m in MEASUREMENTS.items():
+        for way in m.ways or ("",):
+            # the way is in the name only where there are two: they give different numbers
+            end = f"_{way}" if len(m.ways) > 1 else ""
+            found.append(Number(m, way, name + end, m.changed + end))
+    return {number.name: number for number in found}
+
+
+NUMBERS = _numbers()
+
+
+def numbers_of(ways):
+    """The Numbers that the chosen ways give."""
+    return [n for n in NUMBERS.values() if (n.way in ways if n.way else ways)]
 
 
 # ----------------------------------------------------------------- points
-def points_needed(choice, first_model=True):
-    """Names of the landmarks the chosen methods need on the first model, or
-    on a later one, in the order to place them."""
-    names = []
-    methods = [name for name in METHODS if name in choice.methods]
-    raphe = {raphe_on(name, choice) for name in methods}
-    if "every" in raphe or ("first" in raphe and first_model):
-        names += RAPHE
-    if "rugae_line" in choice.methods:
-        names += [RUGA.format(side="right"), RUGA.format(side="left")]
-    landmarks = []
-    if any("canine_point" in METHODS[name].options for name in methods):
-        landmarks += choice.canine_points()
-    if "canine_to_molar" in choice.methods:
-        landmarks.append("cusp_tip")
-    if "tipping" in choice.methods:
-        landmarks += ["cusp_tip", "cervical_midpoint"]
-    if {"rotation", "rotation_own_raphe"} & set(methods) or (
-            "tipping" in methods and choice.tipping_view == "to_canine"):
-        landmarks += ["mesial", "distal"]
-    for tooth in CANINES:
-        names += [f"{tooth}_{landmark}" for landmark in dict.fromkeys(landmarks)]
-        if "canine_to_molar" in choice.methods:
-            names.append(f"{tooth[:2]}6_mesiobuccal_cusp")
-    return names
+def points_needed(ways, first_model=True):
+    """Names of the landmarks needed on the first model, or on a later one."""
+    names = [*RAPHE, *RUGAE] if EACH_MODEL in ways or (ways and first_model) else []
+    wanted = {point for number in numbers_of(ways) for point in number.measurement.points}
+    return names + [side + point for side in SIDES.values() for point in TOOTH_POINTS if point in wanted]
+
+
+# In the order to place them.
+TOOTH_POINTS = tuple(dict.fromkeys(point for m in MEASUREMENTS.values() for point in m.points))
 
 
 # ----------------------------------------------------------------- the report
-def measure(first, later, choice):
-    """The chosen methods for one pair of Stages. Returns (values, problems):
+def measure(first, later, ways):
+    """What the chosen ways measure between two Stages. Returns (values, problems):
 
-    values    {method: {"UR3": {...}, "UL3": {...}}}. Methods with a choice of
-              canine point have one more level: {"UR3": {"cusp_tip": {...}}}
+    values    {name of the Number: {"right": {"first", "later", "change"}, "left": ...}}
     problems  what could not be measured, and why. It has no value then."""
     values, problems = {}, []
     pair = f"{first.label}->{later.label}"
-    for name, method in METHODS.items():
-        if name not in choice.methods:
+    apart = later.superimposed_on != first.label
+    if apart and SUPERIMPOSED in ways:
+        problems.append(f"{pair} {WAYS[SUPERIMPOSED]}: {later.label} is not superimposed on {first.label}")
+    for number in numbers_of(ways):
+        if apart and number.way == SUPERIMPOSED:
             continue
-        if method.superimposed and later.superimposed_on != first.label:
-            problems.append(f"{pair} {name}: {later.label} is not superimposed on {first.label}")
-            continue
-        by_point = "canine_point" in method.options
-        result = {}
-        for tooth in CANINES:
-            for point in choice.canine_points() if by_point else (None,):
-                try:
-                    value = method.measure(first, later, tooth, choice, point)
-                except (LookupError, ValueError) as e:
-                    problems.append(f"{pair} {name} {tooth}: {str(e).strip(chr(39))}")
-                    continue
-                if by_point:
-                    result.setdefault(tooth, {})[point] = value
-                else:
-                    result[tooth] = value
-        if result:
-            values[name] = result
+        for side, teeth in SIDES.items():
+            try:
+                a, b = (number.value(first, stage, teeth) for stage in (first, later))
+            except (LookupError, ValueError) as e:
+                problems.append(f"{pair} {number.label}, {side}: {str(e).strip(chr(39))}")
+                continue
+            values.setdefault(number.name, {})[side] = {
+                "first": a, "later": b, "change": number.change(a, b)}
     return values, problems
 
 
-def methods_used(choice):
-    """{method: its name, unit, definition, source and the choices inside it}."""
-    methods = {}
-    for name, method in METHODS.items():
-        if name not in choice.methods:
-            continue
-        methods[name] = {"name": method.label, "unit": method.unit,
-                         "definition": method.definition, "source": method.source}
-        for option in method.options:
-            methods[name][option] = getattr(choice, option)
-    return methods
+def definitions(ways):
+    """{name: its label, unit, definition and source}, for the report."""
+    return {n.name: {"name": n.label, "unit": n.measurement.unit, "definition": n.definition,
+                     "source": n.measurement.source} for n in numbers_of(ways)}

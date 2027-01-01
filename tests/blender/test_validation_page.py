@@ -57,8 +57,8 @@ def test_the_page_agrees_with_the_toolkit():
 
 def test_a_wrong_number_is_noticed():
     now = validate.page(RESULT, "1.2.3", "2026-01-01")
-    assert "| 3.423 |" in now
-    assert len(differences(now.replace("| 3.423 |", "| 3.433 |", 1), now)) == 1
+    assert "| 2.964 |" in now
+    assert len(differences(now.replace("| 2.964 |", "| 2.974 |", 1), now)) == 1
 
 
 def test_within_the_agreed_limits():

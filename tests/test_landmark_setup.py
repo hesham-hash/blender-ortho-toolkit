@@ -150,7 +150,7 @@ def test_measurement_walk_follows_the_arch():
     k = walk.index("UR3_distal")
     assert walk[k:k + 4] == ["UR3_distal", "UR3_cusp_tip", "UR3_cervical_midpoint", "UR3_mesial"]
     k = walk.index("UL6_mesial")
-    assert walk[k:k + 2] == ["UL6_mesial", "UL6_mesiobuccal_cusp"]
+    assert walk[k:k + 3] == ["UL6_mesial", "UL6_mesiolingual_cusp", "UL6_distobuccal_cusp"]
     walk = [name for name in walk if name not in CROWN_POINTS]
     upper = walk[:walk.index("upperarchperimeter") + 1]
     assert upper[:3] == ["UR6_distal", "posteriorarchwidth.right", "UR6_mesial"]

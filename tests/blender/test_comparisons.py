@@ -29,7 +29,7 @@ load_new()
 from ortho_study_model.blender import case_stages  # noqa: E402
 from ortho_study_model.blender.placed_points import mark_suggested  # noqa: E402
 from ortho_study_model.core import study  # noqa: E402
-from ortho_study_model.core.model.canine_movement import METHODS, RAPHE  # noqa: E402
+from ortho_study_model.core.model.canine_movement import RAPHE  # noqa: E402
 from ortho_study_model.tools import case as case_tool, comparison_views, measurements  # noqa: E402
 
 SEEN = []
@@ -79,8 +79,7 @@ def timepoint_files():
             add_empty(f"{tooth}_facial", (side * 19, 24, 2), base)
         ticks = untick()
         ticks.overjet_overbite = ticks.canine_retraction = True
-        ticks.canine_retraction__methods = {"along_raphe", "canine_to_molar"}
-        ticks.canine_retraction__canine_point = "cusp_tip"
+        ticks.canine_retraction__reference = {"superimposed"}
         paths[label] = os.path.join(TMP, "files", label + ".blend")
         os.makedirs(os.path.dirname(paths[label]), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=paths[label])
@@ -196,7 +195,7 @@ def test_the_table_of_one_patient():
     units = {row["measurement"]: row["unit"] for row in rows}
     assert units["overjet"] == "mm" and units["overbite_percent"] == "%"
     moved = [float(row["value"]) for row in rows if row["timepoint"] == "T0->T1"
-             and row["measurement"] == "canine_along_raphe_cusp_tip_distal_movement"]
+             and row["measurement"] == "canine_distal_movement_superimposed"]
     assert len(moved) == 2 and all(abs(value - 3.0) < 0.06 for value in moved), moved
     # the same columns as the table of a timepoint file
     with open(os.path.splitext(FILES["T0"])[0] + "_measurements.csv", encoding="utf-8-sig") as f:
@@ -212,10 +211,8 @@ def test_the_panel_lists_what_is_ticked_in_the_files():
     assert case_comparisons.listed() == ["overjet_overbite", "canine_retraction", "every_tooth"]
     ticks.canine_retraction = True
     shown = panel()
-    first = shown.index("Methods: Along the raphe,")
-    assert " ".join(text.strip() for text in shown[first:first + 3]) == \
-        "Methods: Along the raphe, superimposed; Canine to first molar", shown
-    assert "    Canine retraction" in shown                     # the superimposition is needed for it
+    assert "Reference: Superimposed" in shown, shown
+    assert "    Canine retraction study" in shown                     # the superimposition is needed for it
     assert "1. T1: place the points to superimpose" not in shown        # the areas are in these files
     assert any(text.endswith("T0: place the reference points") for text in shown), shown
 
@@ -224,7 +221,7 @@ def test_missing_points_are_named_with_their_file():
     files = copy_of_files()
 
     def change():
-        bpy.data.objects.remove(bpy.data.objects["UR3_cusp_tip"])
+        bpy.data.objects.remove(bpy.data.objects["UR3_distal"])
         mark_suggested(bpy.data.objects["overjet.upper"])
     edit(files["T1"], change)
     case("overjet_overbite", "canine_retraction", files=files)
@@ -232,7 +229,7 @@ def test_missing_points_are_named_with_their_file():
     first = shown.index("In T1's own file, 1 not placed yet:")
     assert shown[first + 1].strip() == "overjet.upper"
     first = shown.index("In T1's own file, 1 missing:")
-    assert shown[first + 1].strip() == "UR3_cusp_tip"
+    assert shown[first + 1].strip() == "UR3_distal"
     assert not [text for text in shown if text.startswith(("In T0's own", "In T2's own"))]
     comparison = export()["comparisons"]
     overjet = comparison["overjet_overbite"]
@@ -241,10 +238,10 @@ def test_missing_points_are_named_with_their_file():
     assert overjet["values"]["overjet"]["T0->T2"] == -2.0
     assert "T1: missing lower overjet, points not placed yet" in overjet["not_measured"]
     canine = comparison["canine_retraction"]
-    right, left = (canine["values"][f"upper {side} canine_to_molar_shortening"]["T0->T1"]
-                   for side in ("right UR3", "left UL3"))
-    assert right is None and left == 3.42
-    assert "T0->T1 canine_to_molar UR3: UR3_cusp_tip is missing in T1" in canine["not_measured"]
+    right, left = (canine["values"][f"upper {side} extraction_space_closure"]["T0->T1"]
+                   for side in ("right", "left"))
+    assert right is None and left == 2.96
+    assert "T0->T1 Extraction space, right: UR3_distal is missing in T1" in canine["not_measured"]
     assert "overjet.upper" in messages()
 
 
@@ -252,13 +249,13 @@ def test_other_choices_in_another_file_are_said():
     files = copy_of_files()
 
     def change():
-        bpy.context.scene.ortho_analyses.canine_retraction__methods = {"tipping"}
+        bpy.context.scene.ortho_analyses.canine_retraction__reference = {"each_model"}
     edit(files["T2"], change)
     case("canine_retraction", files=files)
     assert {"T2 has other choices;", "those of T0 are used"} <= set(panel())
     data = export()
-    assert "Canine retraction: T2 has other choices than T0. Those of T0 are used." in data["meta"]["take_care"]
-    assert set(data["comparisons"]["canine_retraction"]["definitions"]) == {"along_raphe", "canine_to_molar"}
+    assert "Canine retraction study: T2 has other choices than T0. Those of T0 are used." in data["meta"]["take_care"]
+    assert "canine_to_rugae_each_model" not in data["comparisons"]["canine_retraction"]["definitions"]
 
 
 def test_a_choice_changed_later_comes_with_update_stages():
@@ -269,7 +266,7 @@ def test_a_choice_changed_later_comes_with_update_stages():
 
     def change():
         ticks = bpy.context.scene.ortho_analyses
-        ticks.canine_retraction__methods = {"straight_line"}
+        ticks.canine_retraction__reference = {"each_model"}
         ticks.overjet_overbite = False
     for file in files.values():
         edit(file, change)
@@ -280,15 +277,15 @@ def test_a_choice_changed_later_comes_with_update_stages():
     assert ops("update_stages") == {'FINISHED'}
     from ortho_study_model.blender import case_comparisons
     assert "overjet_overbite" not in case_comparisons.listed()
-    assert case_comparisons.choices_of("canine_retraction")[0]["methods"] == ("straight_line",)
+    assert case_comparisons.choices_of("canine_retraction")[0]["reference"] == ("each_model",)
 
 
 def test_nothing_chosen_inside_an_analysis():
     files = copy_of_files()
     for file in files.values():
-        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "canine_retraction__methods", set()))
+        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "canine_retraction__reference", set()))
     case("canine_retraction", files=files)
-    assert {"Nothing chosen in Methods:", "choose it in a timepoint file"} <= set(panel())
+    assert {"Nothing chosen in Reference:", "choose it in a timepoint file"} <= set(panel())
 
 
 def test_a_case_file_from_before_asks_to_update():
@@ -310,7 +307,7 @@ def test_a_timepoint_file_with_only_positions_writes_no_pdf():
         "T0_measurements.yaml"]                  # nothing for a table or a report of one model
     with open(os.path.join(folder, "T0_measurements.yaml")) as f:
         meta = yaml.safe_load(f)["meta"]
-    assert meta["choices"]["canine_retraction"]["methods"] == ["along_raphe", "canine_to_molar"], meta
+    assert meta["choices"]["canine_retraction"]["reference"] == ["superimposed"], meta
 
 
 # ----------------------------------------------------------------- the pictures
@@ -336,11 +333,7 @@ def colours(path):
 
 
 def test_pictures_of_what_is_ticked():
-    files = copy_of_files()
-    for file in files.values():
-        edit(file, lambda: setattr(bpy.context.scene.ortho_analyses, "canine_retraction__methods",
-                                   {"along_raphe", "canine_to_molar", "tipping"}))
-    scene = case("overjet_overbite", "canine_retraction", files=files, labels=("T0", "T1"))
+    scene = case("overjet_overbite", "canine_retraction", labels=("T0", "T1"))
     scene.ortho_case.fixed_stage, scene.ortho_case.moving_stage = "T0", "T1"
     assert ops("superimpose_stages") == {'FINISHED'}
     place_the_raphe()
@@ -356,16 +349,16 @@ def test_pictures_of_what_is_ticked():
     # The pictures of overjet show the lower models, and there are none in these files.
     assert sorted(os.listdir(folder)) == [
         "T0_overbite_right.png", "T0_overjet_right.png", "T1_overbite_right.png", "T1_overjet_right.png",
-        "canine_retraction_T0_T1_left.png", "canine_retraction_T0_T1_movement.png",
-        "canine_retraction_T0_T1_right.png", "canine_retraction_T0_left.png", "canine_retraction_T0_occlusal.png",
-        "canine_retraction_T0_right.png", "canine_retraction_T1_left.png", "canine_retraction_T1_occlusal.png",
-        "canine_retraction_T1_right.png"], text
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_T1_movement.png"))
+        *(f"canine_retraction_{name}.png" for name in (
+            "T0_T1_canines", "T0_T1_canines_rotation", "T0_T1_left", "T0_T1_molars", "T0_T1_right",
+            "T0_canines", "T0_left", "T0_molars", "T0_right",
+            "T1_canines_superimposed", "T1_left", "T1_molars_superimposed", "T1_right"))], text
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_T1_canines.png"))
     assert green > 100 and yellow > 100, (green, yellow)
     # one timepoint alone has only its own colour, except the measured lines
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_occlusal.png"))
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_canines.png"))
     assert green > 5 * max(yellow, 1), (green, yellow)
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T1_occlusal.png"))
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T1_canines_superimposed.png"))
     assert yellow > 5 * max(green, 1), (green, yellow)
     # and nothing is left behind or changed
     assert linked_objects() == before and sorted(o.name for o in bpy.data.objects) == objects
@@ -381,10 +374,11 @@ def test_pictures_without_the_superimposition_are_named_and_not_made():
     shutil.rmtree(bpy.path.abspath("//case_comparison_views"), ignore_errors=True)
     assert ops("save_comparison_views") == {'FINISHED'}
     text = messages()
-    assert "Not made: canine_retraction_T0_T1_movement.png (not superimposed on T0: T1)" in text
-    # those of each model alone need no superimposition
+    assert "Not made: canine_retraction_T0_T1_canines.png (not superimposed on T0: T1)" in text
+    assert "Not made: canine_retraction_T0_molars.png (not placed: raphe.anterior is missing in T0)" in text
+    # those of the first model need no superimposition
     assert sorted(os.listdir(bpy.path.abspath("//case_comparison_views"))) == [
-        "canine_retraction_T0_occlusal.png", "canine_retraction_T1_occlusal.png"]
+        "canine_retraction_T0_canines.png", "canine_retraction_T0_left.png", "canine_retraction_T0_right.png"]
 
 
 # ----------------------------------------------------------------- the keys

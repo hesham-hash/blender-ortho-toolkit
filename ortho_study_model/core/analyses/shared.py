@@ -89,7 +89,7 @@ def contacts(jaw, positions):
 
 
 # ---------------------------------------------------------------- points on the crown
-# For the movement of the canine between timepoints. No width uses them.
+# For the movement of the canines and first molars between timepoints. No width uses them.
 def _on_crown(tooth, end, marks, x, y, z, beside=None):
     """A point x mm toward the cheek, y mm in front and z mm above the middle of the
     two contact points of an upper tooth, or above the one named in `beside`."""
@@ -105,7 +105,8 @@ def _on_crown(tooth, end, marks, x, y, z, beside=None):
 CROWN_POINTS = {point.name: point for side in "RL" for point in (
     _on_crown(f"U{side}3", "cusp_tip", "cusp tip", 0, 0, -4),
     _on_crown(f"U{side}3", "cervical_midpoint", "middle of the facial cervical margin", 2, 1, 6),
-    _on_crown(f"U{side}6", "mesiobuccal_cusp", "mesiobuccal cusp tip", 3, -2, -3, "mesial"))}
+    _on_crown(f"U{side}6", "mesiolingual_cusp", "mesiopalatal cusp tip", -3, -3, -3, "mesial"),
+    _on_crown(f"U{side}6", "distobuccal_cusp", "distobuccal cusp tip", 3, -7, -3, "mesial"))}
 
 
 # ---------------------------------------------------------------- points of the palate

@@ -7,15 +7,14 @@
     measurements_file: "case.yaml"
     full_path_in_reports: true
     extra_report: "my_report.py"
-    canine_movement:
-      methods: [along_raphe, rotation]
-      canine_point: both
+    canine_retraction:
+      reference: [superimposed]
 
 The file is kept outside the toolkit, is chosen once in the Preferences, and
 every line is optional (docs/preferences.md). It only says WHERE and WHAT is
 written: landmarks, formulas and limits are not settings, so the same version
-of the toolkit gives everyone the same numbers. canine_movement chooses which
-of the toolkit's methods are used for canine retraction, and the report names them.
+of the toolkit gives everyone the same numbers. canine_retraction chooses the
+reference of the canine retraction study, and the report names it.
 
 A mistake in the file is never skipped: read_settings() raises SettingsError
 with the line, and the export stops. Otherwise a typing error could send a
@@ -83,7 +82,7 @@ SETTINGS = {
     "measurements_file": _yaml_name,
     "full_path_in_reports": _yes_no,
     "extra_report": _script,
-    # the usual choices of an analysis, e.g. canine_movement (SETTING in its file)
+    # the usual choices of an analysis, e.g. canine_retraction (SETTING in its file)
     **{module.SETTING: _choices_of(module) for module in WITH_BOX if module.SETTING},
 }
 

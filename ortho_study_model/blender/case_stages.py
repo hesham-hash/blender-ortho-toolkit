@@ -360,10 +360,10 @@ def missing_points(label, names, states=None):
 
 def not_placed(label):
     """Names of the points of a stage that are not placed yet: in this file, and
-    landmarks in its own file."""
-    names = [obj.name for obj in stage_objects(label)
-             if is_landmark(obj.name) and not obj.is_missing and not is_placed(obj)]
+    landmarks in its own file, except those that are placed here instead."""
     here = case_points.points_of(stage_instances()[label])
+    names = [obj.name for obj in stage_objects(label)
+             if is_landmark(obj.name) and obj.name not in here and not obj.is_missing and not is_placed(obj)]
     return names + [name for name, obj in here.items() if not is_placed(obj)]
 
 
