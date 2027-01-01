@@ -71,7 +71,8 @@ another reason, such as pictures, tick **Superimpose the Timepoints**.
    model, and shows only that model. Move each one to its place: `G`, and hold `Ctrl` so that it snaps to
    the model. **Next** (`Shift+N`) goes to the next point. If a suggested place is already right, press
    **Confirm and Next** (`Shift+Enter`). A point that is still where it was suggested has a red ring, counts as
-   [not placed](measurements.md#points-not-placed-yet) and is not used.
+   [not placed](measurements.md#points-not-placed-yet) and is not used. With area A, B or Manual the fixed
+   model needs no points for this: the area is fitted onto its whole surface.
 3. **Superimpose on Rugae.** The moving stage's area is fitted onto the fixed
    stage's whole upper model, like CloudCompare's fine registration (ICP). The area and the
    fit error (RMS, mm) are shown below the stage and written in the report.
@@ -82,7 +83,8 @@ another reason, such as pictures, tick **Superimpose the Timepoints**.
 5. Do the same for every other timepoint: choose it as **Moving**.
 6. **Place the reference points**, if a ticked comparison needs them, for example the two raphe points of
    [canine retraction](#canine-retraction), on the first stage only. The occlusal plane comes from the Align of
-   that stage. The methods with the raphe of each model ask for them on every stage.
+   that stage. The methods with the raphe of each model ask for them on every stage. The panel names the
+   methods that need each point.
 
 **The points belong to their stage.** They are kept in the case file, move with their model, and are shown
 or hidden with the third button next to the stage name. **X** (remove the stage) deletes them too.

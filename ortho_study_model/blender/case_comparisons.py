@@ -15,7 +15,7 @@ from . import case_points, case_stages
 from .placed_points import is_placed
 from ..core import compare
 from ..core.analyses import compares_positions
-from ..core.analysis_choices import first_choices, nothing_chosen
+from ..core.analysis_choices import asked_by, first_choices, nothing_chosen
 from ..core.analysis_points import MODULES, choice_names
 from ..core.measurements import gather_measurements
 from ..core.model.anatomy import split_landmark_name
@@ -82,6 +82,17 @@ def points_in_case(names, label):
         if name != compare.EVERY_TOOTH:
             points += MODULES[name].case_points(choices_of(name)[0], first)
     return [point for point in case_stages.DESCRIPTIONS if point in points]
+
+
+def what_points_are_for(names, label):
+    """{point: [what it is for]} of points_in_case(names, label)."""
+    first = label == next(iter(case_stages.stage_instances()))
+    reasons = {}
+    for name in names:
+        if name != compare.EVERY_TOOTH:
+            for point, found in asked_by(MODULES[name], choices_of(name)[0], first).items():
+                reasons.setdefault(point, []).extend(found)
+    return reasons
 
 
 @dataclass

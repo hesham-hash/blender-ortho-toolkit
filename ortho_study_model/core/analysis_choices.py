@@ -37,6 +37,22 @@ def words(module, choices):
     return lines
 
 
+def asked_by(module, choices, first):
+    """{case point: [what it is for]}, for the points a model needs in the case
+    file. That is the chosen values that ask for it (for example the methods),
+    or the analysis itself when it needs the point whatever is chosen."""
+    reasons = {name: [] for name in module.case_points(choices, first)}
+    for option in module.OPTIONS:
+        if option.many:
+            always = module.case_points({**choices, option.name: ()}, first)
+            for value, text, _ in option.values:
+                if value in choices[option.name]:
+                    for name in module.case_points({**choices, option.name: (value,)}, first):
+                        if name not in always and name in reasons:
+                            reasons[name].append(text)
+    return {name: found or [module.LABEL] for name, found in reasons.items()}
+
+
 def from_settings(module, given):
     """The choices from the lines of the settings file, e.g.
     {"methods": ["along_raphe"], "canine_point": "both"}. Raises ValueError

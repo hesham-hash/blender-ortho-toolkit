@@ -910,6 +910,10 @@ def draw_steps(layout, scene):
         box.label(text=f"{number}. {text}")
         if number > 1:
             continue
+        if kind == "POINTS":
+            draw_only_moving(box, scene)
+        elif kind == "REFERENCE":
+            draw_what_for(box, scene, label, names)
         if kind in ("POINTS", "REFERENCE"):
             draw_points(box, scene, label, names, kind == "REFERENCE")
         elif kind == "SUPERIMPOSE":
@@ -928,6 +932,32 @@ def draw_steps(layout, scene):
             box.operator("ortho.superimpose_stages", text="Superimpose Again", icon='MOD_SHRINKWRAP')
             if walk(s.moving_stage):
                 draw_walk(box, s, s.moving_stage)
+
+
+def draw_only_moving(layout, scene):
+    """Say that the fixed stage needs no points, when that is so."""
+    s = scene.ortho_case
+    if not superimposition_points(scene, s.fixed_stage):
+        text = (f"{s.fixed_stage} needs none for this: the area of {s.moving_stage} is fitted "
+                f"onto the whole upper model of {s.fixed_stage}")
+        for line in textwrap.wrap(text, LINE):
+            layout.label(text=line)
+
+
+def draw_what_for(layout, scene, label, names):
+    """The reference points that are left, and the methods that need them."""
+    reasons = case_comparisons.what_points_are_for(case_comparisons.ticked(scene), label)
+    groups = {}                     # points for the same methods go together
+    for name in names:
+        groups.setdefault(tuple(reasons[name]), []).append(name)
+    column = layout.column(align=True)
+    for needed_for, points in groups.items():
+        for name in points:
+            column.label(text=name)
+        for text in needed_for:
+            for line in textwrap.wrap("for " + text, LINE, initial_indent="    ",
+                                      subsequent_indent="        "):
+                column.label(text=line)
 
 
 def draw_points(layout, scene, label, names, reference):

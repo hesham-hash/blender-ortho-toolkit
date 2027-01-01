@@ -7,6 +7,7 @@ Run from the repo root:  python -m pytest tests
 import math
 import os
 import sys
+from types import SimpleNamespace
 
 import pytest
 from mathutils import Matrix, Vector
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import known_movement as known  # noqa: E402
 from core.analyses import canine_retraction  # noqa: E402
-from core.analysis_choices import first_choices, from_settings  # noqa: E402
+from core.analysis_choices import asked_by, first_choices, from_settings  # noqa: E402
 from core.model import Case, Frame, StudyModel, Tooth, split_landmark_name  # noqa: E402
 from core.model.anatomy import NOT_IN_TOOTH_MOTION  # noqa: E402
 from core.model.canine_movement import (  # noqa: E402
@@ -270,3 +271,19 @@ def test_choice_from_settings():
 def test_mistakes_in_the_settings(value, words):
     with pytest.raises(ValueError, match=words):
         from_settings(canine_retraction, value)
+
+
+def test_what_each_case_point_is_for():
+    along, rugae = (METHODS[name].label for name in ("along_raphe", "rugae_line"))
+    choices = {**first_choices(canine_retraction), "methods": ("along_raphe", "rugae_line")}
+    assert asked_by(canine_retraction, choices, first=True) == {
+        "raphe.anterior": [along, rugae], "raphe.posterior": [along, rugae],
+        "rugae.third.right.medial": [rugae], "rugae.third.left.medial": [rugae]}
+    assert asked_by(canine_retraction, choices, first=False)["raphe.anterior"] == [rugae]
+    assert asked_by(canine_retraction, first_choices(canine_retraction), first=True) == {}
+
+
+def test_a_point_needed_whatever_is_chosen_is_for_the_analysis():
+    option = SimpleNamespace(name="sides", many=True, values=(("left", "Left", ""), ("right", "Right", "")))
+    module = SimpleNamespace(LABEL="Made up", OPTIONS=(option,), case_points=lambda choices, first: ["fixed.back"])
+    assert asked_by(module, {"sides": ("left", "right")}, True) == {"fixed.back": ["Made up"]}

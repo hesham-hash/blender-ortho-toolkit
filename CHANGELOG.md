@@ -38,8 +38,9 @@ earlier versions that were not published.
 - **Save Views** in the case file: pictures of the superimposed models, each timepoint in its own
   colour, with the points and the reference line, and the photos of an analysis for each timepoint.
 - **Superimposition points are placed in the case file**, on each stage's model, and so are the
-  reference points. Areas A and B are worked out from them, with the same results as before. The Make
-  Rugae Areas button is gone; areas and points in older stage files keep working.
+  reference points. The panel says what the points of each step are for. Areas A and B are worked out
+  from them, with the same results as before. The Make Rugae Areas button is gone; areas and points in
+  older stage files keep working.
 - **Superimpose**: new choices Points only, Start from Points and None. The panel shows only the steps
   still to do. New: Show in Two Colours and Fit Is Right, to check the fit by eye. When a superimposed
   stage was aligned or trimmed later, nothing is measured from it until it is superimposed or checked

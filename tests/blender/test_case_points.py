@@ -494,6 +494,7 @@ def test_the_panel_shows_the_steps_that_are_left():
                   "3. T1: check the fit by eye", "4. T0: place the reference points"):
         assert words in shown, shown
     assert "[ortho.add_case_points]" in shown and "[ortho.superimpose_stages]" not in shown
+    assert "T0 needs none for this: the area of T1 is fitted onto the whole upper model of T0" in " ".join(shown)
     ops("add_case_points", label="T1")
     assert bpy.data.objects["T0"].hide_viewport                      # only T1 is in the way of T1
     assert "Not placed yet: 4 (red rings)" in panel()
@@ -517,6 +518,28 @@ def test_the_panel_shows_the_steps_that_are_left():
     assert "1. Put T1 back where its own file has it" in panel()
     ops("superimpose_stages")
     assert "Nothing left to do here" in panel()
+
+
+def test_the_panel_says_what_the_reference_points_are_for():
+    scene = new_case(TMP, {label: BARE[label] for label in ("T0", "T1")}, "points")
+    medial = ["rugae.third.right.medial", "rugae.third.left.medial"]
+    tick("rugae_line", "rotation_own_raphe")                         # no superimposition
+    shown = panel()
+    first = shown.index("1. T0: place the reference points") + 1
+    assert [text.strip() for text in shown[first:first + 8]] == [
+        *medial, "for Rugae line on each model",
+        *RAPHE, "for Rugae line on each model", "for Rotation, own raphe on each", "model"], shown
+    ops("add_case_points", label="T0", reference=True)
+    place("T0", RAPHE)
+    shown = panel()                                                  # only what is left
+    first = shown.index("1. T0: place the reference points") + 1
+    assert [text.strip() for text in shown[first:first + 3]] == [*medial, "for Rugae line on each model"]
+    # points that are ticked are needed on both stages: then T0 is not said to need none
+    tick("along_raphe")
+    pair(scene, "T1", 'POINTS').palatal_points = {*medial, "incisive_papilla"}
+    shown = panel()
+    assert "1. T1: place the points to superimpose" in shown
+    assert not any("needs none" in text for text in shown), shown
 
 
 def test_previous_and_next_show_one_stage():
