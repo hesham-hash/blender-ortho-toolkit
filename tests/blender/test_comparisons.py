@@ -350,15 +350,17 @@ def test_pictures_of_what_is_ticked():
     assert sorted(os.listdir(folder)) == [
         "T0_overbite_right.png", "T0_overjet_right.png", "T1_overbite_right.png", "T1_overjet_right.png",
         *(f"canine_retraction_{name}.png" for name in (
-            "T0_T1_canines", "T0_T1_canines_rotation", "T0_T1_left", "T0_T1_molars", "T0_T1_right",
-            "T0_canines", "T0_left", "T0_molars", "T0_right",
-            "T1_canines_superimposed", "T1_left", "T1_molars_superimposed", "T1_right"))], text
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_T1_canines.png"))
+            "T0_T1_canine_rotation", "T0_T1_distances", "T0_T1_distances_T0", "T0_T1_distances_T1",
+            "T0_T1_left", "T0_T1_molars", "T0_T1_right", "T0_T1_straight_line",
+            "T0_canine_rotation", "T0_distances", "T0_extraction_space", "T0_left", "T0_molar_rotation", "T0_right",
+            "T1_canine_rotation_superimposed", "T1_distances_superimposed", "T1_extraction_space", "T1_left",
+            "T1_molar_rotation_superimposed", "T1_right"))], text
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_T1_distances.png"))
     assert green > 100 and yellow > 100, (green, yellow)
     # one timepoint alone has only its own colour, except the measured lines
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_canines.png"))
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T0_distances.png"))
     assert green > 5 * max(yellow, 1), (green, yellow)
-    green, yellow = colours(os.path.join(folder, "canine_retraction_T1_canines_superimposed.png"))
+    green, yellow = colours(os.path.join(folder, "canine_retraction_T1_distances_superimposed.png"))
     assert yellow > 5 * max(green, 1), (green, yellow)
     # and nothing is left behind or changed
     assert linked_objects() == before and sorted(o.name for o in bpy.data.objects) == objects
@@ -374,11 +376,12 @@ def test_pictures_without_the_superimposition_are_named_and_not_made():
     shutil.rmtree(bpy.path.abspath("//case_comparison_views"), ignore_errors=True)
     assert ops("save_comparison_views") == {'FINISHED'}
     text = messages()
-    assert "Not made: canine_retraction_T0_T1_canines.png (not superimposed on T0: T1)" in text
-    assert "Not made: canine_retraction_T0_molars.png (not placed: raphe.anterior is missing in T0)" in text
-    # those of the first model need no superimposition
+    assert "Not made: canine_retraction_T0_T1_distances.png (not superimposed on T0: T1)" in text
+    assert "Not made: canine_retraction_T0_molar_rotation.png (not placed: raphe.anterior is missing in T0)" in text
+    # those of the first model and the extraction space need no superimposition
     assert sorted(os.listdir(bpy.path.abspath("//case_comparison_views"))) == [
-        "canine_retraction_T0_canines.png", "canine_retraction_T0_left.png", "canine_retraction_T0_right.png"]
+        "canine_retraction_T0_extraction_space.png", "canine_retraction_T0_left.png",
+        "canine_retraction_T0_right.png", "canine_retraction_T1_extraction_space.png"]
 
 
 # ----------------------------------------------------------------- the keys

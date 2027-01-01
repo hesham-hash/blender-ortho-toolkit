@@ -27,7 +27,7 @@ def test_every_analysis_has_a_photo():
 
 
 def test_file_names_are_unique_and_camera_views_known():
-    assert len(set(filenames(ap.PHOTOS))) == len(ap.PHOTOS) == 21
+    assert len(set(filenames(ap.PHOTOS))) == len(ap.PHOTOS) == 29
     compared = {view for module in WITH_BOX for view in module.COMPARE.views}
     compared |= {"upper_right", "upper_left"}           # compare_photos() of canine retraction
     assert {photo.view for photo in ap.PHOTOS} | compared == set(ap.VIEWS)
@@ -77,6 +77,10 @@ def test_widths_cover_the_right_teeth():
         photo, = [p for p in ap.PHOTOS if p.filename == filename]
         return sorted(line.measurement for line in photo.lines if line.measurement.endswith(" md"))
     assert len(teeth("arch_perimeter_upper.png")) == 10 and "UR6 md" not in teeth("arch_perimeter_upper.png")
+    for name in ("arch_perimeter", "lundstrom"):        # alone, and together with the other lines
+        assert teeth(f"{name}_upper_widths.png") == teeth(f"{name}_upper.png")
+    assert teeth("arch_perimeter_upper_arch.png") == teeth("lundstrom_lower_segments.png") == []
+    assert len(teeth("lundstrom_lower.png")) == 12
     assert len(teeth("bolton_lower.png")) == 12 and len(teeth("ashley_howe_upper.png")) == 12
     assert teeth("pont_upper.png") == ["UL1 md", "UL2 md", "UR1 md", "UR2 md"]
     assert teeth("peck_lower.png") == ["LL1 md", "LL2 md", "LR1 md", "LR2 md"]

@@ -295,13 +295,22 @@ once. T4 stands for each later timepoint.
 
 | Picture (`canine_retraction_...`) | What is on it |
 |---|---|
-| `T0_canines.png`, `T4_canines_superimposed.png`, `T4_canines_each_model.png` | cusp tip to the rugae line, extraction space, rotation |
-| `T0_molars.png`, `T4_molars_superimposed.png`, `T4_molars_each_model.png` | first molar to the rugae line, rotation |
+| `T0_distances.png`, `T4_distances_superimposed.png`, `T4_distances_each_model.png` | canine cusp tips and first molars to the rugae line |
+| `T0_canine_rotation.png`, `T4_canine_rotation_superimposed.png`, `T4_canine_rotation_each_model.png` | the rotation of the canines |
+| `T0_molar_rotation.png`, `T4_molar_rotation_superimposed.png`, `T4_molar_rotation_each_model.png` | the rotation of the first molars |
+| `T0_extraction_space.png`, `T4_extraction_space.png` | the extraction space (it needs no reference) |
 | `T0_right.png`, `T0_left.png`, `T4_right.png`, `T4_left.png` | the tipping of each canine |
-| `T0_T4_canines.png` | on the superimposed models: distal movement and straight line movement |
-| `T0_T4_canines_rotation.png` | the change of the rotation |
+| `T0_T4_distances_T0.png` | on the superimposed models: the distances of T0 to the rugae line |
+| `T0_T4_distances_T4.png` | the distances of T4 to the same rugae line |
+| `T0_T4_distances.png` | both together, each in the light colour of its model |
+| `T0_T4_straight_line.png` | the straight line movement of the canines |
+| `T0_T4_canine_rotation.png` | the change of the rotation of the canines |
 | `T0_T4_molars.png` | mesial movement and change of the rotation of the molars |
 | `T0_T4_right.png`, `T0_T4_left.png` | the crown axis on both models, and the change of the tipping |
+
+The line of a molar is drawn on to the raphe, and its angle is written where the two meet. If they meet more than
+45 mm away, the angle is drawn at the tooth. The distal movement of the canines is in the table; on the pictures it
+is the difference between the distances of T0 and T4.
 
 The pictures of the tipping and those of two timepoints are only made for Superimposed. The side pictures of one
 timepoint are taken at right angles to the canine, as its tipping is measured, so the angle on the picture is the

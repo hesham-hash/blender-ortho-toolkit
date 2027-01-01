@@ -39,7 +39,11 @@ earlier versions that were not published.
 - **Save Views** in the case file: pictures of each timepoint and of the superimposed models, each
   timepoint in its own colour (dark green, dark yellow, then dark blue, red and purple). For the
   canine retraction study the numbers are on the pictures: distances and rotation from occlusal, tipping
-  from the side, and the changes on the superimposed models.
+  from the side, and the changes on the superimposed models. Each picture shows one kind of measurement
+  ([list](docs/case.md#pictures-of-the-study)).
+- **Arch perimeter and Lundström have three photos per arch**: the arch curve (or the segments) alone,
+  the tooth widths alone, and both together. `lundstrom_upper.png` and `lundstrom_lower.png` now show
+  both; before they showed the segments alone.
 - **Superimposition points are placed in the case file**, on each stage's model, and so are the
   reference points. The panel says what the points of each step are for. Areas A and B are worked out
   from them, with the same results as before. The Make Rugae Areas button is gone; areas and points in

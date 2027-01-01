@@ -184,7 +184,7 @@ def test_every_photo_is_made_and_a_view_is_rendered_only_once():
     finally:
         bpy.app.handlers.render_pre.remove(handler)
         render.SceneSource = original
-    assert message == "Rendering complete: 1 view(s), 21 analysis photo(s)."
+    assert message == "Rendering complete: 1 view(s), 29 analysis photo(s)."
     assert photos_in(out) == sorted(photo.filename for photo in analysis_photos.PHOTOS)
     # upper.png is used again; the four close-ups have a picture of their own
     assert sorted(renders) == ["Camera_Back", "Camera_Frontal", "Camera_Left", "Camera_Lower",

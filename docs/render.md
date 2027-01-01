@@ -66,8 +66,12 @@ folder. Each photo shows only the lines and values of its own analysis:
 
 | Analysis | Photos | Drawn on them |
 |---|---|---|
-| Arch perimeter | `arch_perimeter_upper.png`, `arch_perimeter_lower.png` | the arch curve and the widths of the 10 teeth |
-| Lundström | `lundstrom_upper.png`, `lundstrom_lower.png` | the 6 segments, S1 to S6 |
+| Arch perimeter | `arch_perimeter_upper_arch.png`, `arch_perimeter_lower_arch.png` | the arch curve alone |
+| | `arch_perimeter_upper_widths.png`, `arch_perimeter_lower_widths.png` | the widths of the 10 teeth alone |
+| | `arch_perimeter_upper.png`, `arch_perimeter_lower.png` | both together |
+| Lundström | `lundstrom_upper_segments.png`, `lundstrom_lower_segments.png` | the 6 segments, S1 to S6, alone |
+| | `lundstrom_upper_widths.png`, `lundstrom_lower_widths.png` | the widths of the 12 teeth alone |
+| | `lundstrom_upper.png`, `lundstrom_lower.png` | both together |
 | Bolton | `bolton_upper.png`, `bolton_lower.png` | the 12 widths; the anterior 6 in their own colour |
 | Ashley Howe | `ashley_howe_upper.png` | PMD and the 12 widths |
 | | `ashley_howe_front.png` | PMBAW, on the upper model from the front |

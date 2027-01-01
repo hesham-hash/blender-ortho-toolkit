@@ -21,7 +21,7 @@ from core.analyses.parts import on_model  # noqa: E402
 from core.analysis_choices import first_choices  # noqa: E402
 from core.model import Case  # noqa: E402
 from core.model.analysis import movement_report  # noqa: E402
-from core.model.canine_movement import NUMBERS, WAYS  # noqa: E402
+from core.model.canine_movement import NUMBERS, WAYS, raphe_frame  # noqa: E402
 from test_canine_movement import stage  # noqa: E402
 
 CASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "synthetic", "case.yaml")
@@ -191,14 +191,19 @@ def test_pictures_of_values_and_of_positions():
 def test_the_canine_pictures_follow_the_chosen_reference():
     def names(*ways, labels=("T0", "T4")):
         return [p.filename[len("canine_retraction_"):-len(".png")] for p in canine_pictures(labels, ways)]
-    pair = ["T0_T4_canines", "T0_T4_canines_rotation", "T0_T4_molars", "T0_T4_right", "T0_T4_left"]
+    pair = ["T0_T4_distances_T0", "T0_T4_distances_T4", "T0_T4_distances", "T0_T4_straight_line",
+            "T0_T4_canine_rotation", "T0_T4_molars", "T0_T4_right", "T0_T4_left"]
+    first = ["T0_distances", "T0_canine_rotation", "T0_molar_rotation", "T0_extraction_space"]
     assert names("superimposed") == [
-        "T0_canines", "T0_molars", "T0_right", "T0_left",
-        "T4_canines_superimposed", "T4_molars_superimposed", "T4_right", "T4_left", *pair]
-    assert names("each_model") == ["T0_canines", "T0_molars", "T4_canines_each_model", "T4_molars_each_model"]
+        *first, "T0_right", "T0_left",
+        "T4_distances_superimposed", "T4_canine_rotation_superimposed", "T4_molar_rotation_superimposed",
+        "T4_extraction_space", "T4_right", "T4_left", *pair]
+    assert names("each_model") == [
+        *first, "T4_distances_each_model", "T4_canine_rotation_each_model", "T4_molar_rotation_each_model",
+        "T4_extraction_space"]
     assert not any(p.superimposed for p in canine_pictures(ways=("each_model",)))
-    assert len(names("superimposed", "each_model")) == 15 == len(set(names("superimposed", "each_model")))
-    assert len(names("superimposed", labels=("T0", "T1", "T4"))) == 4 * 3 + 5 * 2
+    assert len(names("superimposed", "each_model")) == 23 == len(set(names("superimposed", "each_model")))
+    assert len(names("superimposed", labels=("T0", "T1", "T4"))) == 6 * 3 + 8 * 2
 
 
 def test_the_numbers_on_the_canine_pictures_are_those_of_the_table():
@@ -213,19 +218,41 @@ def test_the_numbers_on_the_canine_pictures_are_those_of_the_table():
         written[picture.filename[len("canine_retraction_"):-len(".png")]] = [
             x.text for x in picture.own.draw(stages).labels]
     change = "T0->T3"
-    assert written["T0_canines"][:3] == ["5.00 mm", "7.68 mm", table("canine_rotation_each_model", "UR3", "T0") + DEGREE]
-    assert len(written["T0_canines"]) == 6 and len(written["T0_molars"]) == 4
+    assert written["T0_distances"][:2] == ["5.00 mm", table("molar_to_rugae_each_model", "UR6", "T0") + " mm"]
+    assert written["T0_canine_rotation"][0] == table("canine_rotation_each_model", "UR3", "T0") + DEGREE
+    assert written["T0_extraction_space"] == ["7.68 mm"] * 2
+    space, = {f"{values['T3']:.2f} mm" for row, values in result.rows if row.measurement == "extraction_space"}
+    assert written["T3_extraction_space"] == [space] * 2
     for way in WAYS:
-        space, = {f"{values['T3']:.2f} mm" for row, values in result.rows if row.measurement == "extraction_space"}
-        assert written[f"T3_canines_{way}"] == 2 * [
-            "2.00 mm", space, table(f"canine_rotation_{way}", "UL3", "T3") + DEGREE]
-        assert written[f"T3_molars_{way}"][:2] == [
-            table(f"molar_to_rugae_{way}", "UR6", "T3") + " mm", table(f"molar_rotation_{way}", "UR6", "T3") + DEGREE]
-    assert written["T0_T3_canines"] == ["3.00 mm", "3.04 mm"] * 2
-    assert written["T0_T3_canines_rotation"][0] == table("canine_rotation_change_superimposed", "UR3", change) + DEGREE
+        assert written[f"T3_distances_{way}"] == 2 * [
+            "2.00 mm", table(f"molar_to_rugae_{way}", "UR6", "T3") + " mm"]
+        for name, tooth in (("canine_rotation", "L3"), ("molar_rotation", "L6")):
+            assert written[f"T3_{name}_{way}"][1] == table(f"{name}_{way}", "U" + tooth, "T3") + DEGREE
+    t0, t3 = (["T0 5.00 mm", f"T0 {written['T0_distances'][1]}"] * 2,
+              ["T3 2.00 mm", f"T3 {written['T3_distances_superimposed'][1]}"] * 2)
+    assert (written["T0_T3_distances_T0"], written["T0_T3_distances_T3"]) == (t0, t3)
+    assert written["T0_T3_distances"] == t0 + t3
+    assert written["T0_T3_straight_line"] == ["3.04 mm"] * 2
+    assert written["T0_T3_canine_rotation"][0] == table("canine_rotation_change_superimposed", "UR3", change) + DEGREE
     assert written["T0_T3_molars"] == ["1.00 mm", "0.00" + DEGREE] * 2
     assert written["T3_right"] == [table("canine_tipping", "UR3", "T3") + DEGREE]
     assert written["T0_T3_right"] == written["T0_T3_left"] == [table("canine_tipping_change", "UR3", change) + DEGREE]
+
+
+def test_the_molar_angle_is_drawn_where_its_line_meets_the_raphe():
+    stages = {label: stage(label) for label in ("T0", "T3")}
+    result = compare.compare(canine_retraction, {}, list(stages.values()), canine_choices())
+    picture, = [p for p in canine_pictures(stages) if p.filename.endswith("T3_molar_rotation_superimposed.png")]
+    strokes = picture.own.draw(stages).strokes
+    axes = raphe_frame(stages["T0"])
+    lines = [lines[0] for kind, lines in strokes if kind == "study_rotation" and len(lines) == 1]
+    assert len(lines) == 2
+    for tooth, (start, corner) in zip(("UR6", "UL6"), lines):
+        assert (start - stages["T3"].tooth_point(tooth, "distobuccal_cusp")).length < 1e-6
+        assert abs((corner - axes.origin).dot(axes.x)) < 1e-4                   # on the raphe
+        to_tooth = (start - corner) - (start - corner).dot(axes.z) * axes.z
+        angle = math.degrees(to_tooth.angle(-axes.y))                           # seen from the raphe
+        assert angle == pytest.approx(result.value("molar_rotation_superimposed", tooth, "T3"), abs=1e-3)
 
 
 def test_the_side_picture_shows_the_angle_that_is_measured():
@@ -249,13 +276,13 @@ def test_a_missing_point_leaves_out_its_number_and_an_empty_picture_says_why():
     del stages["T0"].model.tooth("UR3").landmarks["cusp_tip"]
     del stages["T0"].model.tooth("UR6").landmarks["mesial"]
     pictures = {p.filename[len("canine_retraction_"):-len(".png")]: p for p in canine_pictures(stages)}
-    assert len(pictures["T0_canines"].own.draw(stages).labels) == 5
-    assert len(pictures["T0_molars"].own.draw(stages).labels) == 3
+    assert len(pictures["T0_distances"].own.draw(stages).labels) == 2
+    assert len(pictures["T0_T1_distances"].own.draw(stages).labels) == 2 + 4
     with pytest.raises(LookupError, match="UR3_cusp_tip is missing in T0"):
         pictures["T0_right"].own.draw(stages)
     stages["T0"].model.points.clear()
     with pytest.raises(LookupError, match="raphe.anterior is missing in T0"):
-        pictures["T0_molars"].own.draw(stages)
+        pictures["T0_molar_rotation"].own.draw(stages)
 
 
 def test_what_is_drawn_for_a_position():

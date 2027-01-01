@@ -22,7 +22,7 @@ from ..measuring import distance_3d
 from . import shared
 from .arch_perimeter import _inference
 from .fmt import fixed_two, mm, signed_two, teeth_row, widths_row
-from .parts import CYAN, YELLOW, Compare, Line, Measurement, Photo, Point, Value
+from .parts import CYAN, PINK, YELLOW, Compare, Line, Measurement, Photo, Point, Value
 
 NAME = "lundstrom"
 LABEL = "Lundström segments"
@@ -146,17 +146,22 @@ def summary(r):
 
 
 LINE_KINDS = {
-    "segment_odd": ("Segments S1, S3, S5", YELLOW, 1),
-    "segment_even": ("Segments S2, S4, S6", CYAN, 1),
+    "segment_odd": ("Segments S1, S3, S5", YELLOW, 2),
+    "segment_even": ("Segments S2, S4, S6", CYAN, 2),
+    "segment_width": ("Mesiodistal width", PINK, 1),
 }
 
 
-def _photo(jaw):
-    return Photo(f"lundstrom_{jaw}.png", NAME, jaw,
-                 tuple(Line(f"{jaw} S{n}", "segment_odd" if n % 2 else "segment_even", f"S{n}")
-                       for n in range(1, 7)))
+def _photos(jaw):
+    """The segments alone, the teeth alone, and both together."""
+    segments = tuple(Line(f"{jaw} S{n}", "segment_odd" if n % 2 else "segment_even", f"S{n}", "in")
+                     for n in range(1, 7))
+    widths = shared.width_lines(jaw, (1, 2, 3, 4, 5, 6), "segment_width")
+    return (Photo(f"lundstrom_{jaw}_segments.png", NAME, jaw, segments),
+            Photo(f"lundstrom_{jaw}_widths.png", NAME, jaw, widths),
+            Photo(f"lundstrom_{jaw}.png", NAME, jaw, segments + widths))
 
 
-PHOTOS = (_photo("upper"), _photo("lower"))
+PHOTOS = _photos("upper") + _photos("lower")
 
 COMPARE = Compare("value")

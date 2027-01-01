@@ -117,12 +117,15 @@ def summary(r):
 LINE_KINDS = {**shared.WIDTH_KIND, "perimeter": ("Arch perimeter", PINK, 2)}
 
 
-def _photo(jaw):
-    return Photo(f"arch_perimeter_{jaw}.png", NAME, jaw,
-                 (Line(f"{jaw} Space available", "perimeter", "Arch perimeter", "in"),)
-                 + shared.width_lines(jaw, (1, 2, 3, 4, 5)))
+def _photos(jaw):
+    """The arch alone, the teeth alone, and both together."""
+    arch = (Line(f"{jaw} Space available", "perimeter", "Arch perimeter", "in"),)
+    widths = shared.width_lines(jaw, (1, 2, 3, 4, 5))
+    return (Photo(f"arch_perimeter_{jaw}_arch.png", NAME, jaw, arch),
+            Photo(f"arch_perimeter_{jaw}_widths.png", NAME, jaw, widths),
+            Photo(f"arch_perimeter_{jaw}.png", NAME, jaw, arch + widths))
 
 
-PHOTOS = (_photo("upper"), _photo("lower"))
+PHOTOS = _photos("upper") + _photos("lower")
 
 COMPARE = Compare("value")
