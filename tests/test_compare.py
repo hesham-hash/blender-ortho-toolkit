@@ -191,8 +191,9 @@ def test_pictures_of_values_and_of_positions():
 def test_the_canine_pictures_follow_the_chosen_reference():
     def names(*ways, labels=("T0", "T4")):
         return [p.filename[len("canine_retraction_"):-len(".png")] for p in canine_pictures(labels, ways)]
-    pair = ["T0_T4_distances_T0", "T0_T4_distances_T4", "T0_T4_distances", "T0_T4_straight_line",
-            "T0_T4_canine_rotation", "T0_T4_molars", "T0_T4_right", "T0_T4_left"]
+    pair = ["T0_T4_straight_line", *(
+        f"T0_T4_{what}{end}" for end in ("_T0", "_T4", "")
+        for what in ("distances", "canine_rotation", "molar_rotation", "right", "left"))]
     first = ["T0_distances", "T0_canine_rotation", "T0_molar_rotation", "T0_extraction_space"]
     assert names("superimposed") == [
         *first, "T0_right", "T0_left",
@@ -202,8 +203,8 @@ def test_the_canine_pictures_follow_the_chosen_reference():
         *first, "T4_distances_each_model", "T4_canine_rotation_each_model", "T4_molar_rotation_each_model",
         "T4_extraction_space"]
     assert not any(p.superimposed for p in canine_pictures(ways=("each_model",)))
-    assert len(names("superimposed", "each_model")) == 23 == len(set(names("superimposed", "each_model")))
-    assert len(names("superimposed", labels=("T0", "T1", "T4"))) == 6 * 3 + 8 * 2
+    assert len(names("superimposed", "each_model")) == 31 == len(set(names("superimposed", "each_model")))
+    assert len(names("superimposed", labels=("T0", "T1", "T4"))) == 6 * 3 + 16 * 2
 
 
 def test_the_numbers_on_the_canine_pictures_are_those_of_the_table():
@@ -217,7 +218,6 @@ def test_the_numbers_on_the_canine_pictures_are_those_of_the_table():
     for picture in canine_pictures(stages):
         written[picture.filename[len("canine_retraction_"):-len(".png")]] = [
             x.text for x in picture.own.draw(stages).labels]
-    change = "T0->T3"
     assert written["T0_distances"][:2] == ["5.00 mm", table("molar_to_rugae_each_model", "UR6", "T0") + " mm"]
     assert written["T0_canine_rotation"][0] == table("canine_rotation_each_model", "UR3", "T0") + DEGREE
     assert written["T0_extraction_space"] == ["7.68 mm"] * 2
@@ -233,10 +233,16 @@ def test_the_numbers_on_the_canine_pictures_are_those_of_the_table():
     assert (written["T0_T3_distances_T0"], written["T0_T3_distances_T3"]) == (t0, t3)
     assert written["T0_T3_distances"] == t0 + t3
     assert written["T0_T3_straight_line"] == ["3.04 mm"] * 2
-    assert written["T0_T3_canine_rotation"][0] == table("canine_rotation_change_superimposed", "UR3", change) + DEGREE
-    assert written["T0_T3_molars"] == ["1.00 mm", "0.00" + DEGREE] * 2
+    # the angles of each model and of both, never the change of an angle
+    for name in ("canine_rotation", "molar_rotation"):
+        t0 = [f"T0 {text}" for text in written[f"T0_{name}"]]
+        t3 = [f"T3 {text}" for text in written[f"T3_{name}_superimposed"]]
+        assert (written[f"T0_T3_{name}_T0"], written[f"T0_T3_{name}_T3"]) == (t0, t3)
+        assert written[f"T0_T3_{name}"] == t0 + t3 and len(t0) == len(t3) == 2
     assert written["T3_right"] == [table("canine_tipping", "UR3", "T3") + DEGREE]
-    assert written["T0_T3_right"] == written["T0_T3_left"] == [table("canine_tipping_change", "UR3", change) + DEGREE]
+    for side in ("right", "left"):
+        angles = [f"{label} {written[f'{label}_{side}'][0]}" for label in ("T0", "T3")]
+        assert [*written[f"T0_T3_{side}_T0"], *written[f"T0_T3_{side}_T3"]] == angles == written[f"T0_T3_{side}"]
 
 
 def test_the_molar_angle_is_drawn_where_its_line_meets_the_raphe():
@@ -259,9 +265,9 @@ def test_the_side_picture_shows_the_angle_that_is_measured():
     """Turned for the picture, the crown axis makes the angle of the table, seen from the side."""
     stages = {label: stage(label) for label in ("T0", "T2")}
     result = compare.compare(canine_retraction, {}, list(stages.values()), canine_choices())
-    for picture in canine_pictures(stages):
-        if picture.labels != ("T2",) or picture.own.turn is None:
-            continue
+    pictures = {p.filename[len("canine_retraction_"):-len(".png")]: p for p in canine_pictures(stages)}
+    for name in ("T2_right", "T2_left", "T0_T2_right_T2", "T0_T2_left_T2"):
+        picture = pictures[name]
         tooth = "UR3" if picture.view == "upper_right" else "UL3"
         turn = comparison_photos.turned(*picture.own.turn(stages))
         tip, cervical = (turn @ stages["T2"].tooth_point(tooth, name) for name in ("cusp_tip", "cervical_midpoint"))
@@ -269,6 +275,21 @@ def test_the_side_picture_shows_the_angle_that_is_measured():
         assert seen == pytest.approx(result.value("canine_tipping", tooth, "T2"), abs=1e-3)
         drawing = picture.own.draw(stages).moved(turn)
         assert any((p - tip).length < 1e-4 for _, p in drawing.dots)
+
+
+def test_both_tipping_angles_look_as_large_as_they_are_on_one_picture():
+    """The later canine also rotated, so it was measured in another direction than the picture shows."""
+    stages = {label: stage(label) for label in ("T0", "T2")}
+    result = compare.compare(canine_retraction, {}, list(stages.values()), canine_choices())
+    for picture in canine_pictures(stages):
+        if not picture.filename.endswith(("T0_T2_right.png", "T0_T2_left.png")):
+            continue
+        tooth = "UR3" if picture.view == "upper_right" else "UL3"
+        drawing = picture.own.draw(stages).moved(comparison_photos.turned(*picture.own.turn(stages)))
+        for label in stages:
+            cervical, tip = [p for kind, p in drawing.dots if kind == on_model(label)][:2]
+            seen = math.degrees(math.atan2(tip.y - cervical.y, cervical.z - tip.z))
+            assert seen == pytest.approx(result.value("canine_tipping", tooth, label), abs=1e-3)
 
 
 def test_a_missing_point_leaves_out_its_number_and_an_empty_picture_says_why():

@@ -350,8 +350,8 @@ def test_pictures_of_what_is_ticked():
     assert sorted(os.listdir(folder)) == [
         "T0_overbite_right.png", "T0_overjet_right.png", "T1_overbite_right.png", "T1_overjet_right.png",
         *(f"canine_retraction_{name}.png" for name in (
-            "T0_T1_canine_rotation", "T0_T1_distances", "T0_T1_distances_T0", "T0_T1_distances_T1",
-            "T0_T1_left", "T0_T1_molars", "T0_T1_right", "T0_T1_straight_line",
+            *(f"T0_T1_{what}{end}" for what in ("canine_rotation", "distances", "left", "molar_rotation", "right")
+              for end in ("", "_T0", "_T1")), "T0_T1_straight_line",
             "T0_canine_rotation", "T0_distances", "T0_extraction_space", "T0_left", "T0_molar_rotation", "T0_right",
             "T1_canine_rotation_superimposed", "T1_distances_superimposed", "T1_extraction_space", "T1_left",
             "T1_molar_rotation_superimposed", "T1_right"))], text

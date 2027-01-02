@@ -7,6 +7,8 @@ the extraction space. No bpy.
 The measurements are in core/model/canine_movement.py. The user chooses whose
 palate is the reference, or both; nothing is chosen at first.
 """
+from mathutils import Matrix
+
 from ..model import canine_movement as canine
 from . import shared
 from .parts import (
@@ -98,11 +100,7 @@ LINE_KINDS = {
     "study_rotation": ("Rotation, against the raphe", PINK, 1.0),
     "study_upright": ("At right angles to the occlusal plane", PALE_BLUE, 0.6),
     "study_tipping": ("Crown tipping", PINK, 1.0),
-    "study_across": ("", PALE_BLUE, 0.4),
     "study_canine_moved": ("Movement, straight line", WHITE, 1.0),
-    "study_molar_forward": ("Mesial movement (anchorage loss)", CYAN, 1.0),
-    "study_turned": ("Change of rotation", PINK, 1.0),
-    "study_tipped": ("Change of tipping", PINK, 1.0),
 }
 CLOSE_UP_MM = 40.0
 FAR_MM = 45.0                           # a molar line meets the raphe closer than this
@@ -119,12 +117,6 @@ MM, DEGREES = " mm", "\N{DEGREE SIGN}"
 def _value(name, way, first, stage, side):
     """A number of the table at one stage."""
     return canine.NUMBERS[f"{name}_{way}" if way else name].value(first, stage, side)
-
-
-def _change(name, first, later, side):
-    """The change of a superimposed number."""
-    number = canine.NUMBERS.get(f"{name}_{canine.SUPERIMPOSED}") or canine.NUMBERS[name]
-    return number.change(*(number.value(first, stage, side) for stage in (first, later)))
 
 
 def _each(parts):
@@ -146,11 +138,13 @@ def _each(parts):
     return drawing
 
 
-def _raphe_line(stage):
-    """The raphe, from 5 mm behind its back point to 5 mm in front of its front point."""
-    front, back = (stage.point(name) for name in canine.RAPHE)
+def _raphe(reference, *stages):
+    """The raphe as a stroke, from 5 mm behind its back point to 5 mm in front of its
+    front point. The colour key says whose it is when other models are measured with it."""
+    front, back = (reference.point(name) for name in canine.RAPHE)
     along = (front - back).normalized() * 5
-    return [(back - along, front + along)]
+    kind = "study_raphe" if all(stage is reference for stage in stages) else "study_raphe_first"
+    return kind, [(back - along, front + along)]
 
 
 DISTANCES = (("canine_to_rugae", "3_cusp_tip", "study_canine"), ("molar_to_rugae", "6_mesial", "study_molar"))
@@ -169,9 +163,9 @@ def _rugae_line(reference, stages):
                 except LookupError:
                     pass                                # said where its distance is drawn
     line = (middle + (min(reach) - 2) * axes.x, middle + (max(reach) + 2) * axes.x)
-    end = "" if stages[-1] is reference else "_first"
-    return Drawing([("study_raphe" + end, _raphe_line(reference)), ("study_rugae" + end, [line])],
-                   [("study_rugae" + end, reference.point(name)) for name in canine.RUGAE])
+    kind = "study_rugae" if stages[-1] is reference else "study_rugae_first"
+    return Drawing([_raphe(reference, *stages), (kind, [line])],
+                   [(kind, reference.point(name)) for name in canine.RUGAE])
 
 
 def _to_rugae(name, point, kind, words, way, first, stage, side):
@@ -192,9 +186,10 @@ def _angle(kind, corner, a, b, radius, text, kind_a):
                    [Label(text, kind, corner + (a + b).normalized() * radius)])
 
 
-def _rotation(name, way, first, stage, reference, tooth):
+def _rotation(name, way, first, stage, tooth, raphe, kind="study_rotation", words="", radius=10):
     """The angle between the line of a tooth and the raphe. For a molar the line is drawn
     on to the raphe, with the angle where they meet; for a canine the angle is at the tooth."""
+    reference = first if way == canine.SUPERIMPOSED else stage
     axes, ends = canine.raphe_frame(reference), canine.TOOTH_LINES[tooth[2]]
     line = canine.tooth_line(stage, tooth, axes.z)
     start = corner = stage.tooth_point(tooth, ends[0])
@@ -205,10 +200,9 @@ def _rotation(name, way, first, stage, reference, tooth):
             corner = start - outward / across * line
             b = start - corner                              # the same angle, seen from the raphe
             a = axes.y if b.dot(line) > 0 else -axes.y
-    drawing = _angle("study_rotation", corner, a, b, 10,
-                     _text(_value(name, way, first, stage, tooth[:2]), DEGREES),
-                     "study_raphe" if reference is stage else "study_raphe_first")
-    drawing.strokes.append(("study_rotation", [(start, corner)]))
+    text = f"{words} {_text(_value(name, way, first, stage, tooth[:2]), DEGREES)}".strip()
+    drawing = _angle(kind, corner, a, b, radius, text, raphe)
+    drawing.strokes.append((kind, [(start, corner)]))
     drawing.dots += [(on_model(stage.label), stage.tooth_point(tooth, end)) for end in ends]
     return drawing
 
@@ -226,9 +220,8 @@ def _rotations(name, tooth):
     """The rotation of both canines, or of both first molars, of one model."""
     def draw(first, stage, way):
         reference = first if way == canine.SUPERIMPOSED else stage
-        raphe = "study_raphe" if reference is stage else "study_raphe_first"
-        return _each([lambda: Drawing([(raphe, _raphe_line(reference))]), *(
-            lambda side=side: _rotation(name, way, first, stage, reference, side + tooth)
+        return _each([lambda: Drawing([_raphe(reference, stage)]), *(
+            lambda side=side: _rotation(name, way, first, stage, side + tooth, _raphe(reference, stage)[0])
             for side in canine.SIDES.values())])
     return draw
 
@@ -243,102 +236,69 @@ def _spaces(stage):
     return _each([lambda side=side: space(side) for side in canine.SIDES.values()])
 
 
-def _crown(stage, tooth):
-    return stage.tooth_point(tooth, "cervical_midpoint"), stage.tooth_point(tooth, "cusp_tip")
-
-
-def _side(first, stage, side):
+def _side(first, stage, side, kind="study_tipping", words=""):
     """The tipping of one canine on one model."""
-    cervical, tip = _crown(stage, side + "3")
+    cervical, tip = (stage.tooth_point(side + "3", name) for name in ("cervical_midpoint", "cusp_tip"))
     _, up = canine.tipping_directions(stage, first, side)
-    drawing = _angle("study_tipping", cervical, -up, tip - cervical, (tip - cervical).length + 1,
-                     _text(_value("canine_tipping", "", first, stage, side), DEGREES), "study_upright")
+    text = f"{words} {_text(_value('canine_tipping', '', first, stage, side), DEGREES)}".strip()
+    drawing = _angle(kind, cervical, -up, tip - cervical, (tip - cervical).length + 1, text, "study_upright")
     drawing.dots += [(on_model(stage.label), stage.tooth_point(side + "3", name))
                      for name in ("cervical_midpoint", "cusp_tip", "mesial", "distal")]
     return drawing
 
 
-def _along(name, kind, point, first, later, side):
-    """The movement of a point along the raphe of the first model."""
-    a, b = (stage.tooth_point(side + point[0], point[2:]) for stage in (first, later))
-    y = canine.raphe_frame(first).y
-    corner = a + (b - a).dot(y) * y
-    return Drawing([("study_across", [(corner, b)]), (kind, [(a, corner)])],
-                   [(on_model(first.label), a), (on_model(later.label), b)],
-                   [Label(_text(_change(name, first, later, side), MM), kind, (a + corner) / 2)])
-
-
 def _straight(first, later, side):
     a, b = (stage.tooth_point(side + "3", "cusp_tip") for stage in (first, later))
     return Drawing([("study_canine_moved", [(a, b)])], [(on_model(first.label), a), (on_model(later.label), b)],
-                   [Label(_text(_change("canine_straight_line", first, later, side), MM),
+                   [Label(_text(_value("canine_straight_line", "", first, later, side), MM),
                           "study_canine_moved", (a + b) / 2)])
-
-
-def _turned(name, first, later, tooth):
-    """How a tooth turned: its line on both models, and that of the first model again
-    at the later one, with the angle between them."""
-    drawing, up = Drawing(), first.occlusal.z
-    for stage in (first, later):
-        ends = [stage.tooth_point(tooth, end) for end in canine.TOOTH_LINES[tooth[2]]]
-        drawing.strokes.append((on_model(stage.label), [tuple(ends)]))
-        drawing.dots += [(on_model(stage.label), p) for p in ends]
-    angle = _angle("study_turned", ends[0], canine.tooth_line(first, tooth, up), canine.tooth_line(later, tooth, up),
-                   12, _text(_change(name, first, later, tooth[:2]), DEGREES), "study_turned")
-    return Drawing(drawing.strokes + angle.strokes, drawing.dots, angle.labels)
-
-
-def _raphe(first):
-    return Drawing([("study_raphe_first", _raphe_line(first))])
 
 
 def _straight_lines(first, later):
     return _each([lambda side=side: _straight(first, later, side) for side in canine.SIDES.values()])
 
 
-def _distances_of(measured):
-    """The distances of one of the two superimposed models, or of both, in the colour
-    of the model they are measured on."""
-    def draw(first, later):
-        stages = [stage for stage in (first, later) if stage.label in measured]
-        return _each([lambda: _rugae_line(first, [first, later]), *(
-            lambda stage=stage, side=side, name=name, point=point: _to_rugae(
-                name, point, on_model(stage.label), stage.label, canine.SUPERIMPOSED, first, stage, side)
-            for stage in stages for side in canine.SIDES.values() for name, point, _ in DISTANCES)])
+# On two superimposed models every distance and angle is drawn for the first model, for
+# the later one, and for both together: in the colour of the model, with its name. The
+# change of an angle is only in the table: on a picture it is easily misunderstood.
+def _distances_of(first, later, stages):
+    return _each([lambda: _rugae_line(first, [first, later]), *(
+        lambda stage=stage, side=side, name=name, point=point: _to_rugae(
+            name, point, on_model(stage.label), stage.label, canine.SUPERIMPOSED, first, stage, side)
+        for stage in stages for side in canine.SIDES.values() for name, point, _ in DISTANCES)])
+
+
+def _rotations_of(name, tooth):
+    def draw(first, later, stages):
+        return _each([lambda: Drawing([_raphe(first, later)]), *(
+            lambda stage=stage, side=side: _rotation(
+                name, canine.SUPERIMPOSED, first, stage, side + tooth, "study_raphe_first", on_model(stage.label),
+                stage.label, 10 if stage is first else 14)               # two arcs at one corner stay apart
+            for stage in stages for side in canine.SIDES.values())])
     return draw
 
 
-def _canines_turned(first, later):
-    return _each([lambda: _raphe(first), *(
-        lambda side=side: _turned("canine_rotation", first, later, side + "3") for side in canine.SIDES.values())])
+def _tipping_of(first, stages, side):
+    """The picture is seen from the direction of the first of `stages`. A canine that rotated
+    was measured in another direction, so its angle would look smaller or larger than it is:
+    it is turned to the picture, around the upright line through its cervical point."""
+    def draw(stage):
+        drawing = _side(first, stage, side, on_model(stage.label), stage.label)
+        if stage is stages[0]:
+            return drawing
+        seen, own = (canine.tipping_directions(s, first, side)[0] for s in (stages[0], stage))
+        corner = stage.tooth_point(side + "3", "cervical_midpoint")
+        drawing.dots = drawing.dots[:2]                     # not the contact points, they stay on the model
+        return drawing.moved(Matrix.Translation(corner) @ own.rotation_difference(seen).to_matrix().to_4x4()
+                             @ Matrix.Translation(-corner))
+    return _each([lambda stage=stage: draw(stage) for stage in stages])
 
 
-def _molars_moved(first, later):
-    parts = [lambda: _raphe(first)]
-    for side in canine.SIDES.values():
-        parts += [lambda side=side: _along("molar_to_rugae", "study_molar_forward", "6_mesial", first, later, side),
-                  lambda side=side: _turned("molar_rotation", first, later, side + "6")]
-    return _each(parts)
-
-
-def _tipped(first, later, side):
-    """The crown axis of one canine on both models, and the change of its angle."""
-    drawing, up = Drawing(), first.occlusal.z
-    for stage in (first, later):
-        cervical, tip = _crown(stage, side + "3")
-        drawing.strokes += [("study_upright", [(cervical, cervical - up * ((tip - cervical).length + 3))]),
-                            (on_model(stage.label), [(cervical, tip)])]
-        drawing.dots += [(on_model(stage.label), cervical), (on_model(stage.label), tip)]
-    drawing.labels.append(Label(_text(_change("canine_tipping", first, later, side), DEGREES), "study_tipped", tip))
-    drawing.strokes.append(("study_tipped", []))
-    return drawing
-
-
-def _side_photos(name, labels, seen_on, draw):
+def _side_photos(name, labels, seen_on, draw, end=""):
     """One photo of each canine, seen as its tipping is measured on the model
     `seen_on`, so the angle on the photo is the number."""
     return [ComparePhoto(
-        f"{name}_{word}.png", labels, f"upper_{word}",
+        f"{name}_{word}{end}.png", labels, f"upper_{word}",
         draw=lambda stages, side=side: draw(stages, side),
         turn=lambda stages, side=side: canine.tipping_directions(stages[seen_on], stages[labels[0]], side),
         close_up=CLOSE_UP_MM) for word, side in canine.SIDES.items()]
@@ -367,15 +327,18 @@ def compare_photos(labels, choices):
             photos += _side_photos(name, (label,), label,
                                    lambda stages, side, label=label: _side(stages[first], stages[label], side))
     for later in labels[1:] if canine.SUPERIMPOSED in ways else ():
-        name = f"{NAME}_{first}_{later}"
-        for what, draw in ((f"distances_{first}", _distances_of((first,))),
-                           (f"distances_{later}", _distances_of((later,))),
-                           ("distances", _distances_of((first, later))),
-                           ("straight_line", _straight_lines), ("canine_rotation", _canines_turned),
-                           ("molars", _molars_moved)):
-            photos.append(ComparePhoto(
-                f"{name}_{what}.png", (first, later), "upper",
-                lambda stages, later=later, draw=draw: draw(stages[first], stages[later])))
-        photos += _side_photos(name, (first, later), first,
-                               lambda stages, side, later=later: _tipped(stages[first], stages[later], side))
+        pair, name = (first, later), f"{NAME}_{first}_{later}"
+        photos.append(ComparePhoto(f"{name}_straight_line.png", pair, "upper",
+                                   lambda stages, later=later: _straight_lines(stages[first], stages[later])))
+        for measured, end in (((first,), f"_{first}"), ((later,), f"_{later}"), (pair, "")):
+            for what, draw in (("distances", _distances_of), ("canine_rotation", _rotations_of("canine_rotation", "3")),
+                               ("molar_rotation", _rotations_of("molar_rotation", "6"))):
+                photos.append(ComparePhoto(
+                    f"{name}_{what}{end}.png", pair, "upper",
+                    lambda stages, later=later, measured=measured, draw=draw: draw(
+                        stages[first], stages[later], [stages[label] for label in measured])))
+            # seen as the tipping of the measured canine is measured; both: as that of the first
+            photos += _side_photos(name, pair, measured[0],
+                                   lambda stages, side, measured=measured: _tipping_of(
+                                       stages[first], [stages[label] for label in measured], side), end)
     return photos

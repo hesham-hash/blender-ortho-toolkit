@@ -39,7 +39,8 @@ earlier versions that were not published.
 - **Save Views** in the case file: pictures of each timepoint and of the superimposed models, each
   timepoint in its own colour (dark green, dark yellow, then dark blue, red and purple). For the
   canine retraction study the numbers are on the pictures: distances and rotation from occlusal, tipping
-  from the side, and the changes on the superimposed models. Each picture shows one kind of measurement
+  from the side. On the superimposed models there is a picture with the values of the first model, one with
+  those of the later model and one with both. Each picture shows one kind of measurement
   ([list](docs/case.md#pictures-of-the-study)).
 - **Arch perimeter and Lundström have three photos per arch**: the arch curve (or the segments) alone,
   the tooth widths alone, and both together. `lundstrom_upper.png` and `lundstrom_lower.png` now show

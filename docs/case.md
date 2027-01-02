@@ -300,19 +300,20 @@ once. T4 stands for each later timepoint.
 | `T0_molar_rotation.png`, `T4_molar_rotation_superimposed.png`, `T4_molar_rotation_each_model.png` | the rotation of the first molars |
 | `T0_extraction_space.png`, `T4_extraction_space.png` | the extraction space (it needs no reference) |
 | `T0_right.png`, `T0_left.png`, `T4_right.png`, `T4_left.png` | the tipping of each canine |
-| `T0_T4_distances_T0.png` | on the superimposed models: the distances of T0 to the rugae line |
-| `T0_T4_distances_T4.png` | the distances of T4 to the same rugae line |
-| `T0_T4_distances.png` | both together, each in the light colour of its model |
-| `T0_T4_straight_line.png` | the straight line movement of the canines |
-| `T0_T4_canine_rotation.png` | the change of the rotation of the canines |
-| `T0_T4_molars.png` | mesial movement and change of the rotation of the molars |
-| `T0_T4_right.png`, `T0_T4_left.png` | the crown axis on both models, and the change of the tipping |
+| `T0_T4_straight_line.png` | on the superimposed models: the straight line movement of the canines |
+| `T0_T4_distances_T0.png`, `T0_T4_distances_T4.png`, `T0_T4_distances.png` | the distances to the rugae line of T0: those of T0, those of T4, and both |
+| `T0_T4_canine_rotation_T0.png`, `..._T4.png`, `T0_T4_canine_rotation.png` | the rotation of the canines: at T0, at T4, and both |
+| `T0_T4_molar_rotation_T0.png`, `..._T4.png`, `T0_T4_molar_rotation.png` | the rotation of the first molars: at T0, at T4, and both |
+| `T0_T4_right_T0.png`, `..._T4.png`, `T0_T4_right.png`, and the same for `left` | the tipping of each canine: at T0, at T4, and both |
+
+On the superimposed models each number has the name and the light colour of its model. The changes are only in the
+table: the distal movement of the canines, the mesial movement of the molars and the changes of the angles.
 
 The line of a molar is drawn on to the raphe, and its angle is written where the two meet. If they meet more than
-45 mm away, the angle is drawn at the tooth. The distal movement of the canines is in the table; on the pictures it
-is the difference between the distances of T0 and T4.
+45 mm away, the angle is drawn at the tooth.
 
 The pictures of the tipping and those of two timepoints are only made for Superimposed. The side pictures of one
 timepoint are taken at right angles to the canine, as its tipping is measured, so the angle on the picture is the
-number. Those of two timepoints are taken from the direction of the first one. The later canine was measured
-in its own direction, so its axis can look a little different there.
+number. So are those on the superimposed models that show the tipping of one timepoint. The picture with both is taken
+from the direction of the first one. The later canine was measured in its own direction, so its angle is turned to
+the picture and looks as large as it is. The end of its line can then lie a little beside the cusp tip.
