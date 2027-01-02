@@ -14,11 +14,11 @@ import bpy  # noqa: E402  (bpy first: with the PyPI bpy module, bmesh/mathutils 
 
 import tempfile
 
-from blender_harness import empty_scene, load_new, run_tests
+from blender_harness import empty_scene, load_new, pdf_text, run_tests
 from blender_scenes import add_cube, add_landmarks
 
 load_new()
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
 
 def known_scene():
@@ -73,7 +73,7 @@ def test_scaled_arch_curve_uses_world_length():
 
 def test_alignment_warning():
     # Fix 8 (v0.5.0)
-    from ortho_toolkit.tools.measurements import alignment_message
+    from ortho_study_model.tools.measurements import alignment_message
     from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS
     known_scene()
     assert "could not be checked" in alignment_message(bpy.context.scene)
@@ -88,7 +88,7 @@ def test_alignment_warning():
 def test_world_location_is_current_right_after_a_move():
     # A landmark moved by a script is read at its NEW position at once
     # (matrix_world is refreshed before reading).
-    from ortho_toolkit.blender.scene import get_world_location
+    from ortho_study_model.blender.scene import get_world_location
     empty_scene()
     add_landmarks({"p": (1, 2, 3)})
     bpy.context.view_layer.update()
@@ -98,7 +98,7 @@ def test_world_location_is_current_right_after_a_move():
 
 def test_empty_output_path_uses_preferences_default():
     # Fix 16 (v0.5.0)
-    from ortho_toolkit.blender.preferences import measurements_yaml_path
+    from ortho_study_model.blender.preferences import measurements_yaml_path
     empty_scene()
     scene = bpy.context.scene
     assert scene.dental_export_settings.output_path == ""
@@ -109,7 +109,7 @@ def test_empty_output_path_uses_preferences_default():
 
 def test_output_folder_gets_the_file_name():
     # v0.12.1: Output Folder is a folder picker; the file name is added.
-    from ortho_toolkit.blender.preferences import measurements_yaml_path
+    from ortho_study_model.blender.preferences import measurements_yaml_path
     empty_scene()
     scene = bpy.context.scene
     scene.dental_export_settings.output_path = "//reports/"
@@ -140,7 +140,7 @@ def test_check_setup_runs():
 
 def test_units_warning_never_changes_values():
     # A3 (v0.6.0): warn when 1 unit is not 1 mm; values stay the same.
-    from ortho_toolkit.blender.units import units_warnings
+    from ortho_study_model.blender.units import units_warnings
     from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS
     scene = bpy.context.scene
     known_scene()
@@ -171,7 +171,7 @@ def test_units_warning_never_changes_values():
 def test_report_has_provenance():
     # A4 (v0.6.0): fields added after the old meta keys; old keys unchanged.
     import yaml
-    from ortho_toolkit.core.version import toolkit_version
+    from ortho_study_model.core.version import toolkit_version
     known_scene()
     path = os.path.join(tempfile.mkdtemp(), "out.yaml")
     bpy.context.scene.dental_export_settings.output_path = path
@@ -181,8 +181,8 @@ def test_report_has_provenance():
     assert list(meta) == ["units", "exported", "blend_file", "blend_path", "toolkit_version",
                           "blender_version", "alignment", "units_warnings", "analyses",
                           "landmarks_used"]
-    from ortho_toolkit.core.analysis_points import choice_names
-    assert meta["analyses"] == choice_names()        # v0.13.0: all ticked by default
+    from ortho_study_model.core.analysis_points import names_at_first
+    assert meta["analyses"] == names_at_first()      # v0.13.0: all ticked by default
     assert meta["units"] == "mm" and meta["blend_file"] is None
     assert meta["blend_path"] is None                # unsaved file
     assert meta["toolkit_version"] == toolkit_version()
@@ -196,8 +196,8 @@ def full_scene(seed=3):
     """Every landmark the measurements use (random positions) and both arch
     perimeter curves, so every analysis can run."""
     import random
-    from ortho_toolkit.core.batch import _EveryLandmarkSource
-    from ortho_toolkit.core.measurements import gather_measurements
+    from ortho_study_model.core.batch import _EveryLandmarkSource
+    from ortho_study_model.core.measurements import gather_measurements
     empty_scene()
     data, _ = gather_measurements(_EveryLandmarkSource())
     curves = {"upperarchperimeter", "lowerarchperimeter"}
@@ -220,25 +220,16 @@ def _save_blend(folder, name="case.blend"):
     return path
 
 
-def pdf_text(path):
-    """The text of a PDF report (its compressed pages unpacked)."""
-    import re
-    import zlib
-    with open(path, "rb") as f:
-        data = f.read()
-    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S)
-    return b"".join(zlib.decompress(s) for s in streams if s[:1] == b"x").decode("latin-1")
-
-
 def test_export_writes_yaml_and_pdf():
     # Every Export writes both: the measurements (YAML) and the analyses (PDF).
     import yaml
-    from ortho_toolkit.core.analyses import ANALYSES, run_all
+    from ortho_study_model.core.analyses import ANALYSES, run_all
     full_scene()
     folder = tempfile.mkdtemp()
     _save_blend(folder)
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
-    assert sorted(os.listdir(folder)) == ["case.blend", "case_measurements.yaml", "case_report.pdf"]
+    assert sorted(os.listdir(folder)) == ["case.blend", "case_measurements.csv", "case_measurements.yaml",
+                                         "case_report.pdf"]
     results = run_all(yaml.safe_load(open(os.path.join(folder, "case_measurements.yaml"))))
     assert len(results.done) == len(ANALYSES), results.skipped_text()
     text = pdf_text(os.path.join(folder, "case_report.pdf"))
@@ -251,7 +242,7 @@ def test_yaml_goes_to_the_output_folder():
     _save_blend(folder)
     bpy.context.scene.dental_export_settings.output_path = other
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
-    assert os.listdir(other) == ["case_measurements.yaml"]
+    assert sorted(os.listdir(other)) == ["case_measurements.csv", "case_measurements.yaml"]
     assert sorted(os.listdir(folder)) == ["case.blend", "case_report.pdf"]
 
 
@@ -264,8 +255,8 @@ def test_files_in_one_folder_keep_their_own_reports():
         _save_blend(folder, name + ".blend")
         assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
     assert sorted(os.listdir(folder)) == [
-        "T0.blend", "T0_measurements.yaml", "T0_report.pdf",
-        "T1.blend", "T1_measurements.yaml", "T1_report.pdf"]
+        "T0.blend", "T0_measurements.csv", "T0_measurements.yaml", "T0_report.pdf",
+        "T1.blend", "T1_measurements.csv", "T1_measurements.yaml", "T1_report.pdf"]
     for name in ("T0", "T1"):
         with open(os.path.join(folder, name + "_measurements.yaml")) as f:
             assert yaml.safe_load(f)["meta"]["blend_file"] == name + ".blend"
@@ -295,7 +286,7 @@ def test_yaml_is_written_even_if_the_pdf_fails():
 
 def test_panel_lists_the_files_of_the_last_export():
     # v0.12.1: full paths of what Export wrote, for the panel's "Last export".
-    from ortho_toolkit.tools.measurements import last_export
+    from ortho_study_model.tools.measurements import last_export
     full_scene()
     folder = tempfile.mkdtemp()
     _save_blend(folder)
@@ -304,7 +295,8 @@ def test_panel_lists_the_files_of_the_last_export():
     assert bpy.ops.object.export_dental_measurements() == {'FINISHED'}
     files = last_export(bpy.context)
     assert files == [os.path.join(folder, "case_report.pdf"),
-                     os.path.join(yaml_folder, "case_measurements.yaml")]
+                     os.path.join(yaml_folder, "case_measurements.yaml"),
+                     os.path.join(yaml_folder, "case_measurements.csv")]
     assert all(os.path.isfile(f) for f in files)
     _save_blend(folder, "other.blend")             # another file: nothing shown
     assert last_export(bpy.context) == []

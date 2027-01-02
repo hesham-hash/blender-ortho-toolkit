@@ -16,6 +16,8 @@ from blender_scenes import add_cube
 
 load_new()
 
+from ortho_study_model.tools.color import is_tool_material  # noqa: E402
+
 
 def cast(name):
     obj = add_cube(name)
@@ -74,6 +76,17 @@ def test_never_overwrites_someone_elses_material():
         assert "already exists" in str(e)
     assert len(mine.node_tree.nodes) == nodes_before
     assert len(bpy.data.objects["UpperBase"].data.materials) == 0
+
+
+
+def test_a_material_made_under_the_first_name_of_the_plugin_is_recognised():
+    # Files from Ortho Toolkit (up to version 0.13.0) hold this mark.
+    mat = bpy.data.materials.new("made_by_an_older_version")
+    mat.use_nodes = True
+    mat.node_tree.nodes.new("ShaderNodeMath")       # so that only the mark can tell
+    assert not is_tool_material(mat)
+    mat["ortho_toolkit_vertex_color"] = True
+    assert is_tool_material(mat)
 
 
 run_tests(globals())

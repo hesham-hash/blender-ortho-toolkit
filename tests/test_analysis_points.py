@@ -12,8 +12,16 @@ from mathutils import Vector
 
 from core import analysis_points as ap
 from core import landmark_setup as ls
-from core.analyses import REPORT_ORDER, ANALYSES, run_all, run_one, tanaka_johnston
+from core.analyses import (
+    ANALYSES,
+    REPORT_ORDER,
+    canine_retraction,
+    run_all,
+    run_one,
+    tanaka_johnston,
+)
 from core.analyses.values import Values
+from core.analysis_choices import first_choices
 from core.measurements import gather_measurements, rounded
 
 # Default places of every point and curve (as Add Measurement Points puts them).
@@ -40,23 +48,28 @@ class OnlySource:
         return list(zip(pts[:-1], pts[1:]))
 
 
+POSITIONS = [canine_retraction]
+ONE_MODEL = [choice for choice in ap.CHOICES if choice[0] not in POSITIONS]
+
+
 def report_with(names):
     data, _ = gather_measurements(OnlySource(names))
     return rounded(data)
 
 
-def test_choices_are_the_report_analyses_in_report_order():
-    assert [module for module, _, _ in ap.CHOICES] == list(REPORT_ORDER)
-    assert ap.choice_names() == [m.NAME for m in REPORT_ORDER]
+def test_choices_are_the_report_analyses_then_those_for_the_case_file():
+    assert [module for module, _, _ in ap.CHOICES] == list(REPORT_ORDER) + POSITIONS
+    assert ap.choice_names() == [m.NAME for m in (*REPORT_ORDER, *POSITIONS)]
+    assert ap.names_at_first() == [m.NAME for m in REPORT_ORDER]        # the others start unticked
 
 
-@pytest.mark.parametrize("module, label, points", ap.CHOICES, ids=lambda x: getattr(x, "NAME", ""))
+@pytest.mark.parametrize("module, label, points", ONE_MODEL, ids=lambda x: getattr(x, "NAME", ""))
 def test_analysis_runs_with_only_its_points(module, label, points):
     result, reason = run_one(module, Values(report_with(points)))
     assert reason is None, f"{label}: {reason}"
 
 
-@pytest.mark.parametrize("module, label, points", ap.CHOICES, ids=lambda x: getattr(x, "NAME", ""))
+@pytest.mark.parametrize("module, label, points", ONE_MODEL, ids=lambda x: getattr(x, "NAME", ""))
 def test_analysis_is_skipped_without_any_one_of_its_points(module, label, points):
     for point in points:
         rest = [p for p in points if p != point]
@@ -85,6 +98,19 @@ def test_missing_points():
     there = {"overjet.upper", "overjet.lower"}
     assert ap.missing_points(["overjet_overbite"], there.__contains__) == [
         "overbite.lower", "LR1_incisal_tip", "LR1_facial"]
+
+
+def test_an_analysis_with_choices_needs_the_points_of_those_choices():
+    assert ap.points_for(["canine_retraction"], {}) == []                # nothing chosen yet
+    chosen = {"canine_retraction": {**first_choices(canine_retraction), "reference": ("each_model",)}}
+    asked = ap.points_for(["canine_retraction"], chosen)
+    assert "UR5_mesial" in asked and "UR3_cervical_midpoint" not in asked
+    # the points of the palate are placed in the case file
+    everything = ap.points_for(["canine_retraction"])
+    assert not [name for name in everything if name.startswith(("raphe", "rugae"))]
+    assert ap.without_choice(["bolton", "canine_retraction"], chosen) == []
+    assert ap.without_choice(["bolton", "canine_retraction"], {}) == [
+        "Canine retraction study: nothing chosen in Reference"]
 
 
 def test_label():

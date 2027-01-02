@@ -91,7 +91,7 @@ def corners_in_view(scene, cam, names):
 def test_fit_camera_frames_all_listed_objects():
     # Fix 12 (v0.5.0): a lower model plus a wide plate, camera far off to one
     # side. After fitting, every corner is inside the picture, with a margin.
-    from ortho_toolkit.tools.render import frame_camera
+    from ortho_study_model.tools.render import frame_camera
     for cam_type in ('ORTHO', 'PERSP'):
         scene, _ = scene_with_views()
         scene.render.resolution_x, scene.render.resolution_y = 300, 200

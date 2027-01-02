@@ -21,8 +21,8 @@ from blender_harness import REPO, empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.blender import preferences  # noqa: E402
-from ortho_toolkit.tools import measurements  # noqa: E402
+from ortho_study_model.blender import preferences  # noqa: E402
+from ortho_study_model.tools import measurements  # noqa: E402
 
 SETTINGS = """render_folder: "//../renders"
 measurements_folder: "//../reports"
@@ -111,8 +111,9 @@ def test_export_uses_the_settings_file():
         assert preferences.render_output_dir(bpy.context.scene) == "//../renders"
         assert measurements.last_export(bpy.context) == [
             os.path.join(folder, *parts) for parts in (
-                ("scans", "T0_report.pdf"), ("reports", "case.yaml"), ("reports", "case.yaml.txt"))]
-    assert tree(folder) == ["my/my_report.py", "my/settings.yaml", "reports/case.yaml",
+                ("scans", "T0_report.pdf"), ("reports", "case.yaml"), ("reports", "case.csv"),
+                ("reports", "case.yaml.txt"))]
+    assert tree(folder) == ["my/my_report.py", "my/settings.yaml", "reports/case.csv", "reports/case.yaml",
                             "reports/case.yaml.txt", "scans/T0_report.pdf"]
     with open(os.path.join(folder, "reports", "case.yaml")) as f:
         assert yaml.safe_load(f)["meta"]["blend_path"] == os.path.join(folder, "scans", "T0.blend")
@@ -180,8 +181,8 @@ def test_a_failing_extra_report_keeps_the_yaml_and_pdf():
 
 def test_preferences_show_what_the_file_decides():
     folder = saved_case(settings='render_folder: "//../renders"\nfull_path_in_reports: true\n')
-    draw = preferences.OrthoToolkitPreferences.draw
-    names = preferences.OrthoToolkitPreferences.bl_rna
+    draw = preferences.OrthoStudyModelPreferences.draw
+    names = preferences.OrthoStudyModelPreferences.bl_rna
     with chosen(os.path.join(folder, "my", "settings.yaml")):
         layout = FakeLayout()
         draw(SimpleNamespace(layout=layout, bl_rna=names), bpy.context)

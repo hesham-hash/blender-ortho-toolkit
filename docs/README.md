@@ -1,4 +1,4 @@
-# Ortho Toolkit: user manual
+# OrthoStudyModel: user manual
 
 For Blender 5.0 and later, on Linux and Windows. One page per tool, in the order of the sidebar
 tabs. There are no screenshots yet.
@@ -6,9 +6,10 @@ tabs. There are no screenshots yet.
 ## Install
 
 1. Edit > Preferences > Get Extensions > the arrow menu at the top right > **Install from Disk**.
-2. Pick `ortho_toolkit_install.zip` (from the
-   [Releases](https://github.com/hesham-hash/blender-ortho-toolkit/releases) page). It is enabled at once. Updating = installing the new zip
-   the same way.
+2. Pick `ortho_study_model_install.zip` (from the
+   [Releases](https://github.com/hesham-hash/ortho-study-model/releases) page). It is enabled at once.
+   Updating = installing the new zip the same way. If you have Ortho Toolkit, the old name of this
+   plugin, remove it first ([how](#moving-from-ortho-toolkit)).
 3. The tools are in the 3D Viewport's sidebar (press **N**), in five tabs, one per step of a
    case: **Setup**, **Base**, **Render**, **Analysis**, **Stages** (see the table below).
 
@@ -35,8 +36,8 @@ never a coordinate or a value.
 | Render | Brightness | [brightness.md](brightness.md) | All lights brighter or darker by 5 % |
 | Render | Color | [color.md](color.md) | Shows the scan's colours with one material |
 | Render | Render | [render.md](render.md) | Renders the 5 standard views, photos of each analysis with its lines and values, and the board image |
-| Analysis | Measurements | [measurements.md](measurements.md) | Tooth and arch measurements to a YAML file, analyses to a PDF report; viewport overlay |
-| Stages | Case (Stages) | [case.md](case.md) | Stages linked together, rugae superimposition, tooth movement |
+| Analysis | Measurements | [measurements.md](measurements.md) | Tooth and arch measurements to a YAML file and a CSV table, analyses to a PDF report; viewport overlay |
+| Stages | Case (Stages) | [case.md](case.md) | Timepoints of one patient compared: the values of any analysis, the canine retraction study with pictures; superimposition on the palate |
 
 Sub-panels with settings you rarely change start closed; click their title to open them.
 
@@ -45,8 +46,11 @@ Other pages:
 - [The reports](report.md): the measurements as a YAML file and the analyses (Bolton, Pont, ...)
   as a PDF report.
 - [Methods](methods.md): every definition, formula and limit, with its published source.
+- [Validation](validation.md): what the superimposition and the canine retraction study give on a
+  made-up case with known movements.
 - [Landmarks](landmarks.md): names of all landmarks and which tool uses which.
-- [Batch work](batch.md): measure or render a whole folder of cases without opening them.
+- [Batch work](batch.md): measure or render a whole folder of cases without opening them,
+  and one blinded table with the data of a study.
 - [Preferences and the log file](preferences.md): default folders, where errors are written.
 - For developers: [How to add a tool](developer/adding-a-tool.md),
   [How to add an analysis](developer/analyses.md),
@@ -56,9 +60,23 @@ Other pages:
 ## When something goes wrong
 
 1. Read the message at the bottom of the Blender window (it is also in the log file).
-2. Open the log: Preferences > Add-ons > Ortho Toolkit > **Open Log Folder**, file
-   `ortho_toolkit.log`. Its lines about the error help when you report a problem; read them first and
+2. Open the log: Preferences > Add-ons > OrthoStudyModel > **Open Log Folder**, file
+   `ortho_study_model.log`. Its lines about the error help when you report a problem; read them first and
    remove folder names. Never send a .blend file or a scan of a patient.
+
+### Moving from Ortho Toolkit
+
+OrthoStudyModel was called Ortho Toolkit up to version 0.13.0. Blender sees it as a different
+extension, so installing it does not replace the old one, and the two cannot be enabled together:
+they have the same buttons and settings.
+
+1. Preferences > Add-ons > Ortho Toolkit > the arrow menu > **Uninstall**. If you had filled in its
+   preferences, note them first.
+2. Restart Blender, and install OrthoStudyModel ([Install](#install)).
+3. Fill in the [Preferences](preferences.md) again.
+
+Your .blend files stay as they are: their settings, landmarks, stages and materials keep working. The
+measurements are calculated in the same way.
 
 ### Old add-ons
 

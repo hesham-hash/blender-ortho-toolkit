@@ -22,8 +22,8 @@ from blender_harness import empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import add_cube, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.tools import overlay  # noqa: E402
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.tools import overlay  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
 
 def scene():

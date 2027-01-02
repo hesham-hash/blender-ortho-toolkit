@@ -1,9 +1,10 @@
-# Ortho Toolkit
+# OrthoStudyModel
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25697626.svg)](https://doi.org/10.5281/zenodo.25697626)
 
 A free [Blender](https://www.blender.org) extension for digital orthodontic study models. It takes a
-case from the raw scans to the measurements, the model analyses and the printed base:
+case from the raw scans to the measurements, the model analyses and the printed base. It was called
+Ortho Toolkit up to version 0.13.0.
 
 - **Setup**: import the scans, trim them, align them to the occlusal plane.
 - **Base**: ABO-style bases, export for 3D printing.
@@ -11,7 +12,8 @@ case from the raw scans to the measurements, the model analyses and the printed 
   its lines and values, one board image.
 - **Analysis**: tooth widths, arch widths and lengths, overjet, overbite and curve of Spee from
   landmarks you place; the usual study-model analyses in a PDF report.
-- **Stages**: T0, T1, ... of one case superimposed on the palatal rugae, and how each tooth moved.
+- **Stages**: T0, T1, ... of one case compared: the change of any analysis, and on models superimposed
+  on the palate the movement of the teeth, and of the canines by the published methods you choose.
 
 It is a tool for research and teaching. It is not a certified medical device, and its results do not
 replace clinical judgement.
@@ -20,8 +22,8 @@ replace clinical judgement.
 
 You need Blender 5.0 or later, on Linux or Windows (64-bit).
 
-1. Download `ortho_toolkit_install.zip` from the
-   [Releases](https://github.com/hesham-hash/blender-ortho-toolkit/releases) page. Do not unzip it.
+1. Download `ortho_study_model_install.zip` from the
+   [Releases](https://github.com/hesham-hash/ortho-study-model/releases) page. Do not unzip it.
 2. In Blender: Edit > Preferences > Get Extensions > the arrow menu at the top right > **Install from
    Disk**, and pick the zip.
 3. In the 3D Viewport press **N**. The tools are in the tabs Setup, Base, Render, Analysis and Stages.
@@ -35,9 +37,12 @@ Nothing else has to be installed.
 3. Setup > **Align**: add the four occlusal plane points, move them to their places, press **Align
    Selected to Occlusal Plane**.
 4. Analysis > **Measurements** > Points: tick the analyses you want, press **Add Measurement
-   Points**, and move each point to its place (Shift+N goes to the next point).
-5. **Export Dental Measurements** writes the measurements (YAML) and the report (PDF) next to the
-   .blend file.
+   Points**, and move each point to its place (Shift+N goes to the next point). If a point is already
+   right, confirm it (Shift+Enter): a point you neither moved nor confirmed is not measured.
+5. **Export Dental Measurements** writes the measurements (YAML), the table (CSV) and the report (PDF)
+   next to the .blend file.
+6. To compare timepoints: do this in one .blend file per timepoint, with the same analyses ticked. Then make a
+   case file, Stages > **Link Stage** for each one, tick what to compare, and **Export Comparison**.
 
 The [user manual](docs/README.md) has a page for every tool.
 
@@ -50,10 +55,12 @@ with published formulas. Stages are superimposed on an area of the palate with a
 point fit, and tooth movement is the rigid movement of each tooth's landmarks after that.
 
 [Methods](docs/methods.md) has every definition, formula and limit, with its published source.
+[Validation](docs/validation.md) compares the superimposition and the canine retraction methods with
+known movements on a made-up case.
 
 ## How to cite
 
-If you use Ortho Toolkit in your work, please cite it, with the version you used. **Cite this
+If you use OrthoStudyModel in your work, please cite it, with the version you used. **Cite this
 repository**, on the right of the GitHub page, gives the citation in APA and BibTeX format (from
 [CITATION.cff](CITATION.cff)), with the DOI of all versions. The version you used is written in every
 report the toolkit makes (`toolkit_version`).

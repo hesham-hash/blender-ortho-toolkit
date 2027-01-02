@@ -10,7 +10,7 @@ from mathutils import Vector
 from core import measurements as m
 from core.batch import flatten
 from core.overlay import overlay_lines
-from test_measurements import PLANE, DictSource
+from test_measurements import PLANE, DictSource, curve_of_spee_right
 
 
 class RandomSource:
@@ -68,7 +68,7 @@ def test_missing_landmarks_draw_nothing():
 # --- Groups (v0.9.0) ----------------------------------------------------------
 def test_every_measurement_is_in_exactly_one_known_group():
     from core.overlay import GROUPS, _entries
-    seen = [group for group, _, _, _ in _entries()]
+    seen = [m.group for m in _entries()]
     assert set(seen) == set(GROUPS) - {"symmetry"}          # a grid, not a measurement
     assert len(seen) == 48 + 12
 
@@ -135,7 +135,7 @@ def test_spee_curve_goes_posterior_through_3_2_1_to_anterior():
 def test_spee_guides_do_not_change_the_value_or_the_depth_line():
     src = DictSource(SPEE_RIGHT)
     (label, [(start, end)], value), = overlay_lines(src, {"spee_right"})
-    assert value == m.curve_of_spee_right(src) == 2.0
+    assert value == curve_of_spee_right(src) == 2.0
     assert tuple(start) == (12, -5, -2) and tuple(end) == (12, -5, 0)
 
 

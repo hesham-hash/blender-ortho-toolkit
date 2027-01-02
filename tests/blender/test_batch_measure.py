@@ -22,9 +22,9 @@ from blender_harness import REPO, empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import ALIGNED_OCCLUSAL_LANDMARKS, add_landmarks  # noqa: E402
 
 load_new()
-from ortho_toolkit.core.measurements import rounded  # noqa: E402
-from ortho_toolkit.core.batch import flatten  # noqa: E402
-from ortho_toolkit.tools.measurements import gather_scene_measurements  # noqa: E402
+from ortho_study_model.core.measurements import rounded  # noqa: E402
+from ortho_study_model.core.batch import flatten  # noqa: E402
+from ortho_study_model.tools.measurements import gather_scene_measurements  # noqa: E402
 
 SCRIPT = os.path.join(REPO, "scripts", "batch_measure.py")
 

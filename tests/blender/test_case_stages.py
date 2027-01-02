@@ -17,8 +17,8 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 from blender_harness import run_tests  # noqa: E402
 from blender_scenes import make_stage_file as make_stage  # noqa: E402
-from ortho_toolkit.blender import case_stages as blender_case  # noqa: E402
-from ortho_toolkit.core.model import rotation_angle  # noqa: E402
+from ortho_study_model.blender import case_stages as blender_case  # noqa: E402
+from ortho_study_model.core.model import rotation_angle  # noqa: E402
 
 
 def check(cond, what):
@@ -109,7 +109,7 @@ def test_missing_rugae_group_message():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     blender_case.link_stage(path, "T0")
     try:
-        blender_case.rugae_points("T0")
+        blender_case.area_of_stage("T0", "MANUAL")
         check(False, "missing rugae group raises")
     except ValueError as e:
         check("Ctrl+G" in str(e), "missing rugae group explains how to make one")

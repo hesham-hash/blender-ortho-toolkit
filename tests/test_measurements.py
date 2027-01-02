@@ -61,10 +61,8 @@ def overjet_overbite(upper_y, lower_y, edge_z, level_z):
     src = DictSource({"overjet.upper": (0, upper_y, 0),
                       "overjet.lower": (0, lower_y, level_z),
                       "overbite.lower": (0, lower_y, edge_z)})
-    fn, args = m.LOWER_MEASUREMENTS["overjet"]
-    overjet = fn(src, *args)
-    fn, args = m.LOWER_MEASUREMENTS["overbite"]
-    return overjet, fn(src, *args)
+    overjet, overbite = m.LOWER_MEASUREMENTS["overjet"], m.LOWER_MEASUREMENTS["overbite"]
+    return overjet.fn(src, *overjet.args), overbite.fn(src, *overbite.args)
 
 
 def test_normal_overjet_and_overbite_are_positive():
@@ -120,6 +118,24 @@ def test_curve_length():
     assert m.get_curve_length(src, "arch") == 10.0
 
 
+# --- Angles --------------------------------------------------------------------
+def test_angle_at_point():
+    src = DictSource({"a": (5, 0, 0), "corner": (0, 0, 0), "b": (0, 0, 2), "c": (-1, 0, 0),
+                      "d": (3, 3, 0)})
+    assert m.angle_at_point(src, "a", "corner", "b") == pytest.approx(90)
+    assert m.angle_at_point(src, "a", "corner", "c") == pytest.approx(180)
+    assert m.angle_at_point(src, "a", "corner", "d") == pytest.approx(45)
+    assert m.angle_at_point(src, "d", "corner", "a") == pytest.approx(45)
+    with pytest.raises(ZeroDivisionError):                  # reported as missing, like the others
+        m.angle_at_point(src, "a", "corner", "corner")
+
+
+def test_angle_between_lines_that_do_not_meet():
+    src = DictSource({"a": (0, 0, 0), "b": (4, 0, 0), "c": (0, 7, 9), "d": (1, 7, 10)})
+    assert m.angle_between_lines(src, "a", "b", "c", "d") == pytest.approx(45)
+    assert m.angle_between_lines(src, "a", "b", "d", "c") == pytest.approx(135)
+
+
 # --- Curve of Spee ------------------------------------------------------------
 PLANE = {
     "occlusalplane.anterior": (0, 20, 0),
@@ -128,18 +144,24 @@ PLANE = {
 }
 
 
+def curve_of_spee_right(source):
+    """Run the real table entry."""
+    spee = m.LOWER_MEASUREMENTS["curveofspee.r"]
+    return spee.fn(source, *spee.args)
+
+
 CUSPS = dict(lr4o=(10, 0, -1), lr5o=(12, -5, -2), lr6o=(15, -10, -0.5))
 
 
 def test_curve_of_spee_deepest_cusp_positive_below():
     # Aligned scene: lr5o is 2 mm below the plane -> +2.0
     src = DictSource(dict(PLANE, **CUSPS))
-    assert m.curve_of_spee_right(src) == 2.0
+    assert curve_of_spee_right(src) == 2.0
 
 
 def test_curve_of_spee_cusp_above_plane_is_negative():
     src = DictSource(dict(PLANE, lr4o=(10, 0, 1), lr5o=(12, -5, 2), lr6o=(15, -10, 0.5)))
-    assert m.curve_of_spee_right(src) == -0.5
+    assert curve_of_spee_right(src) == -0.5
 
 
 def test_curve_of_spee_same_when_landmark_order_flips_normal():
@@ -148,7 +170,7 @@ def test_curve_of_spee_same_when_landmark_order_flips_normal():
     flipped = dict(PLANE)
     flipped["occlusalplane.right.posterior"], flipped["occlusalplane.left.posterior"] = \
         PLANE["occlusalplane.left.posterior"], PLANE["occlusalplane.right.posterior"]
-    assert m.curve_of_spee_right(DictSource(dict(flipped, **CUSPS))) == 2.0
+    assert curve_of_spee_right(DictSource(dict(flipped, **CUSPS))) == 2.0
 
 
 def test_curve_of_spee_uses_superior_landmark_for_up():
@@ -156,7 +178,7 @@ def test_curve_of_spee_uses_superior_landmark_for_up():
     # upper model in that frame: depth is still +2.0.
     pts = {k: (x, y, -z) for k, (x, y, z) in dict(PLANE, **CUSPS).items()}
     pts["occlusalplane.superior"] = (0, 0, -10)
-    assert m.curve_of_spee_right(DictSource(pts)) == 2.0
+    assert curve_of_spee_right(DictSource(pts)) == 2.0
 
 
 def test_curve_of_spee_measured_perpendicular_to_tilted_plane():
@@ -172,7 +194,7 @@ def test_curve_of_spee_measured_perpendicular_to_tilted_plane():
     b = (5, 3 / s2, -3 / s2)                  # 3 mm below, world z = -2.12
     c = (5, 0, 0)                             # on the plane
     src = DictSource(dict(plane, lr4o=a, lr5o=b, lr6o=c))
-    assert m.curve_of_spee_right(src) == 3.0
+    assert curve_of_spee_right(src) == 3.0
 
 
 # --- Tables and the full report --------------------------------------------
@@ -248,7 +270,7 @@ def test_landmarks_used_includes_curves():
 def test_recording_does_not_change_values():
     pts = dict(PLANE, lr4o=(10, 0, -1), lr5o=(12, -5, -2), lr6o=(15, -10, -0.5),
                lr1d=(0, 0, 0), lr1m=(5, 1, 0))
-    plain = {"lower": m.curve_of_spee_right(DictSource(pts)),
+    plain = {"lower": curve_of_spee_right(DictSource(pts)),
              "md": m.distance_3d(DictSource(pts), "LR1_distal", "LR1_mesial")}
     data, _ = m.gather_measurements(DictSource(pts))
     assert data["lower"]["curveofspee"]["r"] == plain["lower"]

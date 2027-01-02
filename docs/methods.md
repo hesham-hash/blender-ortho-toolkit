@@ -52,7 +52,12 @@ grades: 3.5, 6.5 and 9.5.
 The Lundström sum and the arch perimeter discrepancy measure different things (straight segments of
 12 teeth, a curve over 10 teeth) and are not expected to be equal.
 
-The formulas are in `ortho_toolkit/core/analyses/`, one file per analysis.
+The formulas are in `ortho_study_model/core/analyses/`, one file per analysis.
+
+## Changes between timepoints
+
+The change of a value is the value at the later timepoint minus the value at the first one, both not rounded.
+It has no conclusion, because the limits above are for one model.
 
 ## Superimposition on the palate
 
@@ -69,10 +74,34 @@ stage.
 - **RMS**: the root mean square of the point-to-plane distances of the 90 % of pairs that are kept.
   Other programs may calculate their RMS from other pairs or distances, so compare RMS values
   between programs with care.
-- **Start**: the two stages must already be roughly in place, for example both aligned with Align.
+- **Start**: the two stages must already be roughly in place, for example both aligned with Align, or
+  first fitted on palatal points.
+- **Points only**: instead of an area, at least 3 palatal points are fitted by least squares (rigid
+  movement, no scaling). Studies have used points of the rugae and the papilla in several
+  combinations [19, 20]. The RMS is then of the distances left between the points.
 
-**Tooth movement** is the rigid movement that fits a tooth's landmarks in the first stage to the
+**Tooth movement** (Movement of every tooth) is the rigid movement that fits a tooth's landmarks in the first stage to the
 same landmarks in the later stage (at least 3), after the superimposition.
+
+**Canine retraction study**: the user chooses whose palate is the reference, that of the first model after the
+superimposition, or that of each model. The full definitions and signs are in
+[Case (Stages)](case.md#canine-retraction-study).
+
+| Measurement | Calculation | Source |
+|---|---|---|
+| Canine to rugae line | distance from the cusp tip to the line at right angles to the raphe, through the midpoint of the medial ends of the third rugae | such distances are reviewed in [19]; the rugae as a reference for front-back movement: [21] |
+| Canine rotation | angle, seen from occlusal, between the line through the mesial and distal points and the raphe | [22]; also [20] |
+| Canine crown tipping | angle between the crown axis and the perpendicular to the occlusal plane, seen at right angles to the mesiodistal line of the canine | defined for this toolkit |
+| Canine straight line movement | 3D distance between the two positions of the cusp tip | [20] |
+| First molar to rugae line | the same distance as for the canine, from the mesial contact point of the first molar | the rugae as a reference for molar movement: [21] |
+| First molar rotation | angle, seen from occlusal, between the line through the mesiopalatal and distobuccal cusp tips and the raphe | [23] |
+| Extraction space | 3D distance from the distal point of the canine to the mesial point of the second premolar | defined for this toolkit |
+
+The raphe is the line through two landmarks, projected onto the occlusal plane. These measurements follow the
+published ideas. They do not copy the software used in those studies, so small differences are possible.
+
+On a made-up case with known movements, the measurements were within 0.05 mm and 0.1 degrees of the
+expected values with every kind of superimposition: [Validation](validation.md).
 
 On synthetic surfaces with 0.2 mm between vertices, the fit found a known movement to within 0.04
 degrees and 0.013 mm (area A) and 0.01 degrees and 0.002 mm (area B). It has not yet been compared
@@ -119,3 +148,15 @@ with other software on real models.
     1992;14(2):239-256. doi:10.1109/34.121791
 18. Chen Y, Medioni G. Object modelling by registration of multiple range images. Image Vis Comput.
     1992;10(3):145-155.
+19. Nahidh M, Yassir YA. Methods of measuring distal canine movement and rotation: a review. J Orthod
+    Sci. 2023;12:25. doi:10.4103/jos.jos_82_22
+20. Younes MAA, Albelasy NF, Fouda AM. Comparative evaluation of the efficiency of segmental maxillary
+    canine retraction using Burstone T-loops versus elastomeric chains: a split-mouth randomized
+    clinical trial. Dental Press J Orthod. 2025;30(2):e2524233. doi:10.1590/2177-6709.30.2.e2524233.oar
+21. Hoggan BR, Sadowsky C. The use of palatal rugae for the assessment of anteroposterior tooth
+    movements. Am J Orthod Dentofacial Orthop. 2001;119(5):482-488. doi:10.1067/mod.2001.113001
+22. Ziegler P, Ingervall B. A clinical study of maxillary canine retraction with a retraction spring
+    and with sliding mechanics. Am J Orthod Dentofacial Orthop. 1989;95(2):99-106.
+    doi:10.1016/0889-5406(89)90388-0
+23. Viganó CO, da Rocha VE, Menezes Junior LR, Paranhos LR, Ramos AL. Rotation of the upper first molar
+    in Class I, II, and III patients. Eur J Dent. 2016;10(1):59-63. doi:10.4103/1305-7456.175696

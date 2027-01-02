@@ -11,7 +11,7 @@
 #      Intraoral scans are identifiable health data and never go in this repo.
 #   3. any PDF, zip or table (.csv .xlsx), and the YAML files the toolkit exports
 #   4. any image file outside the allowed folder below
-#   5. any file over 5 MB, except the bundled wheels in ortho_toolkit/wheels/
+#   5. any file over 5 MB, except the bundled wheels in ortho_study_model/wheels/
 #   6. added lines containing a personal path (/home/, /Users/, C:\Users\,
 #      /mnt/) or a personal email address (gmail, yahoo, hotmail, outlook)
 #   7. a commit made with such a personal email address
@@ -30,7 +30,7 @@ IMAGE_RE='\.(jpe?g|png|heic|heif|tiff?|bmp|webp|gif|dng|raw|cr2|nef)$'
 # renders, drawn diagrams, software screenshots). Nothing from a patient.
 ALLOWED_IMAGES='^docs/images/'
 # The only folder where files over 5 MB MAY be committed (bundled Python wheels).
-ALLOWED_LARGE='^ortho_toolkit/wheels/'
+ALLOWED_LARGE='^ortho_study_model/wheels/'
 MAX_BYTES=5242880
 TEXT_RE='/home/|/Users/|[A-Za-z]:\\Users\\|/mnt/|@(gmail|yahoo|hotmail|outlook)\.'
 THIS_FILE="scripts/hooks/pre-commit"        # has to contain the patterns itself

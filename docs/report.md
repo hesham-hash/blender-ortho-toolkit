@@ -1,14 +1,15 @@
 # The reports: measurements (YAML) and analyses (PDF)
 
-**Export Dental Measurements** (Measurements panel) writes two files:
+**Export Dental Measurements** (Measurements panel) writes three files:
 
 | File | What it holds | Where |
 |---|---|---|
 | `case01_measurements.yaml` (for `case01.blend`) | every measurement, and how it was made (`meta`), see [Measurements](measurements.md) | the Output Folder (default: next to the .blend file) |
 | `case01_report.pdf` (for `case01.blend`) | the study-model analyses, to read or print | next to the .blend file |
+| `case01_measurements.csv` | the table of this model: every measurement and calculated value, one row each, not rounded, in the columns of the [study table](batch.md#data-for-a-study) | next to the YAML file |
 
 Save the .blend file first. No other program is needed (the PDF is made by the fpdf2 library
-bundled with the toolkit). Both files are replaced on every export.
+bundled with the toolkit). The files are replaced on every export.
 
 The PDF holds:
 
@@ -17,9 +18,11 @@ The PDF holds:
   numbers filled in, norm, and conclusion;
 - the summary table, on its own page;
 - on a last page of its own, the analyses that could not be calculated and why
-  ("Pont's analysis: missing upper MPV"), only when there are any.
+  ("Pont's analysis: missing upper MPV", with "points not placed yet" if its points are still
+  at their suggested places), only when there are any.
 
-It has no images yet.
+It has no images yet. The **Canine retraction study** is not in it: it compares
+timepoints, in the [case file](case.md). If only this is ticked, no PDF and no table are written.
 
 ## Your own report
 
@@ -34,7 +37,7 @@ import os
 
 def write_report(results, yaml_path, version):
     """One line per analysis that has an overall ratio, in a text file next to the YAML."""
-    lines = ["Ortho Toolkit " + version]
+    lines = ["OrthoStudyModel " + version]
     for analysis, result in results.done:
         if "overall_ratio" in result:
             lines.append(f"{analysis.NAME}: {result['overall_ratio']:.1f} %")
@@ -46,7 +49,7 @@ def write_report(results, yaml_path, version):
 
 - `results.done` holds an (analysis, result) pair for every analysis that ran; each result is
   a dictionary with the numbers and the conclusions, see the analysis's file in
-  `ortho_toolkit/core/analyses/`. `results.skipped_text()` says which were left out and why.
+  `ortho_study_model/core/analyses/`. `results.skipped_text()` says which were left out and why.
 - The numbers come from the rounded values in the YAML, as in the PDF.
 - If your file has a mistake, the YAML and the PDF are still written, and a message names the line.
 
@@ -56,7 +59,7 @@ Arch perimeter, Lundström segmental analysis, Bolton, Howes ("Ashley Howe"), Po
 Linder-Harth, Korkhaus, Little's irregularity index, Peck and Peck, overjet and overbite,
 curve of Spee (in this order in the PDF). Tanaka-Johnston is calculated too, but not shown in
 the PDF yet. The formulas, limits and published sources are in [Methods](methods.md);
-the code is in `ortho_toolkit/core/analyses/`, one file per analysis.
+the code is in `ortho_study_model/core/analyses/`, one file per analysis.
 
 ## Lundström segmental analysis
 

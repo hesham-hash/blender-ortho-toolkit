@@ -12,7 +12,7 @@ Run from the repo root:  python -m pytest tests/test_wheels.py
 import os
 import tomllib
 
-PACKAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ortho_toolkit")
+PACKAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ortho_study_model")
 
 PYTHON_TAGS = ["cp311", "cp313"]
 # Manifest platform -> the end of the wheel's platform tag.

@@ -41,7 +41,7 @@ Both set the render engine to EEVEE and the resolution to 1700 x 1500 (100 %), l
 reference scene; Add Missing does so only when it added something. If the scene has no active
 camera, `Camera_Frontal` becomes it. An object with a standard name that is not a camera or
 light (for example a mesh called `Light_Right_key`) is left alone and named in the message.
-The values are in `ortho_toolkit/core/render_setup.py`.
+The values are in `ortho_study_model/core/render_setup.py`.
 
 ## Steps
 
@@ -66,8 +66,12 @@ folder. Each photo shows only the lines and values of its own analysis:
 
 | Analysis | Photos | Drawn on them |
 |---|---|---|
-| Arch perimeter | `arch_perimeter_upper.png`, `arch_perimeter_lower.png` | the arch curve and the widths of the 10 teeth |
-| Lundström | `lundstrom_upper.png`, `lundstrom_lower.png` | the 6 segments, S1 to S6 |
+| Arch perimeter | `arch_perimeter_upper_arch.png`, `arch_perimeter_lower_arch.png` | the arch curve alone |
+| | `arch_perimeter_upper_widths.png`, `arch_perimeter_lower_widths.png` | the widths of the 10 teeth alone |
+| | `arch_perimeter_upper.png`, `arch_perimeter_lower.png` | both together |
+| Lundström | `lundstrom_upper_segments.png`, `lundstrom_lower_segments.png` | the 6 segments, S1 to S6, alone |
+| | `lundstrom_upper_widths.png`, `lundstrom_lower_widths.png` | the widths of the 12 teeth alone |
+| | `lundstrom_upper.png`, `lundstrom_lower.png` | both together |
 | Bolton | `bolton_upper.png`, `bolton_lower.png` | the 12 widths; the anterior 6 in their own colour |
 | Ashley Howe | `ashley_howe_upper.png` | PMD and the 12 widths |
 | | `ashley_howe_front.png` | PMBAW, on the upper model from the front |
@@ -101,7 +105,9 @@ folder. Each photo shows only the lines and values of its own analysis:
 - To get only the photos, press **Select None** and then **Render Selected Views**.
 
 The setting is saved in the file, so [batch rendering](batch.md) does the same. Which photo shows
-what is one table, `PHOTOS` in `ortho_toolkit/core/analysis_photos.py`.
+what is in the file of each analysis, `PHOTOS` in `ortho_study_model/core/analyses/`.
+
+Pictures that compare timepoints are made in the case file: [Case (Stages)](case.md#pictures).
 
 ## Board (all views in one image)
 

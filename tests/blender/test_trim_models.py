@@ -19,7 +19,7 @@ from blender_scenes import add_cube, make_arch_cast
 
 load_new()
 
-from ortho_toolkit.tools.trim_models import OUTLINE_NAME, world_coords  # noqa: E402
+from ortho_study_model.tools.trim_models import OUTLINE_NAME, world_coords  # noqa: E402
 
 EPS = 1e-4
 
@@ -59,7 +59,7 @@ def test_no_model_is_an_error():
 # ---------------------------------------------------------------- outline
 def add_outline(points, direction=(0, 0, -1)):
     """The outline as Draw Outline leaves it (the clicking itself needs a window)."""
-    from ortho_toolkit.tools.trim_models import new_outline, set_outline_points
+    from ortho_study_model.tools.trim_models import new_outline, set_outline_points
     outline = new_outline(bpy.context, direction)
     set_outline_points(outline, points)
     return outline
@@ -175,7 +175,7 @@ def test_delete_inside_on_the_surface():
 
 
 def test_outline_points_closed_loop():
-    from ortho_toolkit.tools.trim_models import outline_points
+    from ortho_study_model.tools.trim_models import outline_points
     setup()
     outline = add_outline(BOX)
     assert len(outline.data.edges) == 4
@@ -185,7 +185,7 @@ def test_outline_points_closed_loop():
 
 def test_outline_lines_run_over_the_surface():
     # the lines between the points snap on the surface of the model
-    from ortho_toolkit.tools.trim_models import Drape, set_outline_points
+    from ortho_study_model.tools.trim_models import Drape, set_outline_points
     cast = setup(upper=True)
     p = world_coords(cast)
     outline = add_outline([])
@@ -205,7 +205,7 @@ def vertex_coords_of(obj):
 
 def test_clicks_find_the_surface_under_the_mouse():
     from mathutils import Vector
-    from ortho_toolkit.tools.trim_models import surface_point
+    from ortho_study_model.tools.trim_models import surface_point
     cast = setup(upper=True)
     cast.location = (2, 3, -1)
     bpy.context.view_layer.update()
@@ -236,7 +236,7 @@ def top_view(width=200, height=100, mm_wide=100):
 
 def test_brush_projection_matches_blender():
     from bpy_extras.view3d_utils import location_3d_to_region_2d
-    from ortho_toolkit.core.trim import project_to_region
+    from ortho_study_model.core.trim import project_to_region
     rv3d, region = top_view()
     pts = [(0, 0, 3), (12.5, -7, 9), (-30, 20, -4)]
     screen, front = project_to_region(pts, [list(r) for r in rv3d.perspective_matrix], 200, 100)
@@ -247,7 +247,7 @@ def test_brush_projection_matches_blender():
 
 
 def test_brush_paints_through_the_whole_depth_and_undoes():
-    from ortho_toolkit.tools.trim_models import BrushPainter
+    from ortho_study_model.tools.trim_models import BrushPainter
     cast = setup(upper=True)
     p = world_coords(cast)
     rv3d, region = top_view()                        # 2 px per mm
@@ -268,7 +268,7 @@ def test_brush_paints_through_the_whole_depth_and_undoes():
 def brush_operator(cast):
     """Drive the Brush Trim operator's modal() without a window."""
     from types import SimpleNamespace
-    from ortho_toolkit.tools import trim_models as tm
+    from ortho_study_model.tools import trim_models as tm
     rv3d, region = top_view()
 
     class FakeOperator:
@@ -366,7 +366,7 @@ def test_brush_through_or_visible_only():
 def test_visibility_from_a_perspective_eye():
     from types import SimpleNamespace
     from mathutils import Matrix
-    from ortho_toolkit.tools.trim_models import visibility_test
+    from ortho_study_model.tools.trim_models import visibility_test
     empty_scene()
     cast = make_two_layers()
     cast.location = (1, 2, 0)                    # works in the model's own coordinates
@@ -392,7 +392,7 @@ def test_brush_visible_only_cuts_just_the_top():
 
 
 def test_import_fills_model():
-    from ortho_toolkit.tools.import_models import fill_in_casts
+    from ortho_study_model.tools.import_models import fill_in_casts
     cast = setup()
     bpy.context.scene.ortho_trim.model = None
     fill_in_casts(bpy.context.scene, "upper", cast)

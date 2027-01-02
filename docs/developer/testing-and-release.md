@@ -29,6 +29,16 @@ Python. Install pytest there once:
 
 (If it says there is no pip, run the same python with `-m ensurepip` first.)
 
+## The validation page
+
+[Validation](../validation.md) is written by a script, never by hand:
+
+    blender -b --factory-startup --python scripts/validate_methods.py
+
+`tests/blender/test_validation_page.py` calculates its numbers again and fails if one differs by more
+than 0.005 mm or degrees. Then find out why before you write the page again. Also run the script
+before a release, so the page names the new version.
+
 ## The checks on GitHub
 
 `.github/workflows/tests.yml` runs on every push to `main` and every pull request: the core tests, the
@@ -46,9 +56,9 @@ switch it on: see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 It stops if git has uncommitted changes or the version is not higher, runs every test
 (strict), writes the version into the manifest and `CITATION.cff`, dates the
 `## v1.2.0 (in progress)` section of `CHANGELOG.md`, builds
-`dist/v1.2.0/ortho_toolkit_install.zip` (with `LICENSE` and `THIRD_PARTY.md` inside), validates it
+`dist/v1.2.0/ortho_study_model_install.zip` (with `LICENSE` and `THIRD_PARTY.md` inside), validates it
 with Blender, commits "Release v1.2.0" with tag `v1.2.0`, and builds
-`dist/v1.2.0/ortho_toolkit_full_with_tests.zip`. Nothing is uploaded.
+`dist/v1.2.0/ortho_study_model_full_with_tests.zip`. Nothing is uploaded.
 
 After the release is published on GitHub, Zenodo gives it a DOI. Then update "How to cite" in the
 README: the DOI of the version, and the version and year in the Vancouver citation.

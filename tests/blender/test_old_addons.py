@@ -22,7 +22,7 @@ from blender_scenes import add_cube  # noqa: E402
 
 load_new()
 
-from ortho_toolkit.blender import old_addons  # noqa: E402
+from ortho_study_model.blender import old_addons  # noqa: E402
 
 
 def test_nothing_is_missing_or_enabled_normally():
@@ -44,6 +44,18 @@ def test_deleted_setting_is_reported_not_a_traceback():
     else:
         message = ""
     assert "deleted by an old add-on" in message and "Traceback" not in message
+
+
+
+def test_the_plugin_under_its_first_name_is_reported():
+    # Ortho Toolkit (up to version 0.13.0) has the same buttons and settings.
+    addon = bpy.context.preferences.addons.new()
+    addon.module = "bl_ext.user_default.ortho_toolkit"
+    try:
+        assert old_addons.enabled_old_addons() == ["Ortho Toolkit (the old name of this plugin)"]
+    finally:
+        bpy.context.preferences.addons.remove(addon)
+    assert old_addons.enabled_old_addons() == []
 
 
 run_tests(globals())

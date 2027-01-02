@@ -11,16 +11,16 @@ Steps, in this order (it stops at the first problem):
      git has no uncommitted changes; no blank, [[...]], is left to fill in
   2. runs every test (scripts/run_tests.py --strict: a skipped step stops the
      release too, so a release is always fully tested)
-  3. writes the version into ortho_toolkit/blender_manifest.toml
+  3. writes the version into ortho_study_model/blender_manifest.toml
   4. CHANGELOG.md: the "## vX.Y.Z (in progress)" heading becomes
      "## vX.Y.Z (date)"; if there is no such section, one is added for you to fill in.
      CITATION.cff gets the version and the date
-  5. builds dist/vX.Y.Z/ortho_toolkit_install.zip (install this in Blender; with LICENSE
+  5. builds dist/vX.Y.Z/ortho_study_model_install.zip (install this in Blender; with LICENSE
      and THIRD_PARTY.md inside) and, if a
      Blender program was found, checks it with `blender --command extension validate`
      (if that fails, steps 3 and 4 are undone and the release stops)
   6. git commit "Release vX.Y.Z" and git tag vX.Y.Z
-  7. builds dist/vX.Y.Z/ortho_toolkit_full_with_tests.zip (whole repo with the tests,
+  7. builds dist/vX.Y.Z/ortho_study_model_full_with_tests.zip (whole repo with the tests,
      without the git history)
 
 Options:
@@ -42,7 +42,7 @@ import sys
 import zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACKAGE = os.path.join(REPO, "ortho_toolkit")
+PACKAGE = os.path.join(REPO, "ortho_study_model")
 MANIFEST = os.path.join(PACKAGE, "blender_manifest.toml")
 CHANGELOG = os.path.join(REPO, "CHANGELOG.md")
 CITATION = os.path.join(REPO, "CITATION.cff")
@@ -198,7 +198,7 @@ def validate_with_blender(blender, zip_path):
 
 # ----------------------------------------------------------------- main
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Make an Ortho Toolkit release.")
+    parser = argparse.ArgumentParser(description="Make an OrthoStudyModel release.")
     parser.add_argument("version", help="new version, e.g. 0.7.0")
     parser.add_argument("--blender")
     parser.add_argument("--bpy", action="store_true")
@@ -244,7 +244,7 @@ def main(argv=None):
 
         out = os.path.join(DIST, f"v{args.version}")
         os.makedirs(out, exist_ok=True)
-        install = os.path.join(out, "ortho_toolkit_install.zip")
+        install = os.path.join(out, "ortho_study_model_install.zip")
         n_install = zip_folder(PACKAGE, install, "", ALWAYS_EXCLUDE + manifest_excludes(),
                                extra=[os.path.join(REPO, name) for name in LICENCE_FILES])
         print(f"4. {install} ({n_install} files)")
@@ -269,8 +269,8 @@ def main(argv=None):
             git("tag", f"v{args.version}")
             print(f"6. git: commit 'Release v{args.version}', tag v{args.version}")
 
-        full = os.path.join(out, "ortho_toolkit_full_with_tests.zip")
-        n_full = zip_folder(REPO, full, "blender-ortho-toolkit/", ALWAYS_EXCLUDE)
+        full = os.path.join(out, "ortho_study_model_full_with_tests.zip")
+        n_full = zip_folder(REPO, full, "ortho-study-model/", ALWAYS_EXCLUDE)
         print(f"7. {full} ({n_full} files)")
     except ReleaseError as e:
         print(f"\nRELEASE STOPPED: {e}")

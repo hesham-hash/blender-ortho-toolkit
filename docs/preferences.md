@@ -1,6 +1,6 @@
 # Preferences and the log file
 
-Edit > Preferences > Add-ons > **Ortho Toolkit**:
+Edit > Preferences > Add-ons > **OrthoStudyModel**:
 
 - **Settings File** (empty by default): your own defaults in one text file, see
   [below](#your-own-settings-file).
@@ -27,6 +27,8 @@ measurements_folder: "//../reports"
 measurements_file: "case.yaml"
 full_path_in_reports: false
 extra_report: "my_report.py"
+canine_retraction:
+  reference: [superimposed]
 ```
 
 | Line | What it sets |
@@ -36,6 +38,7 @@ extra_report: "my_report.py"
 | `measurements_file` | one fixed name for the YAML, instead of `T0_measurements.yaml`. Cases that share a folder then replace each other's file |
 | `full_path_in_reports` | `true` or `false`: Write the Full .blend Path in Reports |
 | `extra_report` | a Python file next to the settings file that writes [your own report](report.md#your-own-report) after every export |
+| `canine_retraction` | your reference for the [Canine retraction study](case.md#canine-retraction-study), see [below](#canine-retraction-study) |
 
 - Every line is optional. A line in the file is used instead of the field in the Preferences,
   which then turns grey. The Output Folder of a .blend file is still used before both.
@@ -48,11 +51,21 @@ extra_report: "my_report.py"
 - `extra_report` runs as a program on your computer. Choose only a settings file you wrote or
   trust.
 
+### Canine retraction study
+
+Used in every timepoint file in which **Canine retraction study** is ticked but no reference is chosen. As soon as
+you choose one there, the choice of that file is used instead. The report always names it.
+
+```yaml
+canine_retraction:
+  reference: [superimposed]     # or [each_model], or [superimposed, each_model]
+```
+
 ## No folder names in the outputs
 
 The folders a .blend file is in can hold a patient's name (`D:\patients\name\T0.blend`).
 So reports hold only the **file name** (`meta: blend_file`), and `meta: blend_path` stays empty:
-the measurements and tooth movement YAML files and the PDF report. Blender
+the YAML files, the PDF reports and the CSV tables. Blender
 itself also writes the full path, hidden, into every image it renders; Render Selected Views
 leaves that out too. The file name is always written, so give .blend files a code, not a name.
 
@@ -65,7 +78,7 @@ you send it to someone.
 
 ## The log file
 
-`ortho_toolkit.log` gets every error and warning message the tools show, and the full
+`ortho_study_model.log` gets every error and warning message the tools show, and the full
 details of any unexpected crash, with date, .blend file name and tool. Each Blender session
 that logs something starts with a line giving the toolkit version, Blender version and
 system. When the file reaches 1 MB it is renamed `.log.1` and a new one is started

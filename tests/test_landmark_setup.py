@@ -9,8 +9,11 @@ import math
 import pytest
 from mathutils import Vector
 
+from core import arch_form
 from core import landmark_setup as ls
 from core import measurements as m
+from core.analyses import lundstrom
+from core.analyses.shared import CROWN_POINTS
 
 
 class EverythingSource:
@@ -79,20 +82,20 @@ def test_existing_occlusal_plane_points_are_kept_and_size_the_arch():
 
 
 def test_contact_points_are_one_tooth_width_apart_along_the_arch():
-    y_front, c = ls.fit_arch((0, 20, 0), (25, -8, 0), (-25, -8, 0))
+    y_front, c = arch_form.fit_arch((0, 20, 0), (25, -8, 0), (-25, -8, 0))
     assert y_front == 20 and math.isclose(c, 28 / 625)
     # arc length 10 mm along y = 20 - c x^2, checked with a fine polyline
-    x, y = ls.point_at_arc_length(y_front, c, 10.0, +1)
+    x, y = arch_form.point_at_arc_length(y_front, c, 10.0, +1)
     xs = [x * i / 2000 for i in range(2001)]
     length = sum(math.hypot(xs[i + 1] - xs[i], c * (xs[i] ** 2 - xs[i + 1] ** 2))
                  for i in range(2000))
     assert abs(length - 10.0) < 0.01
-    assert ls.point_at_arc_length(y_front, c, 10.0, -1) == (-x, y)
+    assert arch_form.point_at_arc_length(y_front, c, 10.0, -1) == (-x, y)
 
 
 def test_bad_occlusal_plane_points_are_refused():
     with pytest.raises(ValueError):
-        ls.fit_arch((0, 0, 0), (25, 5, 0), (-25, 5, 0))       # posterior in front
+        arch_form.fit_arch((0, 0, 0), (25, 5, 0), (-25, 5, 0))       # posterior in front
 
 
 def test_curves_run_from_right_molar_to_left_molar():
@@ -143,6 +146,12 @@ def test_align_walk_goes_right_to_left():
 
 def test_measurement_walk_follows_the_arch():
     walk = ls.walk_names("MEASURE")
+    # the points of the crown (canine retraction) come between the contacts
+    k = walk.index("UR3_distal")
+    assert walk[k:k + 4] == ["UR3_distal", "UR3_cusp_tip", "UR3_cervical_midpoint", "UR3_mesial"]
+    k = walk.index("UL6_mesial")
+    assert walk[k:k + 3] == ["UL6_mesial", "UL6_mesiolingual_cusp", "UL6_distobuccal_cusp"]
+    walk = [name for name in walk if name not in CROWN_POINTS]
     upper = walk[:walk.index("upperarchperimeter") + 1]
     assert upper[:3] == ["UR6_distal", "posteriorarchwidth.right", "UR6_mesial"]
     # around the upper first premolars; the left side is the mirror image
@@ -162,7 +171,7 @@ def test_measurement_walk_follows_the_arch():
     j = lower.index("LR1_distal")
     assert lower[j:j + 5] == ["LR1_distal", "LR1_facial", "LR1_lingual", "LR1_incisal_tip",
                               "LR1_mesial"]
-    assert walk[-14:] == ls.contact_names("upper") + ls.contact_names("lower")   # v0.12.1: last
+    assert walk[-14:] == lundstrom.contact_names("upper") + lundstrom.contact_names("lower")   # v0.12.1: last
     walk = walk[:-14]
     assert walk[-9:] == ["curveofspee.right.3", "curveofspee.right.2", "curveofspee.right.1",
                          "curveofspee.left.1", "curveofspee.left.2", "curveofspee.left.3",
@@ -186,7 +195,7 @@ def test_contact_points_start_between_the_tooth_points():
     items, missing = ls.contact_points(pts)
     assert missing == []
     got = {name: pos for name, _, _, pos in items}
-    assert list(got) == ls.contact_names("upper") + ls.contact_names("lower")
+    assert list(got) == lundstrom.contact_names("upper") + lundstrom.contact_names("lower")
     def mid(a, b):
         return tuple((x + y) / 2 for x, y in zip(pts[a], pts[b]))
     assert got["upper.contact.r5r4"] == mid("UR5_mesial", "UR4_distal")
@@ -207,12 +216,13 @@ def test_contact_points_list_the_missing_tooth_points():
 
 
 def test_segments_run_between_consecutive_contact_points():
-    ends = ls.segment_ends("lower")
+    ends = lundstrom.segment_ends("lower")
     assert ends[0] == ("S1", ("lower.contact.r6distal", "lower.contact.r5r4"))
     assert ends[3] == ("S4", ("lower.contact.midline", "lower.contact.l2l3"))
     assert ends[5] == ("S6", ("lower.contact.l4l5", "lower.contact.l6distal"))
 
 
-def test_segment_teeth_match_the_analysis():
-    from core.analyses import lundstrom
-    assert lundstrom.SEGMENTS == ls.SEGMENTS
+def test_segment_teeth_lie_between_its_contact_points():
+    starts = {p.name: p.between for p in lundstrom.POINTS if p.between}
+    for (_, teeth), (_, (start, end)) in zip(lundstrom.SEGMENTS, lundstrom.segment_ends("upper")):
+        assert starts[start][-1].startswith("U" + teeth[0]) and starts[end][0].startswith("U" + teeth[1])

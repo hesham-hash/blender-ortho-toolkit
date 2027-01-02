@@ -3,7 +3,7 @@
 The package has three layers. Keep each new tool in the same shape; the existing tools
 are the examples (Align is the simplest complete one).
 
-    ortho_toolkit/
+    ortho_study_model/
       core/      maths only, NO bpy: can be tested with pytest without Blender
       blender/   small bpy helpers shared by tools (scene reading, log, preferences, ui order)
       tools/     one module per tool: settings, operators, panel; calls core/
@@ -19,7 +19,7 @@ are the examples (Align is the simplest complete one).
 
 2. **A pytest file `tests/test_<name>.py`** with a few hand-calculated examples
    (known input, known output, e.g. a 3-4-5 triangle). Import as `from core.<name> import ...`
-   (`tests/conftest.py` puts `ortho_toolkit/` on the path).
+   (`tests/conftest.py` puts `ortho_study_model/` on the path).
 
 3. **The tool in `tools/<name>.py`**:
    - settings: a `PropertyGroup` or `Scene` properties;
@@ -34,7 +34,7 @@ are the examples (Align is the simplest complete one).
    - `register()` and `unregister()` (unregister in reverse order, delete the properties).
    Use relative imports (`from ..core.<name> import ...`).
 
-4. **Register it**: import the module in `ortho_toolkit/__init__.py` and add it to
+4. **Register it**: import the module in `ortho_study_model/__init__.py` and add it to
    `TOOL_MODULES`.
 
 5. **A Blender test `tests/blender/test_<name>.py`**: build a small scene with the helpers in

@@ -12,7 +12,7 @@ Open an issue with:
 
 - the version of the toolkit and of Blender, and your operating system;
 - what you did, what you expected and what happened;
-- the lines of the log file about the error (Preferences > Add-ons > Ortho Toolkit > **Open Log
+- the lines of the log file about the error (Preferences > Add-ons > OrthoStudyModel > **Open Log
   Folder**). Read them first and remove folder and file names that say too much.
 
 If you think a value is wrong, say which one, with the landmark coordinates (made-up ones are fine)

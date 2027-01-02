@@ -150,15 +150,26 @@ STAGE_RUGAE_POINTS = {
 }
 
 
+def save_rugae_areas(base):
+    """Save areas A and B as vertex groups on the upper model, from its rugae
+    points: what a stage file of an older version of the toolkit holds."""
+    from ortho_study_model.blender.case_stages import AREA_GROUPS, area_vertices
+    points = {o.name: o.matrix_world.translation.copy() for o in base.children}
+    for area in ("A", "B"):
+        group = base.vertex_groups.new(name=AREA_GROUPS[area])
+        group.add(area_vertices(base, points, area), 1.0, 'REPLACE')
+
+
 def make_stage_file(path, stage_move, tooth_shift=(0, 0, 0), grid_offset=0.0, n=60,
-                    extras=False):
+                    extras=False, saved_areas=True):
     """Save a stage .blend: upper cast = palate grid with a 'rugae' vertex
     group (front part), plus UR6 landmarks parented to it.
     stage_move  = where the scanner put this stage (4x4 matrix)
     tooth_shift = real UR6 movement relative to the palate (mm)
     grid_offset = shifts the sampling, so two stages are different scans.
     extras      = also add what real stage files carry: a grid curve, the
-                  occlusal plane disc, a camera."""
+                  occlusal plane disc, a camera.
+    saved_areas = with the vertex groups of an older version."""
     from mathutils import Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)
     verts, faces = [], []
@@ -182,8 +193,8 @@ def make_stage_file(path, stage_move, tooth_shift=(0, 0, 0), grid_offset=0.0, n=
         add_empty(name, Vector((x, y, palate_z(x, y))) + shift, parent=base)
     base.matrix_world = stage_move
     bpy.context.view_layer.update()
-    from ortho_toolkit.blender.case_stages import make_rugae_areas
-    make_rugae_areas(base)
+    if saved_areas:
+        save_rugae_areas(base)
     if extras:
         curve = bpy.data.curves.new("Grid_Upper", "CURVE")
         curve.splines.new("POLY")

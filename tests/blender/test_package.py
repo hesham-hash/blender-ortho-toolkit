@@ -18,7 +18,7 @@ load_new()
 
 def test_five_tabs_in_workflow_order():
     # v0.11.0 (was fix 17's single "Ortho" tab): one tab per step of a case.
-    from ortho_toolkit.blender.ui import ORDER, TAB
+    from ortho_study_model.blender.ui import ORDER, TAB
     panels = [c for c in bpy.types.Panel.__subclasses__()
               if getattr(c, "bl_category", "") in TAB.values() and c.is_registered]
     found = [(c.bl_category, c.bl_label) for c in sorted(panels, key=lambda c: c.bl_order)]
@@ -42,12 +42,13 @@ def test_sub_panels():
             children.setdefault(parent, []).append(c.bl_label)
     assert sorted(children["VIEW3D_PT_abo_base"]) == ["Back Text", "Color", "Infill", "Shape"]
     assert children["DENTAL_PT_render_views"] == ["Board"]
+    assert "VIEW3D_PT_ortho_case" not in children        # the choices are under the analysis
     assert children["VIEW3D_PT_dental_tools"] == ["Points", "Viewport Overlay"]   # Points: v0.12.1
 
 
 def test_every_abo_setting_is_drawn():
     # Moving settings into sub-panels must not lose one.
-    from ortho_toolkit.tools.abo_base import ui
+    from ortho_study_model.tools.abo_base import ui
     sources = {
         "abo_settings": ui,
     }
@@ -73,13 +74,13 @@ def test_old_operator_names_still_work():
 
 def test_preferences_class_registered():
     # Fix 16 (v0.5.0)
-    from ortho_toolkit.blender.preferences import OrthoToolkitPreferences
-    assert OrthoToolkitPreferences.is_registered
+    from ortho_study_model.blender.preferences import OrthoStudyModelPreferences
+    assert OrthoStudyModelPreferences.is_registered
 
 
 # --- E5 (v0.6.0): log file -----------------------------------------------------
 def read_log():
-    from ortho_toolkit.blender import log
+    from ortho_study_model.blender import log
     for handler in log.logger.handlers:
         handler.flush()
     path = log.log_path()
@@ -101,11 +102,11 @@ def test_operator_error_is_written_to_the_log():
     new_text = read_log()[before:]
     assert "ERROR" in new_text and "object.align_to_occlusal_plane" in new_text, new_text
     assert "Missing object: 'occlusalplane." in new_text, new_text
-    assert "session: Ortho Toolkit" in read_log()
+    assert "session: OrthoStudyModel" in read_log()
 
 
 def test_unexpected_error_is_logged_with_traceback_and_raised_again():
-    from ortho_toolkit.blender.log import logged
+    from ortho_study_model.blender.log import logged
 
     class FakeOperator:
         bl_idname = "test.crash"
@@ -126,7 +127,7 @@ def test_unexpected_error_is_logged_with_traceback_and_raised_again():
 
 def test_unregister_closes_the_log_file():
     from blender_harness import unload_new
-    from ortho_toolkit.blender import log
+    from ortho_study_model.blender import log
     unload_new()
     assert log._handler is None and not log.logger.handlers
     load_new()

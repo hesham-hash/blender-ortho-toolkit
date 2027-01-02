@@ -24,8 +24,8 @@ from blender_harness import empty_scene, load_new, run_tests  # noqa: E402
 from blender_scenes import add_camera, add_cube, add_landmarks, add_light  # noqa: E402
 
 load_new()
-from ortho_toolkit.core import analysis_photos  # noqa: E402
-from ortho_toolkit.tools import render  # noqa: E402
+from ortho_study_model.core import analysis_photos  # noqa: E402
+from ortho_study_model.tools import render  # noqa: E402
 
 WIDTH, HEIGHT = 240, 160
 LANDMARKS = {
@@ -184,7 +184,7 @@ def test_every_photo_is_made_and_a_view_is_rendered_only_once():
     finally:
         bpy.app.handlers.render_pre.remove(handler)
         render.SceneSource = original
-    assert message == "Rendering complete: 1 view(s), 21 analysis photo(s)."
+    assert message == "Rendering complete: 1 view(s), 29 analysis photo(s)."
     assert photos_in(out) == sorted(photo.filename for photo in analysis_photos.PHOTOS)
     # upper.png is used again; the four close-ups have a picture of their own
     assert sorted(renders) == ["Camera_Back", "Camera_Frontal", "Camera_Left", "Camera_Lower",

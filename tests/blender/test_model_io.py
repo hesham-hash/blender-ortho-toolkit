@@ -14,7 +14,7 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 from blender_harness import run_tests  # noqa: E402
-from ortho_toolkit.blender import model_io as blender_io  # noqa: E402
+from ortho_study_model.blender import model_io as blender_io  # noqa: E402
 
 
 def check(cond, what):
@@ -133,7 +133,7 @@ def test_perimeter_curve_read_in_world_coordinates():
 def test_two_stages_from_two_collections():
     """One way to hold time points in one file: one collection per stage."""
     reset()
-    from ortho_toolkit.core.model import Case
+    from ortho_study_model.core.model import Case
     pts = {"mesial": (22, 5, 0), "distal": (22, -5, 0), "facial": (26, 0, 4)}
     move = Matrix.Translation((0, 2, 0)) @ Matrix.Rotation(math.radians(5), 4, "Z")
     for label, matrix in (("T0", Matrix.Identity(4)), ("T1", move)):

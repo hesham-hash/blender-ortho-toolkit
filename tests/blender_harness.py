@@ -10,8 +10,11 @@ They also run with the `bpy` module from PyPI (python tests/blender/test_render.
 pytest skips that folder (see tests/conftest.py).
 """
 import os
+import re
 import sys
 import traceback
+import zlib
+from types import SimpleNamespace
 
 import bpy
 
@@ -45,15 +48,48 @@ def empty_scene():
 
 
 def load_new():
-    """Import and register the new package (ortho_toolkit/)."""
-    import ortho_toolkit
-    ortho_toolkit.register()
-    return ortho_toolkit
+    """Import and register the new package (ortho_study_model/)."""
+    import ortho_study_model
+    ortho_study_model.register()
+    return ortho_study_model
 
 
 def unload_new():
-    import ortho_toolkit
-    ortho_toolkit.unregister()
+    import ortho_study_model
+    ortho_study_model.unregister()
+
+
+def pdf_text(path):
+    """The text of a PDF report (its compressed pages unpacked)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S)
+    return b"".join(zlib.decompress(s) for s in streams if s[:1] == b"x").decode("latin-1")
+
+
+class Layout:
+    """Stands in for the layout of a panel. Checks that every property, button
+    and icon the panel names exists, and puts its texts in the list `shown`."""
+    ICONS = bpy.types.UILayout.bl_rna.functions["prop"].parameters["icon"].enum_items.keys()
+
+    def __init__(self, shown):
+        self.shown = shown
+
+    def __getattr__(self, name):
+        return lambda *a, **k: Layout(self.shown)
+
+    def prop(self, data, name, icon='NONE', **kwargs):
+        assert name in data.bl_rna.properties and icon in self.ICONS, (name, icon)
+
+    def operator(self, name, text="", icon='NONE', **kwargs):
+        group, op = name.split(".")
+        assert op in dir(getattr(bpy.ops, group)) and icon in self.ICONS, (name, icon)
+        self.shown.append("[" + (text or name) + "]")
+        return SimpleNamespace()
+
+    def label(self, text="", icon='NONE', **kwargs):
+        assert icon in self.ICONS, icon
+        self.shown.append(text)
 
 
 # ----------------------------------------------------------------- running
