@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Hesham Nabil Al-Qamhawy
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The bundled Python wheels (PyYAML) listed in blender_manifest.toml.
+"""blender_manifest.toml: its short texts, and the bundled Python wheels (PyYAML) it lists.
 
 Blender installs only the wheel that matches its system and its Python
 version, so each platform needs one wheel per Python version:
@@ -22,6 +22,13 @@ PLATFORM_TAGS = {"linux-x64": "manylinux_2_28_x86_64", "windows-x64": "win_amd64
 def read_manifest():
     with open(os.path.join(PACKAGE, "blender_manifest.toml"), "rb") as f:
         return tomllib.load(f)
+
+
+def test_the_short_texts_are_not_longer_than_blender_allows():
+    """Blender's extension check refuses longer ones."""
+    manifest = read_manifest()
+    for text in (manifest["tagline"], *manifest["permissions"].values()):
+        assert len(text) <= 64 and text[-1] != ".", text
 
 
 def test_every_listed_wheel_is_in_the_package():

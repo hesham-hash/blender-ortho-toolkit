@@ -3,7 +3,7 @@
 <!-- Written by scripts/validate_methods.py. Do not edit by hand: run the script again. -->
 
 The [canine retraction study](case.md#canine-retraction-study) and the superimposition choices were tested on
-a made-up case whose movements are known. Made with version 0.14.0 on 2027-01-01.
+a made-up case whose movements are known. Made with version 0.14.0 on 2027-01-02.
 
 **This page is about made-up models only.** The made-up palate is smoother than a real one, does not
 change between the scans, and its landmarks have no placement error. The toolkit has not yet been

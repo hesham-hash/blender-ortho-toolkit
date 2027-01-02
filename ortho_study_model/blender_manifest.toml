@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "ortho_study_model"
-version = "0.13.0"
+version = "0.14.0"
 name = "OrthoStudyModel"
 tagline = "Orthodontic study-model alignment and analysis tools"
 maintainer = "Hesham Nabil Al-Qamhawy"
@@ -34,7 +34,7 @@ wheels = [
 
 # measurements, render and export_models write files.
 [permissions]
-files = "Writes the PDF report, measurements YAML, rendered views and exported models"
+files = "Saves reports, tables, pictures and models; imports scans"
 
 [build]
 paths_exclude_pattern = [
