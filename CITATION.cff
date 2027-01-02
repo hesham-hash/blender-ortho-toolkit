@@ -1,22 +1,24 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
-title: "Ortho Toolkit: a Blender extension for orthodontic study-model analysis"
+title: "OrthoStudyModel: orthodontic study model analyses for Blender"
 abstract: >-
-  Ortho Toolkit is an open-source Blender extension for digital orthodontic
+  OrthoStudyModel is an open-source Blender extension for digital orthodontic
   study models. It aligns the casts to the occlusal plane, measures tooth
   widths, arch dimensions, overjet, overbite and the curve of Spee from
-  landmarks, calculates common study-model analyses, superimposes stages on the
-  palatal rugae and reports the movement of each tooth.
+  landmarks, calculates common study-model analyses, superimposes timepoints on
+  the palatal rugae, compares them, and reports the movement of each tooth and
+  the retraction of the upper canines. It was called Ortho Toolkit up to
+  version 0.13.0.
 authors:
   - family-names: "Al-Qamhawy"
     given-names: "Hesham Nabil"
     orcid: "https://orcid.org/0009-0005-8893-6384"
     affiliation: "Department of Orthodontics, Faculty of Dental Medicine, Al-Azhar University"
-version: 0.13.0
-date-released: 2026-12-27
+version: 0.14.0
+date-released: 2027-01-02
 license: GPL-3.0-or-later
-repository-code: "https://github.com/hesham-hash/blender-ortho-toolkit"
+repository-code: "https://github.com/hesham-hash/ortho-study-model"
 # The DOI of all versions. Each version also has its own DOI, see the README.
 doi: 10.5281/zenodo.25697626
 keywords:

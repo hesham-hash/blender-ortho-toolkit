@@ -3,7 +3,7 @@
 This file starts with the first public version. Notes such as "(v0.12.1)" in the code refer to
 earlier versions that were not published.
 
-## v0.14.0 (in progress)
+## v0.14.0 (2027-01-02)
 
 - **New name: OrthoStudyModel.** The plugin was called Ortho Toolkit up to version 0.13.0. Uninstall
   Ortho Toolkit first, then install this version and fill in the preferences again
