@@ -34,7 +34,7 @@ wheels = [
 
 # measurements, render and export_models write files.
 [permissions]
-files = "Writes the PDF report, measurements YAML, rendered views and exported models"
+files = "Saves reports, tables, pictures and models; imports scans"
 
 [build]
 paths_exclude_pattern = [
