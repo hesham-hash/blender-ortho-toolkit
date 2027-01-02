@@ -68,6 +68,7 @@ report the toolkit makes (`toolkit_version`).
 Every version is archived on Zenodo with its own DOI. To let others repeat your measurements, put
 the DOI of the version you used in the citation:
 
+- version 0.14.0: [10.5281/zenodo.25896821](https://doi.org/10.5281/zenodo.25896821)
 - version 0.13.0, called Ortho Toolkit: [10.5281/zenodo.25697627](https://doi.org/10.5281/zenodo.25697627)
 - all versions: [10.5281/zenodo.25697626](https://doi.org/10.5281/zenodo.25697626), which leads to
   the newest one and lists the others
